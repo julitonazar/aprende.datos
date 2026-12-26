@@ -1,0 +1,301 @@
+id,nombre,comuna,region,email,fecha_registro
+1,Matías Hernández,Santiago,Metropolitana,cliente1@correo.cl,2025-10-20
+2,Ignacio Hernández,Las Condes,Metropolitana,cliente2@correo.cl,2026-02-20
+3,Cristóbal Castillo,Santiago,Metropolitana,cliente3@correo.cl,2025-07-18
+4,Diego Fuentes,La Florida,Metropolitana,cliente4@correo.cl,2026-05-25
+5,Camila Silva,Ñuñoa,Metropolitana,cliente5@correo.cl,2026-04-07
+6,Agustín Flores,Concepción,Biobío,cliente6@correo.cl,2024-03-15
+7,Javiera Castillo,Puente Alto,Metropolitana,cliente7@correo.cl,2025-10-14
+8,Benjamín Contreras,Viña del Mar,Valparaíso,cliente8@correo.cl,2025-07-14
+9,Fernanda Contreras,Providencia,Metropolitana,cliente9@correo.cl,2025-05-19
+10,Diego Martínez,Santiago,Metropolitana,cliente10@correo.cl,2025-11-18
+11,Benjamín Soto,Santiago,Metropolitana,cliente11@correo.cl,2025-04-17
+12,Florencia Hernández,Las Condes,Metropolitana,cliente12@correo.cl,2025-02-05
+13,Agustín Torres,Rancagua,O'Higgins,cliente13@correo.cl,2024-07-28
+14,Daniela Reyes,Santiago,Metropolitana,cliente14@correo.cl,2024-09-19
+15,Diego Araya,Puerto Montt,Los Lagos,cliente15@correo.cl,2025-10-29
+16,Benjamín Flores,Talcahuano,Biobío,cliente16@correo.cl,2026-02-10
+17,Francisca Castillo,Concepción,Biobío,cliente17@correo.cl,2024-03-26
+18,Catalina Rodríguez,Maipú,Metropolitana,cliente18@correo.cl,2025-09-24
+19,Fernanda Valenzuela,Valparaíso,Valparaíso,cliente19@correo.cl,2024-06-01
+20,Paula Morales,Concepción,Biobío,cliente20@correo.cl,2025-02-10
+21,Fernanda Sepúlveda,Rancagua,O'Higgins,cliente21@correo.cl,2024-09-28
+22,Joaquín Martínez,Santiago,Metropolitana,cliente22@correo.cl,2025-01-28
+23,Joaquín Torres,Peñalolén,Metropolitana,cliente23@correo.cl,2026-01-21
+24,Felipe Araya,Puerto Montt,Los Lagos,cliente24@correo.cl,2025-08-06
+25,Matías Valenzuela,Temuco,La Araucanía,cliente25@correo.cl,2024-03-31
+26,Benjamín Castillo,Las Condes,Metropolitana,cliente26@correo.cl,2026-04-08
+27,Daniela Valenzuela,Peñalolén,Metropolitana,,2024-05-13
+28,Ignacio Valenzuela,Viña del Mar,Valparaíso,cliente28@correo.cl,2024-08-11
+29,Joaquín Valenzuela,Talca,Maule,cliente29@correo.cl,2025-02-14
+30,Antonia Martínez,Maipú,Metropolitana,cliente30@correo.cl,2024-01-19
+31,Constanza Castillo,Concepción,Biobío,cliente31@correo.cl,2024-09-24
+32,Antonia Tapia,Maipú,Metropolitana,cliente32@correo.cl,2025-07-05
+33,Antonia Morales,Concepción,Biobío,cliente33@correo.cl,2024-01-04
+34,Antonia Hernández,Peñalolén,Metropolitana,cliente34@correo.cl,2025-08-21
+35,Paula Valenzuela,Punta Arenas,Magallanes,cliente35@correo.cl,2024-04-05
+36,Joaquín Díaz,Santiago,Metropolitana,cliente36@correo.cl,2026-02-17
+37,Fernanda Contreras,Las Condes,Metropolitana,cliente37@correo.cl,2024-05-29
+38,Diego Castillo,Viña del Mar,Valparaíso,cliente38@correo.cl,2024-10-20
+39,Paula Morales,Viña del Mar,Valparaíso,,2026-06-14
+40,Valentina Tapia,Maipú,Metropolitana,,2024-11-25
+41,Ignacio Espinoza,Peñalolén,Metropolitana,cliente41@correo.cl,2026-04-19
+42,Sebastián Araya,Puente Alto,Metropolitana,cliente42@correo.cl,2024-05-31
+43,Constanza Hernández,Maipú,Metropolitana,cliente43@correo.cl,2024-08-05
+44,Diego Sepúlveda,Talcahuano,Biobío,cliente44@correo.cl,2024-01-01
+45,Tomás Rojas,Las Condes,Metropolitana,cliente45@correo.cl,2026-03-14
+46,Javiera Soto,Concepción,Biobío,cliente46@correo.cl,2024-09-28
+47,Sebastián Rojas,Arica,Arica y Parinacota,cliente47@correo.cl,2026-01-27
+48,Benjamín Rodríguez,Concepción,Biobío,cliente48@correo.cl,2026-06-13
+49,Valentina Hernández,Las Condes,Metropolitana,cliente49@correo.cl,2025-10-05
+50,Francisca Tapia,Concepción,Biobío,cliente50@correo.cl,2024-06-07
+51,Tomás Muñoz,Rancagua,O'Higgins,cliente51@correo.cl,2024-11-29
+52,Vicente Pérez,La Florida,Metropolitana,cliente52@correo.cl,2025-01-08
+53,Paula Hernández,Valparaíso,Valparaíso,cliente53@correo.cl,2025-01-14
+54,Ignacio Castillo,Puente Alto,Metropolitana,cliente54@correo.cl,2024-11-24
+55,Isidora Morales,Viña del Mar,Valparaíso,cliente55@correo.cl,2025-09-12
+56,Joaquín Hernández,Maipú,Metropolitana,,2025-09-07
+57,Fernanda Muñoz,Concepción,Biobío,cliente57@correo.cl,2024-08-04
+58,Javiera Gutiérrez,Puerto Montt,Los Lagos,cliente58@correo.cl,2024-07-09
+59,Daniela Rojas,Talcahuano,Biobío,cliente59@correo.cl,2025-12-02
+60,Felipe Espinoza,Maipú,Metropolitana,cliente60@correo.cl,2024-03-09
+61,Felipe Tapia,Peñalolén,Metropolitana,,2025-02-25
+62,Joaquín Espinoza,Rancagua,O'Higgins,cliente62@correo.cl,2024-02-02
+63,Isidora Flores,Viña del Mar,Valparaíso,cliente63@correo.cl,2024-11-11
+64,Sebastián Fuentes,Peñalolén,Metropolitana,cliente64@correo.cl,2026-04-29
+65,Florencia Morales,La Serena,Coquimbo,cliente65@correo.cl,2026-05-01
+66,Agustín Flores,Providencia,Metropolitana,cliente66@correo.cl,2024-12-22
+67,Fernanda Díaz,Ñuñoa,Metropolitana,cliente67@correo.cl,2024-07-18
+68,Ignacio Soto,Antofagasta,Antofagasta,cliente68@correo.cl,2024-01-04
+69,Benjamín Fuentes,La Florida,Metropolitana,cliente69@correo.cl,2025-11-07
+70,Tomás Martínez,Talcahuano,Biobío,cliente70@correo.cl,2025-04-12
+71,Javiera Muñoz,Puente Alto,Metropolitana,cliente71@correo.cl,2026-05-28
+72,Antonia Martínez,Santiago,Metropolitana,cliente72@correo.cl,2025-05-07
+73,Fernanda López,Maipú,Metropolitana,cliente73@correo.cl,2024-03-15
+74,Joaquín González,Viña del Mar,Valparaíso,cliente74@correo.cl,2024-01-14
+75,Cristóbal Valenzuela,La Florida,Metropolitana,cliente75@correo.cl,2024-08-31
+76,Florencia Soto,Concepción,Biobío,cliente76@correo.cl,2024-04-28
+77,Javiera Pérez,Valparaíso,Valparaíso,cliente77@correo.cl,2024-04-29
+78,Daniela Rojas,Viña del Mar,Valparaíso,cliente78@correo.cl,2024-12-17
+79,Cristóbal Castillo,Las Condes,Metropolitana,cliente79@correo.cl,2024-11-19
+80,Vicente Castillo,Puente Alto,Metropolitana,,2025-09-26
+81,Javiera Rodríguez,Concepción,Biobío,,2026-03-02
+82,Martín Flores,Viña del Mar,Valparaíso,cliente82@correo.cl,2024-01-03
+83,Isidora Rojas,Santiago,Metropolitana,cliente83@correo.cl,2025-05-12
+84,Javiera Flores,Valparaíso,Valparaíso,cliente84@correo.cl,2024-02-15
+85,Joaquín Rojas,Puente Alto,Metropolitana,cliente85@correo.cl,2026-04-22
+86,Catalina González,Puerto Montt,Los Lagos,cliente86@correo.cl,2026-06-09
+87,Constanza Morales,Peñalolén,Metropolitana,cliente87@correo.cl,2024-04-18
+88,Martín Hernández,La Florida,Metropolitana,cliente88@correo.cl,2024-05-04
+89,Sebastián González,Las Condes,Metropolitana,cliente89@correo.cl,2024-03-21
+90,Isidora Valenzuela,Providencia,Metropolitana,,2026-01-23
+91,Diego López,Talcahuano,Biobío,cliente91@correo.cl,2025-12-05
+92,Fernanda Torres,Temuco,La Araucanía,cliente92@correo.cl,2025-05-29
+93,Benjamín Morales,Puente Alto,Metropolitana,cliente93@correo.cl,2026-04-03
+94,Fernanda Muñoz,Valparaíso,Valparaíso,cliente94@correo.cl,2024-03-21
+95,Martín López,Concepción,Biobío,cliente95@correo.cl,2025-11-29
+96,Francisca Muñoz,Viña del Mar,Valparaíso,cliente96@correo.cl,2024-01-21
+97,Florencia Flores,Puerto Montt,Los Lagos,cliente97@correo.cl,2026-06-18
+98,Camila Espinoza,Valparaíso,Valparaíso,,2025-08-17
+99,Matías Silva,Viña del Mar,Valparaíso,cliente99@correo.cl,2025-11-26
+100,Fernanda Flores,Santiago,Metropolitana,cliente100@correo.cl,2025-12-14
+101,Tomás Contreras,Peñalolén,Metropolitana,cliente101@correo.cl,2025-12-06
+102,Joaquín Silva,Maipú,Metropolitana,cliente102@correo.cl,2025-12-05
+103,Isidora Díaz,Las Condes,Metropolitana,cliente103@correo.cl,2024-01-14
+104,Sebastián Castillo,Maipú,Metropolitana,cliente104@correo.cl,2026-02-15
+105,Florencia Rodríguez,Valparaíso,Valparaíso,,2024-12-04
+106,Felipe Sepúlveda,Peñalolén,Metropolitana,cliente106@correo.cl,2025-12-19
+107,Sebastián Muñoz,Providencia,Metropolitana,cliente107@correo.cl,2025-04-05
+108,Agustín González,Maipú,Metropolitana,cliente108@correo.cl,2025-10-11
+109,Constanza Martínez,La Serena,Coquimbo,cliente109@correo.cl,2024-09-18
+110,Cristóbal Torres,Santiago,Metropolitana,cliente110@correo.cl,2024-09-21
+111,Francisca Sepúlveda,Santiago,Metropolitana,cliente111@correo.cl,2026-06-10
+112,Agustín Tapia,La Florida,Metropolitana,cliente112@correo.cl,2024-09-29
+113,Javiera Reyes,Peñalolén,Metropolitana,cliente113@correo.cl,2025-03-11
+114,Daniela Sepúlveda,La Florida,Metropolitana,cliente114@correo.cl,2025-03-07
+115,Constanza Soto,Santiago,Metropolitana,cliente115@correo.cl,2025-09-17
+116,Florencia Martínez,Antofagasta,Antofagasta,cliente116@correo.cl,2025-04-15
+117,Sebastián Rodríguez,Temuco,La Araucanía,cliente117@correo.cl,2026-02-07
+118,Cristóbal Hernández,Ñuñoa,Metropolitana,cliente118@correo.cl,2025-09-06
+119,Florencia Valenzuela,Maipú,Metropolitana,cliente119@correo.cl,2024-07-07
+120,Joaquín Pérez,Puente Alto,Metropolitana,cliente120@correo.cl,2024-10-02
+121,Florencia Silva,Antofagasta,Antofagasta,cliente121@correo.cl,2025-10-03
+122,Sebastián Pérez,Maipú,Metropolitana,cliente122@correo.cl,2025-02-18
+123,Catalina Castillo,Puerto Montt,Los Lagos,cliente123@correo.cl,2025-07-04
+124,Sebastián Martínez,Valparaíso,Valparaíso,cliente124@correo.cl,2026-02-08
+125,Paula Contreras,Puerto Montt,Los Lagos,cliente125@correo.cl,2025-07-05
+126,Antonia Muñoz,Peñalolén,Metropolitana,cliente126@correo.cl,2024-04-26
+127,Martín Torres,Santiago,Metropolitana,cliente127@correo.cl,2024-12-26
+128,Matías Reyes,Santiago,Metropolitana,cliente128@correo.cl,2025-10-05
+129,Martín Contreras,Peñalolén,Metropolitana,cliente129@correo.cl,2026-04-25
+130,Catalina Martínez,Peñalolén,Metropolitana,cliente130@correo.cl,2025-09-07
+131,Antonia Araya,Puerto Montt,Los Lagos,,2024-05-15
+132,Vicente Araya,Rancagua,O'Higgins,cliente132@correo.cl,2025-04-01
+133,Javiera Pérez,Ñuñoa,Metropolitana,,2026-01-17
+134,Felipe Martínez,Valparaíso,Valparaíso,cliente134@correo.cl,2025-05-14
+135,Francisca Gutiérrez,Peñalolén,Metropolitana,cliente135@correo.cl,2024-02-13
+136,Florencia Sepúlveda,Talca,Maule,cliente136@correo.cl,2025-06-30
+137,Fernanda Araya,Santiago,Metropolitana,cliente137@correo.cl,2026-03-10
+138,Florencia Sepúlveda,Concepción,Biobío,cliente138@correo.cl,2024-12-26
+139,Isidora Reyes,La Florida,Metropolitana,cliente139@correo.cl,2024-10-14
+140,Francisca Silva,Santiago,Metropolitana,cliente140@correo.cl,2025-06-04
+141,Catalina Araya,Arica,Arica y Parinacota,cliente141@correo.cl,2025-04-20
+142,Florencia Rojas,Puente Alto,Metropolitana,cliente142@correo.cl,2025-03-17
+143,Agustín Díaz,Peñalolén,Metropolitana,cliente143@correo.cl,2025-12-19
+144,Camila Araya,Valparaíso,Valparaíso,cliente144@correo.cl,2025-10-30
+145,Martín Sepúlveda,Santiago,Metropolitana,cliente145@correo.cl,2025-09-02
+146,Florencia Reyes,Las Condes,Metropolitana,cliente146@correo.cl,2024-06-21
+147,Cristóbal Flores,Puerto Montt,Los Lagos,cliente147@correo.cl,2024-10-09
+148,Catalina Contreras,La Serena,Coquimbo,cliente148@correo.cl,2025-12-08
+149,Valentina Araya,Puente Alto,Metropolitana,cliente149@correo.cl,2026-02-08
+150,Matías Muñoz,Providencia,Metropolitana,cliente150@correo.cl,2024-09-26
+151,Martín González,Temuco,La Araucanía,cliente151@correo.cl,2026-05-17
+152,Vicente Sepúlveda,Arica,Arica y Parinacota,cliente152@correo.cl,2024-03-07
+153,Francisca Pérez,Maipú,Metropolitana,cliente153@correo.cl,2025-04-27
+154,Isidora Contreras,La Florida,Metropolitana,cliente154@correo.cl,2025-07-08
+155,Javiera Gutiérrez,Ñuñoa,Metropolitana,cliente155@correo.cl,2026-05-03
+156,Francisca Díaz,Valparaíso,Valparaíso,cliente156@correo.cl,2026-03-11
+157,Daniela Soto,Peñalolén,Metropolitana,cliente157@correo.cl,2025-05-23
+158,Antonia González,Maipú,Metropolitana,,2026-04-27
+159,Benjamín Martínez,Santiago,Metropolitana,cliente159@correo.cl,2024-08-07
+160,Isidora Rojas,Viña del Mar,Valparaíso,cliente160@correo.cl,2025-09-27
+161,Ignacio Pérez,La Florida,Metropolitana,cliente161@correo.cl,2025-02-23
+162,Javiera Martínez,Temuco,La Araucanía,cliente162@correo.cl,2026-04-11
+163,Camila Rojas,Temuco,La Araucanía,cliente163@correo.cl,2025-12-04
+164,Benjamín Soto,Temuco,La Araucanía,cliente164@correo.cl,2025-03-17
+165,Javiera Araya,Las Condes,Metropolitana,cliente165@correo.cl,2025-03-12
+166,Fernanda Rojas,Santiago,Metropolitana,cliente166@correo.cl,2024-09-12
+167,Francisca Valenzuela,Rancagua,O'Higgins,cliente167@correo.cl,2024-11-09
+168,Fernanda Martínez,Ñuñoa,Metropolitana,cliente168@correo.cl,2026-06-08
+169,Joaquín Rodríguez,Talca,Maule,cliente169@correo.cl,2026-06-07
+170,Valentina Tapia,La Florida,Metropolitana,cliente170@correo.cl,2024-11-19
+171,Valentina Tapia,Ñuñoa,Metropolitana,cliente171@correo.cl,2025-05-13
+172,Paula Morales,Antofagasta,Antofagasta,cliente172@correo.cl,2025-08-03
+173,Martín Rojas,Temuco,La Araucanía,cliente173@correo.cl,2024-07-25
+174,Felipe Rodríguez,Puente Alto,Metropolitana,cliente174@correo.cl,2024-12-20
+175,Constanza Pérez,Peñalolén,Metropolitana,cliente175@correo.cl,2025-01-09
+176,Ignacio Rojas,La Florida,Metropolitana,cliente176@correo.cl,2024-05-03
+177,Joaquín Flores,Ñuñoa,Metropolitana,cliente177@correo.cl,2025-06-20
+178,Florencia Castillo,Maipú,Metropolitana,cliente178@correo.cl,2025-02-18
+179,Joaquín González,Ñuñoa,Metropolitana,cliente179@correo.cl,2025-02-05
+180,Martín Espinoza,Antofagasta,Antofagasta,cliente180@correo.cl,2025-10-29
+181,Benjamín Castillo,Puerto Montt,Los Lagos,cliente181@correo.cl,2024-01-15
+182,Ignacio Hernández,Viña del Mar,Valparaíso,cliente182@correo.cl,2026-05-31
+183,Cristóbal Díaz,La Florida,Metropolitana,cliente183@correo.cl,2026-01-30
+184,Paula Tapia,La Florida,Metropolitana,cliente184@correo.cl,2024-06-30
+185,Catalina Tapia,Peñalolén,Metropolitana,cliente185@correo.cl,2025-01-29
+186,Javiera Muñoz,La Serena,Coquimbo,cliente186@correo.cl,2024-05-03
+187,Daniela Sepúlveda,Puente Alto,Metropolitana,cliente187@correo.cl,2024-06-08
+188,Constanza Díaz,Concepción,Biobío,cliente188@correo.cl,2024-11-20
+189,Diego Silva,Puente Alto,Metropolitana,cliente189@correo.cl,2024-05-15
+190,Diego Tapia,Talca,Maule,cliente190@correo.cl,2024-03-06
+191,Valentina Valenzuela,Rancagua,O'Higgins,cliente191@correo.cl,2025-11-14
+192,Joaquín Morales,La Serena,Coquimbo,cliente192@correo.cl,2025-01-28
+193,Antonia Hernández,Las Condes,Metropolitana,,2024-09-26
+194,Felipe Contreras,Peñalolén,Metropolitana,cliente194@correo.cl,2025-01-31
+195,Agustín González,Viña del Mar,Valparaíso,cliente195@correo.cl,2025-09-23
+196,Camila Valenzuela,Antofagasta,Antofagasta,cliente196@correo.cl,2025-03-21
+197,Sebastián Espinoza,Maipú,Metropolitana,cliente197@correo.cl,2025-05-06
+198,Agustín Martínez,Ñuñoa,Metropolitana,cliente198@correo.cl,2025-01-21
+199,Catalina Soto,Viña del Mar,Valparaíso,cliente199@correo.cl,2024-09-24
+200,Daniela Castillo,Peñalolén,Metropolitana,cliente200@correo.cl,2024-03-17
+201,Sebastián Castillo,Temuco,La Araucanía,cliente201@correo.cl,2025-12-18
+202,Vicente Flores,Santiago,Metropolitana,cliente202@correo.cl,2025-02-07
+203,Ignacio Muñoz,Valparaíso,Valparaíso,cliente203@correo.cl,2024-11-22
+204,Matías Rojas,Peñalolén,Metropolitana,cliente204@correo.cl,2025-05-10
+205,Francisca Pérez,La Serena,Coquimbo,cliente205@correo.cl,2024-12-31
+206,Antonia Contreras,Puente Alto,Metropolitana,cliente206@correo.cl,2024-11-04
+207,Cristóbal Fuentes,Puente Alto,Metropolitana,cliente207@correo.cl,2024-08-07
+208,Constanza Pérez,La Florida,Metropolitana,cliente208@correo.cl,2024-12-24
+209,Martín Rodríguez,Concepción,Biobío,cliente209@correo.cl,2025-12-14
+210,Agustín Gutiérrez,Ñuñoa,Metropolitana,cliente210@correo.cl,2024-02-02
+211,Matías Sepúlveda,Punta Arenas,Magallanes,cliente211@correo.cl,2025-04-18
+212,Florencia Morales,Santiago,Metropolitana,cliente212@correo.cl,2024-10-21
+213,Francisca Reyes,Concepción,Biobío,cliente213@correo.cl,2026-01-07
+214,Fernanda Muñoz,Concepción,Biobío,cliente214@correo.cl,2025-02-12
+215,Javiera Soto,Santiago,Metropolitana,cliente215@correo.cl,2025-10-03
+216,Agustín Flores,Temuco,La Araucanía,,2025-04-17
+217,Fernanda Hernández,Talcahuano,Biobío,cliente217@correo.cl,2025-07-11
+218,Camila Torres,Las Condes,Metropolitana,cliente218@correo.cl,2025-06-15
+219,Matías Torres,Antofagasta,Antofagasta,cliente219@correo.cl,2025-09-23
+220,Fernanda Araya,Temuco,La Araucanía,cliente220@correo.cl,2024-12-25
+221,Benjamín Valenzuela,Viña del Mar,Valparaíso,cliente221@correo.cl,2024-09-23
+222,Tomás Fuentes,Antofagasta,Antofagasta,cliente222@correo.cl,2025-09-29
+223,Agustín Pérez,Puente Alto,Metropolitana,cliente223@correo.cl,2024-03-11
+224,Florencia Rojas,Valparaíso,Valparaíso,,2025-09-19
+225,Martín Contreras,Peñalolén,Metropolitana,cliente225@correo.cl,2025-07-18
+226,Valentina Díaz,Ñuñoa,Metropolitana,cliente226@correo.cl,2025-06-10
+227,Tomás González,Santiago,Metropolitana,cliente227@correo.cl,2024-01-03
+228,Diego Castillo,Viña del Mar,Valparaíso,cliente228@correo.cl,2025-12-29
+229,Vicente Flores,La Florida,Metropolitana,cliente229@correo.cl,2025-10-20
+230,Benjamín Díaz,Puerto Montt,Los Lagos,,2026-03-24
+231,Francisca Torres,Arica,Arica y Parinacota,cliente231@correo.cl,2026-04-11
+232,Joaquín Flores,Rancagua,O'Higgins,cliente232@correo.cl,2026-04-02
+233,Felipe Valenzuela,Maipú,Metropolitana,cliente233@correo.cl,2026-04-16
+234,Valentina Valenzuela,Las Condes,Metropolitana,cliente234@correo.cl,2026-03-16
+235,Catalina Soto,Viña del Mar,Valparaíso,cliente235@correo.cl,2025-05-19
+236,Sebastián Torres,Viña del Mar,Valparaíso,cliente236@correo.cl,2025-01-30
+237,Ignacio Gutiérrez,Valparaíso,Valparaíso,cliente237@correo.cl,2025-02-05
+238,Isidora Rojas,Puente Alto,Metropolitana,cliente238@correo.cl,2025-10-16
+239,Paula Martínez,Providencia,Metropolitana,cliente239@correo.cl,2024-10-15
+240,Diego Fuentes,Peñalolén,Metropolitana,cliente240@correo.cl,2025-08-03
+241,Daniela Castillo,Las Condes,Metropolitana,cliente241@correo.cl,2024-02-23
+242,Matías Rojas,Providencia,Metropolitana,cliente242@correo.cl,2025-12-11
+243,Vicente Fuentes,Rancagua,O'Higgins,cliente243@correo.cl,2024-07-23
+244,Camila Rojas,Rancagua,O'Higgins,cliente244@correo.cl,2024-08-05
+245,Joaquín Pérez,Maipú,Metropolitana,cliente245@correo.cl,2025-02-11
+246,Vicente Valenzuela,Santiago,Metropolitana,cliente246@correo.cl,2025-10-22
+247,Javiera Contreras,Talca,Maule,cliente247@correo.cl,2025-02-05
+248,Matías Torres,La Florida,Metropolitana,cliente248@correo.cl,2024-08-11
+249,Javiera Reyes,Maipú,Metropolitana,cliente249@correo.cl,2025-03-03
+250,Sebastián Valenzuela,Peñalolén,Metropolitana,,2024-04-24
+251,Constanza Reyes,Peñalolén,Metropolitana,cliente251@correo.cl,2024-07-26
+252,Florencia Martínez,Las Condes,Metropolitana,cliente252@correo.cl,2026-04-16
+253,Isidora Flores,Concepción,Biobío,cliente253@correo.cl,2024-02-18
+254,Francisca Silva,Concepción,Biobío,cliente254@correo.cl,2024-11-07
+255,Daniela Valenzuela,La Serena,Coquimbo,cliente255@correo.cl,2025-05-04
+256,Paula Flores,Maipú,Metropolitana,cliente256@correo.cl,2025-08-13
+257,Tomás Morales,Antofagasta,Antofagasta,cliente257@correo.cl,2025-03-02
+258,Diego Sepúlveda,Peñalolén,Metropolitana,cliente258@correo.cl,2025-11-10
+259,Constanza Soto,Maipú,Metropolitana,cliente259@correo.cl,2025-12-18
+260,Constanza Araya,Santiago,Metropolitana,cliente260@correo.cl,2026-02-01
+261,Joaquín Muñoz,Talca,Maule,cliente261@correo.cl,2025-10-25
+262,Felipe González,Providencia,Metropolitana,cliente262@correo.cl,2025-01-26
+263,Ignacio Díaz,La Florida,Metropolitana,cliente263@correo.cl,2026-03-01
+264,Francisca Castillo,Viña del Mar,Valparaíso,cliente264@correo.cl,2025-12-27
+265,Martín González,La Serena,Coquimbo,cliente265@correo.cl,2025-09-24
+266,Daniela Muñoz,Valparaíso,Valparaíso,cliente266@correo.cl,2024-12-24
+267,Paula Morales,Peñalolén,Metropolitana,cliente267@correo.cl,2026-04-24
+268,Tomás Sepúlveda,Valparaíso,Valparaíso,cliente268@correo.cl,2024-04-04
+269,Sebastián Pérez,Arica,Arica y Parinacota,cliente269@correo.cl,2024-10-31
+270,Vicente Tapia,Concepción,Biobío,cliente270@correo.cl,2026-04-05
+271,Agustín Díaz,Puerto Montt,Los Lagos,cliente271@correo.cl,2025-11-17
+272,Martín Contreras,Valparaíso,Valparaíso,cliente272@correo.cl,2024-05-11
+273,Diego Reyes,Las Condes,Metropolitana,cliente273@correo.cl,2024-05-02
+274,Javiera Contreras,Santiago,Metropolitana,cliente274@correo.cl,2026-04-19
+275,Valentina Díaz,La Serena,Coquimbo,cliente275@correo.cl,2025-06-16
+276,Ignacio Pérez,Arica,Arica y Parinacota,,2024-03-30
+277,Javiera Morales,Puente Alto,Metropolitana,,2025-05-09
+278,Matías Torres,Maipú,Metropolitana,cliente278@correo.cl,2025-07-11
+279,Cristóbal Pérez,Ñuñoa,Metropolitana,cliente279@correo.cl,2024-01-27
+280,Camila González,Santiago,Metropolitana,cliente280@correo.cl,2024-02-29
+281,Martín Muñoz,Puente Alto,Metropolitana,cliente281@correo.cl,2025-06-13
+282,Camila Torres,Valparaíso,Valparaíso,cliente282@correo.cl,2025-11-16
+283,Antonia Morales,Las Condes,Metropolitana,cliente283@correo.cl,2025-03-02
+284,Vicente Espinoza,Viña del Mar,Valparaíso,cliente284@correo.cl,2024-03-21
+285,Constanza Hernández,La Florida,Metropolitana,cliente285@correo.cl,2026-04-01
+286,Felipe Hernández,Viña del Mar,Valparaíso,cliente286@correo.cl,2026-03-25
+287,Agustín Reyes,Santiago,Metropolitana,cliente287@correo.cl,2025-01-24
+288,Valentina Morales,Providencia,Metropolitana,cliente288@correo.cl,2024-01-10
+289,Agustín López,Talcahuano,Biobío,cliente289@correo.cl,2026-05-16
+290,Florencia Hernández,La Florida,Metropolitana,cliente290@correo.cl,2025-09-19
+291,Camila Sepúlveda,Puente Alto,Metropolitana,cliente291@correo.cl,2025-04-30
+292,Cristóbal Soto,Viña del Mar,Valparaíso,cliente292@correo.cl,2025-07-02
+293,Cristóbal Sepúlveda,Arica,Arica y Parinacota,cliente293@correo.cl,2025-08-07
+294,Francisca Morales,Maipú,Metropolitana,cliente294@correo.cl,2024-10-27
+295,Tomás Castillo,Temuco,La Araucanía,,2024-05-22
+296,Cristóbal Hernández,Puerto Montt,Los Lagos,cliente296@correo.cl,2025-10-20
+297,Florencia Díaz,Santiago,Metropolitana,cliente297@correo.cl,2026-01-11
+298,Paula Morales,Antofagasta,Antofagasta,cliente298@correo.cl,2025-03-08
+299,Catalina Silva,Antofagasta,Antofagasta,cliente299@correo.cl,2024-08-10
+300,Vicente Rodríguez,Puente Alto,Metropolitana,cliente300@correo.cl,2026-02-15

@@ -1,0 +1,15 @@
+id,nombre,cargo,jefe_id,area,sueldo
+1,Paula Reyes,Gerenta general,,Gerencia,4800000
+2,Diego Fuentes,Jefe de datos,1,Datos,3200000
+3,Coni Araya,Jefa comercial,1,Ventas,3100000
+4,Benja Soto,Jefe de operaciones,1,Operaciones,2900000
+5,Fran Torres,Analista de datos,2,Datos,1900000
+6,Kata Muñoz,Científica de datos,2,Datos,3350000
+7,Matías Silva,Ingeniero de datos,2,Datos,2300000
+8,Javiera Díaz,Ejecutiva de ventas,3,Ventas,1300000
+9,Tomás Rojas,Ejecutivo de ventas,3,Ventas,1250000
+10,Isidora Pérez,Ejecutiva de ventas,3,Ventas,1350000
+11,Vicente Tapia,Encargado de bodega,4,Operaciones,1100000
+12,Antonia Flores,Despachadora,11,Operaciones,850000
+13,Agustín Castillo,Despachador,11,Operaciones,850000
+14,Florencia Reyes,Analista de datos,2,Datos,1800000

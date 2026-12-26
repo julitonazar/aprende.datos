@@ -1,0 +1,37 @@
+id,nombre,categoria,precio
+1,Estadística aplicada,Libros,18990
+2,Python para análisis,Libros,24990
+3,Manual de SQL,Libros,15990
+4,Aprende japonés N5,Libros,12990
+5,Novela gráfica,Libros,9990
+6,Cálculo en varias variables,Libros,27990
+7,Cuaderno de ejercicios,Libros,6990
+8,Audífonos inalámbricos,Electrónica,34990
+9,Teclado mecánico,Electrónica,49990
+10,Mouse ergonómico,Electrónica,19990
+11,"Monitor 24""",Electrónica,129990
+12,Disco SSD 1TB,Electrónica,64990
+13,Cargador USB-C,Electrónica,12990
+14,Webcam HD,Electrónica,29990
+15,Parlante bluetooth,Electrónica,24990
+16,Guantes de boxeo,Deportes,39990
+17,Cuerda para saltar,Deportes,7990
+18,Mat de yoga,Deportes,14990
+19,Zapatillas running,Deportes,69990
+20,Botella térmica,Deportes,11990
+21,Barra de dominadas,Deportes,22990
+22,Protector bucal,Deportes,5990
+23,Hervidor eléctrico,Hogar,21990
+24,Lámpara de escritorio,Hogar,17990
+25,Set de tazas,Hogar,9990
+26,Cojín lumbar,Hogar,13990
+27,Organizador de cables,Hogar,4990
+28,Cafetera italiana,Hogar,18990
+29,Destacadores x6,Papelería,3990
+30,Lápices pasta x10,Papelería,2990
+31,Agenda 2027,Papelería,8990
+32,Notas adhesivas,Papelería,1990
+33,Calculadora científica,Papelería,16990
+34,Archivador,Papelería,3490
+35,Atlas de Chile,Libros,21990
+36,Kit de acuarelas,Papelería,14990

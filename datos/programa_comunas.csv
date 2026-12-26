@@ -1,0 +1,201 @@
+comuna,region,anio,tratada,post,tasa_evitables
+Santiago,Metropolitana,2015,1,0,34.29
+Santiago,Metropolitana,2016,1,0,32.49
+Santiago,Metropolitana,2017,1,0,32.96
+Santiago,Metropolitana,2018,1,0,30.95
+Santiago,Metropolitana,2019,1,0,32.07
+Santiago,Metropolitana,2020,1,0,27.92
+Santiago,Metropolitana,2021,1,1,27.79
+Santiago,Metropolitana,2022,1,1,29.15
+Santiago,Metropolitana,2023,1,1,27.75
+Santiago,Metropolitana,2024,1,1,29.06
+Peñalolén,Metropolitana,2015,0,0,26.72
+Peñalolén,Metropolitana,2016,0,0,27.09
+Peñalolén,Metropolitana,2017,0,0,26.95
+Peñalolén,Metropolitana,2018,0,0,25.4
+Peñalolén,Metropolitana,2019,0,0,25.96
+Peñalolén,Metropolitana,2020,0,0,19.48
+Peñalolén,Metropolitana,2021,0,1,22.83
+Peñalolén,Metropolitana,2022,0,1,24.06
+Peñalolén,Metropolitana,2023,0,1,21.99
+Peñalolén,Metropolitana,2024,0,1,22.15
+Maipú,Metropolitana,2015,1,0,32.13
+Maipú,Metropolitana,2016,1,0,32.43
+Maipú,Metropolitana,2017,1,0,31.87
+Maipú,Metropolitana,2018,1,0,31.63
+Maipú,Metropolitana,2019,1,0,31.36
+Maipú,Metropolitana,2020,1,0,26.96
+Maipú,Metropolitana,2021,1,1,28.87
+Maipú,Metropolitana,2022,1,1,27.02
+Maipú,Metropolitana,2023,1,1,27.01
+Maipú,Metropolitana,2024,1,1,26.71
+Puente Alto,Metropolitana,2015,0,0,33.04
+Puente Alto,Metropolitana,2016,0,0,31.45
+Puente Alto,Metropolitana,2017,0,0,32.13
+Puente Alto,Metropolitana,2018,0,0,32.81
+Puente Alto,Metropolitana,2019,0,0,30.37
+Puente Alto,Metropolitana,2020,0,0,28.56
+Puente Alto,Metropolitana,2021,0,1,31.65
+Puente Alto,Metropolitana,2022,0,1,31.33
+Puente Alto,Metropolitana,2023,0,1,30.82
+Puente Alto,Metropolitana,2024,0,1,29.25
+Las Condes,Metropolitana,2015,1,0,29.48
+Las Condes,Metropolitana,2016,1,0,28.15
+Las Condes,Metropolitana,2017,1,0,29.28
+Las Condes,Metropolitana,2018,1,0,29.54
+Las Condes,Metropolitana,2019,1,0,27.77
+Las Condes,Metropolitana,2020,1,0,25.16
+Las Condes,Metropolitana,2021,1,1,25.94
+Las Condes,Metropolitana,2022,1,1,25.8
+Las Condes,Metropolitana,2023,1,1,25.35
+Las Condes,Metropolitana,2024,1,1,24.53
+Ñuñoa,Metropolitana,2015,0,0,33.27
+Ñuñoa,Metropolitana,2016,0,0,34.73
+Ñuñoa,Metropolitana,2017,0,0,33.55
+Ñuñoa,Metropolitana,2018,0,0,33.16
+Ñuñoa,Metropolitana,2019,0,0,32.42
+Ñuñoa,Metropolitana,2020,0,0,28.22
+Ñuñoa,Metropolitana,2021,0,1,31.91
+Ñuñoa,Metropolitana,2022,0,1,29.79
+Ñuñoa,Metropolitana,2023,0,1,31.18
+Ñuñoa,Metropolitana,2024,0,1,30.21
+La Florida,Metropolitana,2015,1,0,31.08
+La Florida,Metropolitana,2016,1,0,30.93
+La Florida,Metropolitana,2017,1,0,29.9
+La Florida,Metropolitana,2018,1,0,29.75
+La Florida,Metropolitana,2019,1,0,28.95
+La Florida,Metropolitana,2020,1,0,25.63
+La Florida,Metropolitana,2021,1,1,26.78
+La Florida,Metropolitana,2022,1,1,24.66
+La Florida,Metropolitana,2023,1,1,25.04
+La Florida,Metropolitana,2024,1,1,23.0
+Providencia,Metropolitana,2015,0,0,35.95
+Providencia,Metropolitana,2016,0,0,36.71
+Providencia,Metropolitana,2017,0,0,36.19
+Providencia,Metropolitana,2018,0,0,35.32
+Providencia,Metropolitana,2019,0,0,34.72
+Providencia,Metropolitana,2020,0,0,30.74
+Providencia,Metropolitana,2021,0,1,35.42
+Providencia,Metropolitana,2022,0,1,35.44
+Providencia,Metropolitana,2023,0,1,33.54
+Providencia,Metropolitana,2024,0,1,32.65
+Valparaíso,Valparaíso,2015,1,0,28.24
+Valparaíso,Valparaíso,2016,1,0,29.0
+Valparaíso,Valparaíso,2017,1,0,27.92
+Valparaíso,Valparaíso,2018,1,0,28.11
+Valparaíso,Valparaíso,2019,1,0,26.24
+Valparaíso,Valparaíso,2020,1,0,23.26
+Valparaíso,Valparaíso,2021,1,1,23.88
+Valparaíso,Valparaíso,2022,1,1,23.49
+Valparaíso,Valparaíso,2023,1,1,23.93
+Valparaíso,Valparaíso,2024,1,1,23.81
+Viña del Mar,Valparaíso,2015,0,0,36.76
+Viña del Mar,Valparaíso,2016,0,0,36.13
+Viña del Mar,Valparaíso,2017,0,0,36.62
+Viña del Mar,Valparaíso,2018,0,0,34.37
+Viña del Mar,Valparaíso,2019,0,0,36.24
+Viña del Mar,Valparaíso,2020,0,0,31.43
+Viña del Mar,Valparaíso,2021,0,1,33.71
+Viña del Mar,Valparaíso,2022,0,1,34.53
+Viña del Mar,Valparaíso,2023,0,1,34.25
+Viña del Mar,Valparaíso,2024,0,1,33.73
+Concepción,Biobío,2015,1,0,35.76
+Concepción,Biobío,2016,1,0,36.47
+Concepción,Biobío,2017,1,0,35.66
+Concepción,Biobío,2018,1,0,35.15
+Concepción,Biobío,2019,1,0,33.64
+Concepción,Biobío,2020,1,0,29.37
+Concepción,Biobío,2021,1,1,32.34
+Concepción,Biobío,2022,1,1,30.88
+Concepción,Biobío,2023,1,1,29.89
+Concepción,Biobío,2024,1,1,31.77
+Talcahuano,Biobío,2015,0,0,22.87
+Talcahuano,Biobío,2016,0,0,22.06
+Talcahuano,Biobío,2017,0,0,21.37
+Talcahuano,Biobío,2018,0,0,19.36
+Talcahuano,Biobío,2019,0,0,20.69
+Talcahuano,Biobío,2020,0,0,13.54
+Talcahuano,Biobío,2021,0,1,19.95
+Talcahuano,Biobío,2022,0,1,19.69
+Talcahuano,Biobío,2023,0,1,19.28
+Talcahuano,Biobío,2024,0,1,19.36
+Temuco,La Araucanía,2015,1,0,40.47
+Temuco,La Araucanía,2016,1,0,38.58
+Temuco,La Araucanía,2017,1,0,38.28
+Temuco,La Araucanía,2018,1,0,37.7
+Temuco,La Araucanía,2019,1,0,37.4
+Temuco,La Araucanía,2020,1,0,33.78
+Temuco,La Araucanía,2021,1,1,34.32
+Temuco,La Araucanía,2022,1,1,33.91
+Temuco,La Araucanía,2023,1,1,33.55
+Temuco,La Araucanía,2024,1,1,33.09
+Antofagasta,Antofagasta,2015,0,0,34.85
+Antofagasta,Antofagasta,2016,0,0,34.0
+Antofagasta,Antofagasta,2017,0,0,34.43
+Antofagasta,Antofagasta,2018,0,0,34.62
+Antofagasta,Antofagasta,2019,0,0,33.64
+Antofagasta,Antofagasta,2020,0,0,28.78
+Antofagasta,Antofagasta,2021,0,1,33.88
+Antofagasta,Antofagasta,2022,0,1,32.43
+Antofagasta,Antofagasta,2023,0,1,33.09
+Antofagasta,Antofagasta,2024,0,1,30.28
+La Serena,Coquimbo,2015,1,0,33.54
+La Serena,Coquimbo,2016,1,0,32.2
+La Serena,Coquimbo,2017,1,0,32.72
+La Serena,Coquimbo,2018,1,0,31.78
+La Serena,Coquimbo,2019,1,0,29.82
+La Serena,Coquimbo,2020,1,0,25.19
+La Serena,Coquimbo,2021,1,1,27.39
+La Serena,Coquimbo,2022,1,1,28.15
+La Serena,Coquimbo,2023,1,1,26.92
+La Serena,Coquimbo,2024,1,1,25.73
+Rancagua,O'Higgins,2015,0,0,31.48
+Rancagua,O'Higgins,2016,0,0,30.77
+Rancagua,O'Higgins,2017,0,0,31.93
+Rancagua,O'Higgins,2018,0,0,29.35
+Rancagua,O'Higgins,2019,0,0,29.28
+Rancagua,O'Higgins,2020,0,0,25.6
+Rancagua,O'Higgins,2021,0,1,30.3
+Rancagua,O'Higgins,2022,0,1,29.99
+Rancagua,O'Higgins,2023,0,1,29.09
+Rancagua,O'Higgins,2024,0,1,29.57
+Talca,Maule,2015,1,0,26.77
+Talca,Maule,2016,1,0,25.98
+Talca,Maule,2017,1,0,24.83
+Talca,Maule,2018,1,0,23.42
+Talca,Maule,2019,1,0,24.82
+Talca,Maule,2020,1,0,21.43
+Talca,Maule,2021,1,1,21.51
+Talca,Maule,2022,1,1,19.69
+Talca,Maule,2023,1,1,20.15
+Talca,Maule,2024,1,1,18.92
+Puerto Montt,Los Lagos,2015,0,0,24.36
+Puerto Montt,Los Lagos,2016,0,0,23.27
+Puerto Montt,Los Lagos,2017,0,0,23.56
+Puerto Montt,Los Lagos,2018,0,0,25.04
+Puerto Montt,Los Lagos,2019,0,0,23.15
+Puerto Montt,Los Lagos,2020,0,0,18.42
+Puerto Montt,Los Lagos,2021,0,1,22.12
+Puerto Montt,Los Lagos,2022,0,1,22.68
+Puerto Montt,Los Lagos,2023,0,1,20.94
+Puerto Montt,Los Lagos,2024,0,1,21.12
+Arica,Arica y Parinacota,2015,1,0,27.0
+Arica,Arica y Parinacota,2016,1,0,25.81
+Arica,Arica y Parinacota,2017,1,0,23.85
+Arica,Arica y Parinacota,2018,1,0,23.99
+Arica,Arica y Parinacota,2019,1,0,24.66
+Arica,Arica y Parinacota,2020,1,0,19.37
+Arica,Arica y Parinacota,2021,1,1,20.68
+Arica,Arica y Parinacota,2022,1,1,20.97
+Arica,Arica y Parinacota,2023,1,1,20.4
+Arica,Arica y Parinacota,2024,1,1,19.21
+Punta Arenas,Magallanes,2015,0,0,32.04
+Punta Arenas,Magallanes,2016,0,0,31.03
+Punta Arenas,Magallanes,2017,0,0,31.78
+Punta Arenas,Magallanes,2018,0,0,29.78
+Punta Arenas,Magallanes,2019,0,0,29.49
+Punta Arenas,Magallanes,2020,0,0,25.33
+Punta Arenas,Magallanes,2021,0,1,27.94
+Punta Arenas,Magallanes,2022,0,1,31.05
+Punta Arenas,Magallanes,2023,0,1,28.43
+Punta Arenas,Magallanes,2024,0,1,27.65

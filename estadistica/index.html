@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estadística para modelos · Aprende datos con Julito</title><meta name="description" content="Lo que necesitas de estadística para construir, evaluar y explicar modelos: distribuciones, incertidumbre, pruebas y bootstrap.">
+<link rel="stylesheet" href="../assets/estilo.css?v=20261226"><script src="../assets/app.js?v=20261226" defer></script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="../">Aprende datos <span>con Julito</span></a><a class="home" href="../">‹ Inicio</a></div></header>
+<main class="wrap"><section class="hero"><h1>📊 Estadística para modelos</h1><p>Lo que necesitas de estadística para construir, evaluar y explicar modelos: distribuciones, incertidumbre, pruebas y bootstrap.</p></section><p>Un modelo es tan bueno como tu capacidad de decir <b>cuánto confiar en él</b>. Esta sección va de describir datos a cuantificar la incertidumbre, que es lo que te van a preguntar en una entrevista y lo que más se olvida en el trabajo.</p>
+<p>Guarda cada respuesta en <code>resultado</code>. Algunas lecciones usan <code>scipy.stats</code>: la primera vez tarda unos segundos más en cargar. Cuando un ejercicio usa números al azar, fija la semilla que se indica para que tu resultado se pueda comparar.</p><details class="nivel" id="datos"><summary><b>🗂️</b><span>Los datos de esta sección</span><i class="chev">›</i></summary><div class="panel"><p>Se usa <code>estudiantes.csv</code> (3.000 estudiantes <b>inventados</b>, descrito en la sección de pandas) y <code>ab_boton.csv</code>, un experimento <b>sintético</b> de una tienda en línea: 8.000 visitas asignadas al azar a ver el botón de compra antiguo (<code>control</code>) o el nuevo (<code>tratamiento</code>), con las columnas <code>usuario</code>, <code>grupo</code>, <code>dispositivo</code>, <code>convirtio</code> (1 si compró) y <code>gasto</code>.</p></div></details><div class="lvl">Básico</div><details class="lec" id="describir"><summary><span class="num">1</span><span>Centro y dispersión</span><i class="chev">›</i></summary><div class="panel"><ul><li><b>Media</b>: el promedio. Se mueve mucho con valores extremos.</li><li><b>Mediana</b>: el valor del medio. Es <i>robusta</i>: un valor extremo casi no la cambia.</li><li><b>Desviación estándar</b>: cuánto se alejan los datos de la media, en las mismas unidades. pandas usa por defecto la muestral (divide por n − 1).</li><li><b>Rango intercuartílico (IQR)</b>: Q3 − Q1, el ancho del 50 % central.</li></ul>
+<p>Una regla común para marcar atípicos es todo lo que esté a más de 1,5 × IQR bajo Q1 o sobre Q3. Es una convención, no una ley: <b>atípico no significa error</b>. Antes de borrar un dato, entiende de dónde viene.</p>
+<p>En el <code>gasto</code> de la tienda, la media es mucho mayor que la mediana: la mayoría no compra (gasto 0) y unos pocos gastan mucho. Cuando la distribución es así de asimétrica, informa la mediana o separa en dos preguntas: quién compra y cuánto gasta quien compra.</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+g = ab.loc[ab[&#x27;gasto&#x27;] &gt; 0, &#x27;gasto&#x27;]
+print(&#x27;media:&#x27;, round(g.mean()), &#x27; mediana:&#x27;, g.median(), &#x27; desv. est.:&#x27;, round(g.std()))
+print(g.quantile([.25, .5, .75]))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="describir-1" data-orden="0" data-rt="0.001" data-pista="df[&#x27;paes_mat&#x27;].quantile(.25)"><div class="en"><span class="pill">Ejercicio 1</span><p>Guarda en <code>resultado</code> el <b>rango intercuartílico</b> de <code>paes_mat</code> (ignora los faltantes).</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+q1 = 
+q3 = 
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+q1 = df[&#x27;paes_mat&#x27;].quantile(.25)
+q3 = df[&#x27;paes_mat&#x27;].quantile(.75)
+resultado = q3 - q1</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+q1 = df['paes_mat'].quantile(.25)
+q3 = df['paes_mat'].quantile(.75)
+resultado = q3 - q1</script></div><div class="ej" data-tipo="py" data-id="describir-2" data-orden="0" data-rt="0.001" data-pista="Calcula q1, q3, el límite q3 + 1.5 * (q3 - q1) y cuenta cuántos lo superan."><div class="en"><span class="pill">Ejercicio 2</span><p>Entre quienes compraron (<code>gasto &gt; 0</code>), ¿cuántos gastos son <b>atípicos altos</b> según la regla de 1,5 × IQR? Guarda el número en <code>resultado</code>.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+g = ab.loc[ab[&#x27;gasto&#x27;] &gt; 0, &#x27;gasto&#x27;]
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+g = ab.loc[ab[&#x27;gasto&#x27;] &gt; 0, &#x27;gasto&#x27;]
+q1, q3 = g.quantile(.25), g.quantile(.75)
+resultado = (g &gt; q3 + 1.5 * (q3 - q1)).sum()</code></pre></div><script type="text/plain" class="solcode">
+ab = pd.read_csv('ab_boton.csv')
+g = ab.loc[ab['gasto'] > 0, 'gasto']
+q1, q3 = g.quantile(.25), g.quantile(.75)
+resultado = (g > q3 + 1.5 * (q3 - q1)).sum()</script></div></div></details><details class="lec" id="distribuciones"><summary><span class="num">2</span><span>Distribuciones: normal y binomial</span><i class="chev">›</i></summary><div class="panel"><p>Una <b>distribución</b> describe qué valores puede tomar algo y con qué frecuencia.</p>
+<ul><li><b>Normal</b> N(μ, σ): la campana. Aproximadamente el 68 % cae a una desviación de la media, el 95 % a dos y el 99,7 % a tres.</li><li><b>Binomial</b> B(n, p): cuántos éxitos hay en n intentos independientes con probabilidad p cada uno. Por ejemplo, cuántas de 100 visitas compran.</li></ul>
+<p>El <b>puntaje z</b> dice a cuántas desviaciones estándar está un valor de la media: <code>z = (x - media) / desv</code>. Permite comparar cosas en escalas distintas.</p>
+<p>Con <code>scipy.stats</code> calculas probabilidades exactas, y con <code>numpy</code> puedes <b>simular</b> para comprobarlas:</p>
+<pre><code>from scipy import stats
+stats.norm(loc=500, scale=100).cdf(650)     # P(X ≤ 650)
+stats.binom(n=100, p=0.05).pmf(3)           # P(exactamente 3 compras)
+rng = np.random.default_rng(1)
+rng.binomial(100, 0.05, size=10_000)        # 10.000 simulaciones</code></pre><div class="ej demo" data-tipo="py" data-pkgs="scipy"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+rng = np.random.default_rng(1)
+sim = rng.binomial(100, 0.05, size=100_000)
+print(&#x27;P(3 compras) exacta:&#x27;, round(stats.binom(100, .05).pmf(3), 4))
+print(&#x27;P(3 compras) simulada:&#x27;, round((sim == 3).mean(), 4))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="distribuciones-1" data-orden="0" data-rt="0.001" data-pista="P(X &gt; 700) = 1 − cdf(700). También existe .sf(700)." data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 1</span><p>Si los puntajes siguen una normal con media 500 y desviación 100, ¿qué proporción de estudiantes saca <b>más de 700</b>? Guarda la probabilidad en <code>resultado</code>.</p></div><textarea class="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from scipy import stats
+resultado = 1 - stats.norm(500, 100).cdf(700)</code></pre></div><script type="text/plain" class="solcode">
+from scipy import stats
+resultado = 1 - stats.norm(500, 100).cdf(700)</script></div><div class="ej" data-tipo="py" data-id="distribuciones-2" data-orden="0" data-rt="0.001" data-pista="(x - x.mean()) / x.std() y luego (z.abs() &gt; 2).mean()" data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 2</span><p>Calcula el <b>puntaje z</b> de cada <code>paes_mat</code> (con la media y la desviación de la columna) y guarda en <code>resultado</code> la <b>proporción</b> de estudiantes con |z| &gt; 2, sin contar los faltantes.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+x = df[&#x27;paes_mat&#x27;].dropna()
+z = 
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+x = df[&#x27;paes_mat&#x27;].dropna()
+z = (x - x.mean()) / x.std()
+resultado = (z.abs() &gt; 2).mean()</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+x = df['paes_mat'].dropna()
+z = (x - x.mean()) / x.std()
+resultado = (z.abs() > 2).mean()</script></div><div class="ej" data-tipo="py" data-id="distribuciones-3" data-orden="0" data-rt="0.06" data-pista="rng.binomial(200, 0.05, size=100_000). Se acepta cualquier simulación cercana." data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 3</span><p>Una tienda convierte el 5 % de sus visitas. Con <code>rng = np.random.default_rng(7)</code>, simula <b>100.000 días de 200 visitas</b> y guarda en <code>resultado</code> la proporción de días con <b>15 o más</b> compras. Compárala con la probabilidad exacta de <code>scipy</code>.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">rng = np.random.default_rng(7)
+sim = 
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>rng = np.random.default_rng(7)
+sim = rng.binomial(200, 0.05, size=100_000)
+resultado = (sim &gt;= 15).mean()</code></pre></div><script type="text/plain" class="solcode">
+rng = np.random.default_rng(7)
+sim = rng.binomial(200, 0.05, size=100_000)
+resultado = (sim >= 15).mean()</script></div></div></details><details class="lec" id="muestreo"><summary><span class="num">3</span><span>Muestras, error estándar y teorema central del límite</span><i class="chev">›</i></summary><div class="panel"><p>Casi nunca tienes a toda la población: tienes una <b>muestra</b>. Si tomaras otra muestra, el promedio cambiaría. El <b>error estándar</b> mide cuánto cambia:</p>
+<pre><code>error estándar de la media = desviación / √n</code></pre>
+<p>Dos ideas que sostienen casi toda la estadística aplicada:</p>
+<ul><li><b>Ley de los grandes números</b>: con más datos, el promedio de la muestra se acerca al de la población.</li><li><b>Teorema central del límite</b>: el promedio de una muestra grande se distribuye casi como una normal, <b>aunque los datos originales no lo sean</b>. Por eso funcionan los intervalos de confianza y las pruebas t, incluso con datos asimétricos como el gasto.</li></ul>
+<p>Ojo: el error estándar baja con √n. Para reducirlo a la mitad necesitas <b>cuatro veces</b> más datos.</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+g = ab.loc[ab[&#x27;gasto&#x27;] &gt; 0, &#x27;gasto&#x27;].to_numpy()
+rng = np.random.default_rng(0)
+medias = [rng.choice(g, 40).mean() for _ in range(5000)]
+print(&#x27;desv. de las medias simuladas:&#x27;, round(np.std(medias)))
+print(&#x27;error estándar teórico:&#x27;, round(g.std() / np.sqrt(40)))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="muestreo-1" data-orden="0" data-rt="0.001" data-pista="x.std() / np.sqrt(len(x)). También existe x.sem()."><div class="en"><span class="pill">Ejercicio 1</span><p>Guarda en <code>resultado</code> el <b>error estándar</b> del promedio de <code>paes_lec</code> (desviación muestral dividida por la raíz de n).</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+x = df[&#x27;paes_lec&#x27;]
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+x = df[&#x27;paes_lec&#x27;]
+resultado = x.std() / np.sqrt(len(x))</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+x = df['paes_lec']
+resultado = x.std() / np.sqrt(len(x))</script></div><div class="ej" data-tipo="py" data-id="muestreo-2" data-orden="0" data-rt="0.001" data-pista="Despeja n de σ / √n ≤ 2, es decir n ≥ (σ / 2)²."><div class="en"><span class="pill">Ejercicio 2</span><p>Con una desviación de 100 puntos, ¿cuántos estudiantes necesitas como <b>mínimo</b> para que el error estándar del promedio sea de 2 puntos o menos? Guarda el número entero en <code>resultado</code>.</p></div><textarea class="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">sigma = 100
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import math
+sigma = 100
+resultado = math.ceil((sigma / 2) ** 2)</code></pre></div><script type="text/plain" class="solcode">
+import math
+sigma = 100
+resultado = math.ceil((sigma / 2) ** 2)</script></div></div></details><div class="lvl">Intermedio</div><details class="lec" id="intervalos"><summary><span class="num">4</span><span>Intervalos de confianza</span><i class="chev">›</i></summary><div class="panel"><p>Un intervalo de confianza del 95 % para una media es, aproximadamente:</p>
+<pre><code>media ± 1,96 × error estándar</code></pre>
+<p>Con muestras chicas se usa el valor de la t de Student en vez de 1,96 (<code>stats.t.ppf(0.975, n - 1)</code>).</p>
+<p><b>Qué significa:</b> si repitieras el muestreo muchas veces y calcularas el intervalo cada vez, el 95 % de esos intervalos contendría el valor verdadero. <b>No</b> significa que haya un 95 % de probabilidad de que el valor esté en <i>este</i> intervalo: el valor verdadero es fijo, el que varía es el intervalo. Esta distinción sale en entrevistas.</p>
+<p>Para una <b>proporción</b> p con n datos, el error estándar es <code>√(p(1 − p) / n)</code>.</p><div class="ej demo" data-tipo="py" data-pkgs="scipy"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+x = df.loc[df[&#x27;comuna&#x27;] == &#x27;Peñalolén&#x27;, &#x27;paes_mat&#x27;].dropna()
+ee = x.std() / np.sqrt(len(x))
+t = stats.t.ppf(0.975, len(x) - 1)
+print(f&#x27;n = {len(x)}, media = {x.mean():.1f}, IC 95 %: [{x.mean() - t*ee:.1f}, {x.mean() + t*ee:.1f}]&#x27;)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="intervalos-1" data-orden="1" data-rt="0.0001" data-pista="ee = x.std() / np.sqrt(len(x)); el intervalo es media ± 1.96 * ee." data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 1</span><p>Calcula el <b>intervalo de confianza del 95 %</b> para la media de <code>nem</code> usando 1,96. Guarda en <code>resultado</code> una lista <code>[inferior, superior]</code>.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+x = df[&#x27;nem&#x27;]
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+x = df[&#x27;nem&#x27;]
+ee = x.std() / np.sqrt(len(x))
+resultado = [x.mean() - 1.96 * ee, x.mean() + 1.96 * ee]</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+x = df['nem']
+ee = x.std() / np.sqrt(len(x))
+resultado = [x.mean() - 1.96 * ee, x.mean() + 1.96 * ee]</script></div><div class="ej" data-tipo="py" data-id="intervalos-2" data-orden="1" data-rt="0.0001" data-pista="El error estándar de una proporción es np.sqrt(p * (1 - p) / n)." data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 2</span><p>En <code>ab_boton.csv</code>, calcula el IC del 95 % (con 1,96) para la <b>tasa de conversión del grupo tratamiento</b>. Guarda <code>[inferior, superior]</code> en <code>resultado</code>.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+t = ab[ab[&#x27;grupo&#x27;] == &#x27;tratamiento&#x27;][&#x27;convirtio&#x27;]
+p = t.mean()
+n = len(t)
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+t = ab[ab[&#x27;grupo&#x27;] == &#x27;tratamiento&#x27;][&#x27;convirtio&#x27;]
+p = t.mean()
+n = len(t)
+ee = np.sqrt(p * (1 - p) / n)
+resultado = [p - 1.96 * ee, p + 1.96 * ee]</code></pre></div><script type="text/plain" class="solcode">
+ab = pd.read_csv('ab_boton.csv')
+t = ab[ab['grupo'] == 'tratamiento']['convirtio']
+p = t.mean()
+n = len(t)
+ee = np.sqrt(p * (1 - p) / n)
+resultado = [p - 1.96 * ee, p + 1.96 * ee]</script></div></div></details><details class="lec" id="pruebas"><summary><span class="num">5</span><span>Pruebas de hipótesis y valor p</span><i class="chev">›</i></summary><div class="panel"><p>Una prueba de hipótesis pregunta: <b>si no hubiera ningún efecto</b> (la <i>hipótesis nula</i>), ¿qué tan raro sería ver una diferencia como la que vi?</p>
+<ul><li>El <b>valor p</b> es esa probabilidad: la de ver un resultado igual de extremo o más, <i>suponiendo que la nula es cierta</i>.</li><li>Si p &lt; 0,05 (u otro umbral fijado <b>antes</b> de mirar), se dice que la diferencia es <i>estadísticamente significativa</i>.</li><li>El valor p <b>no</b> es la probabilidad de que la nula sea cierta, y tampoco mide qué tan grande o importante es el efecto. Con muchos datos, diferencias minúsculas salen significativas. Informa siempre el tamaño del efecto con su intervalo.</li></ul>
+<pre><code>from scipy import stats
+stats.ttest_ind(a, b, equal_var=False)   # dos grupos independientes (prueba de Welch)
+stats.ttest_1samp(a, 500)                # ¿la media de a es distinta de 500?</code></pre>
+<p>Welch (<code>equal_var=False</code>) no supone que los dos grupos tengan la misma varianza. Es la opción más segura por defecto.</p><div class="ej demo" data-tipo="py" data-pkgs="scipy"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+a = df.loc[df[&#x27;preu&#x27;] == 1, &#x27;paes_mat&#x27;].dropna()
+b = df.loc[df[&#x27;preu&#x27;] == 0, &#x27;paes_mat&#x27;].dropna()
+r = stats.ttest_ind(a, b, equal_var=False)
+print(f&#x27;diferencia: {a.mean() - b.mean():.1f} puntos, t = {r.statistic:.2f}, p = {r.pvalue:.2g}&#x27;)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="pruebas-1" data-orden="0" data-rt="0.001" data-pista="stats.ttest_ind(f, m, equal_var=False).pvalue" data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 1</span><p>Compara <code>paes_lec</code> entre <b>mujeres (F) y hombres (M)</b> con la prueba de Welch. Guarda en <code>resultado</code> el <b>valor p</b>.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+f = df.loc[df[&#x27;sexo&#x27;] == &#x27;F&#x27;, &#x27;paes_lec&#x27;]
+m = df.loc[df[&#x27;sexo&#x27;] == &#x27;M&#x27;, &#x27;paes_lec&#x27;]
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from scipy import stats
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+f = df.loc[df[&#x27;sexo&#x27;] == &#x27;F&#x27;, &#x27;paes_lec&#x27;]
+m = df.loc[df[&#x27;sexo&#x27;] == &#x27;M&#x27;, &#x27;paes_lec&#x27;]
+resultado = stats.ttest_ind(f, m, equal_var=False).pvalue</code></pre></div><script type="text/plain" class="solcode">
+from scipy import stats
+df = pd.read_csv('estudiantes.csv')
+f = df.loc[df['sexo'] == 'F', 'paes_lec']
+m = df.loc[df['sexo'] == 'M', 'paes_lec']
+resultado = stats.ttest_ind(f, m, equal_var=False).pvalue</script></div><div class="ej" data-tipo="py" data-id="pruebas-2" data-orden="0" data-rt="0.001" data-pista="stats.ttest_1samp(x, 560).pvalue" data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 2</span><p>¿La media de <code>nem</code> de los estudiantes de <b>Temuco</b> es distinta de 560? Usa <code>ttest_1samp</code> y guarda el <b>valor p</b> en <code>resultado</code>.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+x = df.loc[df[&#x27;comuna&#x27;] == &#x27;Temuco&#x27;, &#x27;nem&#x27;]
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from scipy import stats
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+x = df.loc[df[&#x27;comuna&#x27;] == &#x27;Temuco&#x27;, &#x27;nem&#x27;]
+resultado = stats.ttest_1samp(x, 560).pvalue</code></pre></div><script type="text/plain" class="solcode">
+from scipy import stats
+df = pd.read_csv('estudiantes.csv')
+x = df.loc[df['comuna'] == 'Temuco', 'nem']
+resultado = stats.ttest_1samp(x, 560).pvalue</script></div></div></details><details class="lec" id="proporciones"><summary><span class="num">6</span><span>Proporciones y chi-cuadrado</span><i class="chev">›</i></summary><div class="panel"><p>Para comparar <b>dos proporciones</b> (por ejemplo, la conversión en dos grupos) se usa la prueba z de dos proporciones. Bajo la nula, las dos tasas son iguales y se estima una tasa común p̂:</p>
+<pre><code>p̂ = (éxitos_a + éxitos_b) / (n_a + n_b)
+z = (p_a − p_b) / √( p̂ (1 − p̂) (1/n_a + 1/n_b) )
+valor p (dos colas) = 2 × (1 − Φ(|z|))</code></pre>
+<p>Para tablas de conteo con más categorías se usa la prueba <b>chi-cuadrado de independencia</b>: compara lo observado con lo esperado si las dos variables no tuvieran relación.</p>
+<pre><code>tabla = pd.crosstab(df[&#x27;dependencia&#x27;], df[&#x27;postula&#x27;])
+chi2, p, gl, esperado = stats.chi2_contingency(tabla)</code></pre>
+<p>Con una tabla de 2 × 2, la chi-cuadrado sin corrección da el mismo valor p que la prueba z de dos proporciones.</p><div class="ej demo" data-tipo="py" data-pkgs="scipy"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+print(ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].agg([&#x27;sum&#x27;, &#x27;count&#x27;, &#x27;mean&#x27;]))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="proporciones-1" data-orden="0" data-rt="0.001" data-pista="Calcula pa = xa / na, pb = xb / nb y la tasa común p = (xa + xb) / (na + nb)." data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 1</span><p>Con la fórmula de arriba, calcula el <b>estadístico z</b> de la diferencia de conversión entre <code>tratamiento</code> y <code>control</code> (tratamiento menos control). Guarda z en <code>resultado</code>.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+g = ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].agg([&#x27;sum&#x27;, &#x27;count&#x27;])
+xa, na = g.loc[&#x27;tratamiento&#x27;]
+xb, nb = g.loc[&#x27;control&#x27;]
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+g = ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].agg([&#x27;sum&#x27;, &#x27;count&#x27;])
+xa, na = g.loc[&#x27;tratamiento&#x27;]
+xb, nb = g.loc[&#x27;control&#x27;]
+pa, pb = xa / na, xb / nb
+p = (xa + xb) / (na + nb)
+resultado = (pa - pb) / np.sqrt(p * (1 - p) * (1 / na + 1 / nb))</code></pre></div><script type="text/plain" class="solcode">
+ab = pd.read_csv('ab_boton.csv')
+g = ab.groupby('grupo')['convirtio'].agg(['sum', 'count'])
+xa, na = g.loc['tratamiento']
+xb, nb = g.loc['control']
+pa, pb = xa / na, xb / nb
+p = (xa + xb) / (na + nb)
+resultado = (pa - pb) / np.sqrt(p * (1 - p) * (1 / na + 1 / nb))</script></div><div class="ej" data-tipo="py" data-id="proporciones-2" data-orden="0" data-rt="0.001" data-pista="stats.chi2_contingency(tabla) devuelve (chi2, p, gl, esperado)." data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 2</span><p>¿La postulación depende de la <code>dependencia</code> del colegio? Haz la prueba chi-cuadrado con <code>pd.crosstab(df["dependencia"], df["postula"])</code> y guarda el <b>estadístico chi-cuadrado</b> en <code>resultado</code>.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+tabla = 
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from scipy import stats
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+tabla = pd.crosstab(df[&#x27;dependencia&#x27;], df[&#x27;postula&#x27;])
+resultado = stats.chi2_contingency(tabla)[0]</code></pre></div><script type="text/plain" class="solcode">
+from scipy import stats
+df = pd.read_csv('estudiantes.csv')
+tabla = pd.crosstab(df['dependencia'], df['postula'])
+resultado = stats.chi2_contingency(tabla)[0]</script></div></div></details><details class="lec" id="correlacion"><summary><span class="num">7</span><span>Correlación</span><i class="chev">›</i></summary><div class="panel"><ul><li><b>Pearson</b> mide relación <b>lineal</b>, entre −1 y 1. Es sensible a valores extremos.</li><li><b>Spearman</b> es Pearson sobre los rangos (los puestos): mide si una variable <b>sube cuando la otra sube</b>, aunque no sea en línea recta. Es más robusta.</li></ul>
+<pre><code>df[[&#x27;horas_estudio&#x27;, &#x27;nem&#x27;, &#x27;paes_mat&#x27;]].corr()             # Pearson
+df[&#x27;horas_estudio&#x27;].corr(df[&#x27;paes_mat&#x27;], method=&#x27;spearman&#x27;)</code></pre>
+<p>Tres advertencias que conviene decir en voz alta en una entrevista:</p>
+<ol><li><b>Correlación no es causalidad.</b> El ingreso del hogar puede subir las horas de estudio y también el puntaje, sin que una cause la otra. Eso se trata en la sección de inferencia causal.</li><li>Una correlación cercana a cero <b>no</b> prueba que no haya relación: puede ser una relación curva.</li><li>Mezclar grupos puede dar una correlación que dentro de cada grupo no existe, o que va al revés (<i>paradoja de Simpson</i>).</li></ol><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+print(df[[&#x27;horas_estudio&#x27;, &#x27;asistencia&#x27;, &#x27;nem&#x27;, &#x27;paes_mat&#x27;, &#x27;paes_lec&#x27;]].corr().round(2))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="correlacion-1" data-orden="0" data-rt="0.001" data-pista="df[&#x27;nem&#x27;].corr(df[&#x27;paes_mat&#x27;])"><div class="en"><span class="pill">Ejercicio 1</span><p>Guarda en <code>resultado</code> la correlación de <b>Pearson</b> entre <code>nem</code> y <code>paes_mat</code>.</p></div><textarea class="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+resultado = df[&#x27;nem&#x27;].corr(df[&#x27;paes_mat&#x27;])</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+resultado = df['nem'].corr(df['paes_mat'])</script></div><div class="ej" data-tipo="py" data-id="correlacion-2" data-orden="0" data-rt="0.001" data-pista="lambda g: g[&#x27;horas_estudio&#x27;].corr(g[&#x27;paes_mat&#x27;], method=&#x27;spearman&#x27;)"><div class="en"><span class="pill">Ejercicio 2</span><p>Guarda en <code>resultado</code> una Series con la correlación de <b>Spearman</b> entre <code>horas_estudio</code> y <code>paes_mat</code> <b>dentro de cada <code>dependencia</code></b>.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+resultado = df.groupby(&#x27;dependencia&#x27;)[[&#x27;horas_estudio&#x27;, &#x27;paes_mat&#x27;]].apply(
+    lambda g: 
+)</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+resultado = df.groupby(&#x27;dependencia&#x27;)[[&#x27;horas_estudio&#x27;, &#x27;paes_mat&#x27;]].apply(lambda g: g[&#x27;horas_estudio&#x27;].corr(g[&#x27;paes_mat&#x27;], method=&#x27;spearman&#x27;))</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+resultado = df.groupby('dependencia')[['horas_estudio', 'paes_mat']].apply(lambda g: g['horas_estudio'].corr(g['paes_mat'], method='spearman'))</script></div></div></details><div class="lvl">Avanzado</div><details class="lec" id="bootstrap"><summary><span class="num">8</span><span>Bootstrap</span><i class="chev">›</i></summary><div class="panel"><p>¿Y si quieres un intervalo para la <b>mediana</b>, o para la diferencia de medianas, que no tienen fórmula sencilla? El <b>bootstrap</b> remuestrea tus propios datos:</p>
+<ol><li>Saca una muestra <b>con reemplazo</b> del mismo tamaño que tus datos.</li><li>Calcula el estadístico en esa muestra.</li><li>Repite miles de veces.</li><li>Los percentiles 2,5 y 97,5 de esos valores forman un intervalo del 95 %.</li></ol>
+<pre><code>rng = np.random.default_rng(42)
+boots = [np.median(rng.choice(x, len(x), replace=True)) for _ in range(5000)]
+np.percentile(boots, [2.5, 97.5])</code></pre>
+<p>Funciona bien cuando la muestra representa bien a la población. Falla con muestras muy chicas, con estadísticos extremos como el máximo, y con datos dependientes (series de tiempo) si no se adapta.</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+x = ab.loc[ab[&#x27;gasto&#x27;] &gt; 0, &#x27;gasto&#x27;].to_numpy()
+rng = np.random.default_rng(42)
+boots = [np.median(rng.choice(x, len(x), replace=True)) for _ in range(3000)]
+print(&#x27;mediana:&#x27;, np.median(x), &#x27; IC 95 %:&#x27;, np.percentile(boots, [2.5, 97.5]))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="bootstrap-1" data-orden="1" data-rt="0.01" data-pista="Se aceptan resultados cercanos, porque el bootstrap tiene azar."><div class="en"><span class="pill">Ejercicio 1</span><p>Con <code>rng = np.random.default_rng(1)</code> y 4.000 repeticiones, calcula un IC bootstrap del 95 % para la <b>mediana de <code>nem</code></b>. Guarda <code>[inferior, superior]</code> en <code>resultado</code>.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+x = df[&#x27;nem&#x27;].to_numpy()
+rng = np.random.default_rng(1)
+boots = 
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+x = df[&#x27;nem&#x27;].to_numpy()
+rng = np.random.default_rng(1)
+boots = [np.median(rng.choice(x, len(x), replace=True)) for _ in range(4000)]
+resultado = list(np.percentile(boots, [2.5, 97.5]))</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+x = df['nem'].to_numpy()
+rng = np.random.default_rng(1)
+boots = [np.median(rng.choice(x, len(x), replace=True)) for _ in range(4000)]
+resultado = list(np.percentile(boots, [2.5, 97.5]))</script></div><div class="ej" data-tipo="py" data-id="bootstrap-2" data-orden="1" data-rt="-0.002" data-pista="Se acepta una diferencia de hasta 0,2 puntos porcentuales por el azar. En cada repetición: media de una remuestra de t menos media de una remuestra de c."><div class="en"><span class="pill">Ejercicio 2</span><p>Con <code>rng = np.random.default_rng(3)</code> y 3.000 repeticiones, haz un IC bootstrap del 95 % para la <b>diferencia de tasas de conversión</b> (tratamiento menos control), remuestreando cada grupo por separado. Guarda <code>[inferior, superior]</code>.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+t = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;tratamiento&#x27;, &#x27;convirtio&#x27;].to_numpy()
+c = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;control&#x27;, &#x27;convirtio&#x27;].to_numpy()
+rng = np.random.default_rng(3)
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+t = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;tratamiento&#x27;, &#x27;convirtio&#x27;].to_numpy()
+c = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;control&#x27;, &#x27;convirtio&#x27;].to_numpy()
+rng = np.random.default_rng(3)
+d = [rng.choice(t, len(t)).mean() - rng.choice(c, len(c)).mean() for _ in range(3000)]
+resultado = list(np.percentile(d, [2.5, 97.5]))</code></pre></div><script type="text/plain" class="solcode">
+ab = pd.read_csv('ab_boton.csv')
+t = ab.loc[ab['grupo'] == 'tratamiento', 'convirtio'].to_numpy()
+c = ab.loc[ab['grupo'] == 'control', 'convirtio'].to_numpy()
+rng = np.random.default_rng(3)
+d = [rng.choice(t, len(t)).mean() - rng.choice(c, len(c)).mean() for _ in range(3000)]
+resultado = list(np.percentile(d, [2.5, 97.5]))</script></div></div></details><details class="lec" id="multiples"><summary><span class="num">9</span><span>Pruebas múltiples y potencia</span><i class="chev">›</i></summary><div class="panel"><p>Si haces 20 pruebas con α = 0,05 y no hay ningún efecto real, <b>esperas un falso positivo</b>. Probar muchas comparaciones y reportar solo las significativas se llama <i>p-hacking</i>.</p>
+<ul><li><b>Bonferroni</b>: con m pruebas, exige p &lt; α / m a cada una. Es simple y conservador.</li><li><b>Benjamini-Hochberg</b> controla la proporción de falsos descubrimientos. Es menos estricto y más usado cuando hay muchas pruebas.</li></ul>
+<p>La <b>potencia</b> es la probabilidad de detectar un efecto que sí existe. Depende del tamaño del efecto, de la variabilidad, de α y de n. Para comparar dos proporciones, una aproximación del n <b>por grupo</b> es:</p>
+<pre><code>n ≈ (z_{1-α/2} + z_{1-β})² × (p1(1−p1) + p2(1−p2)) / (p1 − p2)²</code></pre>
+<p>Con α = 0,05 y potencia de 80 %: z = 1,96 y 0,84. Calcular n <b>antes</b> del experimento evita detenerlo "cuando da significativo", que infla los falsos positivos.</p><div class="ej demo" data-tipo="py" data-pkgs="scipy"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+rng = np.random.default_rng(0)
+falsos = 0
+for _ in range(1000):
+    ps = [stats.ttest_ind(rng.normal(0, 1, 50), rng.normal(0, 1, 50)).pvalue for _ in range(20)]
+    falsos += min(ps) &lt; 0.05
+print(&#x27;experimentos con al menos un falso positivo:&#x27;, falsos / 1000)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="multiples-1" data-orden="0" data-rt="0.001" data-pista="stats.ttest_ind(g.loc[g[&#x27;preu&#x27;] == 1, &#x27;paes_mat&#x27;], g.loc[g[&#x27;preu&#x27;] == 0, &#x27;paes_mat&#x27;], equal_var=False).pvalue" data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 1</span><p>Haces una prueba t de <code>paes_mat</code> entre <b>preu = 1 y preu = 0 dentro de cada una de las 20 comunas</b> (Welch). ¿En cuántas comunas el valor p queda <b>bajo 0,05 / 20</b> (Bonferroni)? Guarda el número en <code>resultado</code>.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;).dropna(subset=[&#x27;paes_mat&#x27;])
+ps = {}
+for comuna, g in df.groupby(&#x27;comuna&#x27;):
+    ps[comuna] = 
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from scipy import stats
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;).dropna(subset=[&#x27;paes_mat&#x27;])
+ps = {}
+for comuna, g in df.groupby(&#x27;comuna&#x27;):
+    ps[comuna] = stats.ttest_ind(g.loc[g[&#x27;preu&#x27;] == 1, &#x27;paes_mat&#x27;], g.loc[g[&#x27;preu&#x27;] == 0, &#x27;paes_mat&#x27;], equal_var=False).pvalue
+resultado = sum(p &lt; 0.05 / 20 for p in ps.values())</code></pre></div><script type="text/plain" class="solcode">
+from scipy import stats
+df = pd.read_csv('estudiantes.csv').dropna(subset=['paes_mat'])
+ps = {}
+for comuna, g in df.groupby('comuna'):
+    ps[comuna] = stats.ttest_ind(g.loc[g['preu'] == 1, 'paes_mat'], g.loc[g['preu'] == 0, 'paes_mat'], equal_var=False).pvalue
+resultado = sum(p < 0.05 / 20 for p in ps.values())</script></div><div class="ej" data-tipo="py" data-id="multiples-2" data-orden="0" data-rt="0.002" data-pista="za = stats.norm.ppf(0.975), zb = stats.norm.ppf(0.80)" data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 2</span><p>Quieres detectar que la conversión sube de <b>5 % a 6 %</b> con α = 0,05 y potencia del 80 %. Con la fórmula de arriba (usa <code>stats.norm.ppf</code> para los z), guarda en <code>resultado</code> el <b>n por grupo</b>, redondeado hacia arriba.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+p1, p2 = 0.05, 0.06
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import math
+from scipy import stats
+p1, p2 = 0.05, 0.06
+za, zb = stats.norm.ppf(0.975), stats.norm.ppf(0.80)
+resultado = math.ceil((za + zb) ** 2 * (p1 * (1 - p1) + p2 * (1 - p2)) / (p1 - p2) ** 2)</code></pre></div><script type="text/plain" class="solcode">
+import math
+from scipy import stats
+p1, p2 = 0.05, 0.06
+za, zb = stats.norm.ppf(0.975), stats.norm.ppf(0.80)
+resultado = math.ceil((za + zb) ** 2 * (p1 * (1 - p1) + p2 * (1 - p2)) / (p1 - p2) ** 2)</script></div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">Un IC del 95 % para la media es [540, 560]. ¿Qué afirmación es correcta?</div><button class="op" data-ok="0">Hay 95 % de probabilidad de que la media verdadera esté entre 540 y 560</button><button class="op" data-ok="0">El 95 % de los estudiantes tiene puntaje entre 540 y 560</button><button class="op" data-ok="1">El método usado captura la media verdadera en el 95 % de las muestras</button><button class="op" data-ok="0">La media verdadera es 550</button><div class="exp">La confianza es del método. Y el intervalo habla de la media, no de los estudiantes individuales.</div></div><div class="q"><div class="p">Un valor p de 0,03 significa que…</div><button class="op" data-ok="0">Hay 3 % de probabilidad de que la nula sea cierta</button><button class="op" data-ok="1">Si la nula fuera cierta, verías algo así de extremo o más un 3 % de las veces</button><button class="op" data-ok="0">El efecto es pequeño</button><button class="op" data-ok="0">Hay 97 % de probabilidad de que el efecto sea real</button><div class="exp">El valor p se calcula suponiendo la nula. No dice la probabilidad de la nula ni el tamaño del efecto.</div></div><div class="q"><div class="p">Quieres reducir a la mitad el error estándar de un promedio. ¿Cuántos datos necesitas?</div><button class="op" data-ok="0">El doble</button><button class="op" data-ok="1">Cuatro veces</button><button class="op" data-ok="0">La mitad</button><button class="op" data-ok="0">Da lo mismo</button><div class="exp">El error estándar es σ/√n: para dividirlo por 2, n se multiplica por 4.</div></div><div class="q"><div class="p">¿Por qué funciona una prueba t con datos de gasto muy asimétricos y n = 2.000?</div><button class="op" data-ok="0">Porque el gasto es normal</button><button class="op" data-ok="1">Por el teorema central del límite: el promedio es casi normal</button><button class="op" data-ok="0">No funciona</button><button class="op" data-ok="0">Porque se usa Welch</button><div class="exp">Lo que necesita ser casi normal es la distribución del promedio, no la de los datos. Con n grande el TCL lo asegura.</div></div><div class="q"><div class="p">Haces 40 pruebas y 2 salen con p &lt; 0,05. ¿Qué concluyes?</div><button class="op" data-ok="0">Hay dos efectos reales</button><button class="op" data-ok="1">Es lo que esperarías por azar aunque no hubiera ningún efecto</button><button class="op" data-ok="0">El experimento falló</button><button class="op" data-ok="0">Hay que subir α</button><div class="exp">Con 40 pruebas y α = 0,05 esperas 2 falsos positivos. Corrige por pruebas múltiples.</div></div><div class="q"><div class="p">La correlación de Pearson entre x e y es 0,02. ¿Qué puedes decir?</div><button class="op" data-ok="0">x e y no tienen relación</button><button class="op" data-ok="1">No hay relación lineal, pero podría haber una curva</button><button class="op" data-ok="0">x causa y</button><button class="op" data-ok="0">Hay un error en los datos</button><div class="exp">Pearson solo mide relación lineal. Una relación en forma de U puede dar correlación cero.</div></div><div class="q"><div class="p">¿Para qué sirve el bootstrap?</div><button class="op" data-ok="0">Para conseguir más datos reales</button><button class="op" data-ok="1">Para estimar la incertidumbre de un estadístico remuestreando tus datos</button><button class="op" data-ok="0">Para quitar atípicos</button><button class="op" data-ok="0">Para equilibrar clases</button><div class="exp">No crea información nueva: simula cuánto cambiaría el estadístico entre muestras parecidas a la tuya.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.</footer>
+</main></body></html>
