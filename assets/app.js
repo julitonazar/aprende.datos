@@ -8,7 +8,9 @@ const CSVS = ['estudiantes.csv','clientes.csv','productos.csv','pedidos.csv','de
   'resenas.csv','tripletas.csv','catalogo.json','digitos.csv'];
 const $ = (s, el=document) => el.querySelector(s), $$ = (s, el=document) => [...el.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const KEY = id => 'ad:ok:' + id;
+// El avance se guarda por sección ("sql/groupby-1"), porque dos secciones pueden usar el mismo id de ejercicio.
+const SEC = ROOT === './' ? '' : location.pathname.replace(/index\.html$/, '').split('/').filter(Boolean).pop() || '';
+const KEY = id => 'ad:ok:' + (id.includes('/') ? id : SEC + '/' + id);
 const done = id => localStorage.getItem(KEY(id)) === '1';
 
 function loadScript(src){ return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src;
@@ -246,7 +248,8 @@ function quiz(q){
 // ---------- Portada: progreso ----------
 function progreso(){
   $$('[data-ejs]').forEach(el => {
-    const ids = el.dataset.ejs.split(',').filter(Boolean); if (!ids.length) return;
+    const a = el.matches('a.item') ? el : $('a.item[href*="/"]', el), sec = a ? a.getAttribute('href').split('/')[0] : '';
+    const ids = el.dataset.ejs.split(',').filter(Boolean).map(i => sec + '/' + i); if (!ids.length) return;
     const n = ids.filter(done).length, b = $('.badge', el);
     if (b) b.textContent = n ? (n === ids.length ? '✓ completa' : `${n} de ${ids.length} ejercicios`) : '';
   });

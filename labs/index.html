@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="es" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorios guiados · Aprende datos con Julito</title><meta name="description" content="Proyectos completos paso a paso: cargar, limpiar, explorar, modelar o estimar con validación bien hecha e interpretar.">
+<link rel="stylesheet" href="../assets/estilo.css?v=20261226"><script src="../assets/app.js?v=20261226" defer></script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="../">Aprende datos <span>con Julito</span></a><a class="home" href="../">‹ Inicio</a></div></header>
+<main class="wrap"><section class="hero"><h1>🧪 Laboratorios guiados</h1><p>Proyectos completos paso a paso: cargar, limpiar, explorar, modelar o estimar con validación bien hecha e interpretar.</p></section><p>Las lecciones enseñan una herramienta a la vez. Los laboratorios las juntan en un proyecto real, en el orden en que se hace el trabajo: entender la pregunta, revisar los datos, analizar con el método correcto y contar el resultado sin exagerar.</p><div class="caja"><b>Cómo funcionan.</b> Cada laboratorio tiene entre 5 y 6 pasos. Un paso se abre cuando resuelves el anterior y trae listo tu trabajo previo. Si te trabas: Pista, y si sigues trabado, Ver solución. Al final hay una conclusión para comparar con la tuya.</div><div class="tw"><table><thead><tr><th>laboratorio</th><th>antes conviene ver</th></tr></thead><tbody><tr><td>Ventas de una tienda</td><td>SQL hasta funciones de ventana</td></tr><tr><td>Datos de estudiantes</td><td>pandas básico e intermedio</td></tr><tr><td>Experimento A/B</td><td>Estadística: intervalos y pruebas</td></tr><tr><td>Tutorías</td><td>Inferencia causal: confusión y regresión</td></tr><tr><td>Clasificación</td><td>Machine learning: validación y métricas</td></tr><tr><td>Beca y diferencias en diferencias</td><td>Inferencia causal: cuasiexperimentos</td></tr><tr><td>Reseñas</td><td>Texto: TF-IDF y clasificación</td></tr></tbody></table></div><div class="lvl">Básico</div><details class="lec lab" id="lab-tienda"><summary><span class="num">1</span><span>Radiografía de ventas de una tienda en línea</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> La gerenta de una tienda en línea te pide un informe: cuánto vende, qué vende, dónde y si los clientes vuelven. Todo sale de la base <code>tienda</code> (clientes, productos, pedidos y detalle).</p><p class="pasos"><b>Practicas:</b> JOIN de tres tablas, filtros, GROUP BY, HAVING, subconsultas, CTE y funciones de ventana.</p><div class="caja">Un pedido <b>cancelado</b> no es venta. Esa decisión de negocio va en el primer paso y se arrastra a todo el informe: si te equivocas ahí, todos los números siguientes quedan mal.</div><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno.</p><div class="ej" data-tipo="sql" data-id="lab-tienda-1" data-orden="0" data-rt="0.001" data-pista="WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;, y COUNT(DISTINCT pedido_id): un pedido tiene varias líneas."><div class="en"><span class="pill">Paso 1 de 6</span><p>Cada fila de <code>detalle</code> es un producto dentro de un pedido. Su monto es <code>cantidad × precio</code>. Completa el CTE <code>lineas</code> con el filtro que deja fuera los pedidos cancelados y, abajo, calcula dos columnas: <code>pedidos</code> (pedidos distintos) e <code>ingreso</code> (suma de montos).</p></div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    -- falta el filtro
+)
+SELECT COUNT(*) AS pedidos, SUM(monto) AS ingreso
+FROM lineas;</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT COUNT(DISTINCT pedido_id) AS pedidos, SUM(monto) AS ingreso
+FROM lineas;</code></pre></div><script type="text/plain" class="solcode">
+WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado <> 'cancelado'
+)
+SELECT COUNT(DISTINCT pedido_id) AS pedidos, SUM(monto) AS ingreso
+FROM lineas;</script></div><div class="ej" data-tipo="sql" data-id="lab-tienda-2" data-orden="1" data-rt="0.001" data-pista="strftime(&#x27;%Y&#x27;, fecha) saca el año como texto."><div class="en"><span class="pill">Paso 2 de 6</span><p>Ingreso por año, de más antiguo a más nuevo. Columnas: <code>anio</code> e <code>ingreso</code>. Fíjate en el último año: ¿está completo? (Mira la fecha máxima antes de concluir que las ventas cayeron.)</p></div><textarea class="code" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT ... AS anio, SUM(monto) AS ingreso
+FROM lineas
+GROUP BY anio
+ORDER BY anio;</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT strftime(&#x27;%Y&#x27;, fecha) AS anio, SUM(monto) AS ingreso
+FROM lineas
+GROUP BY anio
+ORDER BY anio;</code></pre></div><script type="text/plain" class="solcode">
+WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado <> 'cancelado'
+)
+SELECT strftime('%Y', fecha) AS anio, SUM(monto) AS ingreso
+FROM lineas
+GROUP BY anio
+ORDER BY anio;</script></div><div class="ej" data-tipo="sql" data-id="lab-tienda-3" data-orden="1" data-rt="0.001" data-pista="Divide por una subconsulta escalar: (SELECT SUM(monto) FROM lineas). Usa 100.0 para no dividir enteros."><div class="en"><span class="pill">Paso 3 de 6</span><p>¿Qué categorías mueven el negocio? Para cada <code>categoria</code> da su <code>ingreso</code> y su <code>pct</code> (porcentaje del ingreso total, redondeado a 1 decimal), de mayor a menor ingreso.</p></div><textarea class="code" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT categoria, SUM(monto) AS ingreso,
+       ... AS pct
+FROM lineas
+GROUP BY categoria
+ORDER BY ingreso DESC;</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT categoria, SUM(monto) AS ingreso,
+       ROUND(100.0 * SUM(monto) / (SELECT SUM(monto) FROM lineas), 1) AS pct
+FROM lineas
+GROUP BY categoria
+ORDER BY ingreso DESC;</code></pre></div><script type="text/plain" class="solcode">
+WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado <> 'cancelado'
+)
+SELECT categoria, SUM(monto) AS ingreso,
+       ROUND(100.0 * SUM(monto) / (SELECT SUM(monto) FROM lineas), 1) AS pct
+FROM lineas
+GROUP BY categoria
+ORDER BY ingreso DESC;</script></div><div class="ej" data-tipo="sql" data-id="lab-tienda-4" data-orden="1" data-rt="0.001" data-pista="Para filtrar grupos se usa HAVING, no WHERE."><div class="en"><span class="pill">Paso 4 de 6</span><p><b>Ticket promedio</b> por región: primero el monto total de cada pedido, después el promedio por región. Muestra solo regiones con al menos 30 pedidos (con menos, el promedio es ruido). Columnas: <code>region</code>, <code>pedidos</code>, <code>ticket</code> (redondeado a entero), de mayor a menor ticket.</p></div><textarea class="code" rows="20" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+, por_pedido AS (
+    SELECT pedido_id, cliente_id, SUM(monto) AS total
+    FROM lineas
+    GROUP BY pedido_id, cliente_id
+)
+SELECT c.region, COUNT(*) AS pedidos, ROUND(AVG(pp.total)) AS ticket
+FROM por_pedido pp
+JOIN clientes c ON c.id = pp.cliente_id
+GROUP BY c.region
+-- falta el filtro de grupos
+ORDER BY ticket DESC;</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+, por_pedido AS (
+    SELECT pedido_id, cliente_id, SUM(monto) AS total
+    FROM lineas
+    GROUP BY pedido_id, cliente_id
+)
+SELECT c.region, COUNT(*) AS pedidos, ROUND(AVG(pp.total)) AS ticket
+FROM por_pedido pp
+JOIN clientes c ON c.id = pp.cliente_id
+GROUP BY c.region
+HAVING COUNT(*) &gt;= 30
+ORDER BY ticket DESC;</code></pre></div><script type="text/plain" class="solcode">
+WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado <> 'cancelado'
+)
+, por_pedido AS (
+    SELECT pedido_id, cliente_id, SUM(monto) AS total
+    FROM lineas
+    GROUP BY pedido_id, cliente_id
+)
+SELECT c.region, COUNT(*) AS pedidos, ROUND(AVG(pp.total)) AS ticket
+FROM por_pedido pp
+JOIN clientes c ON c.id = pp.cliente_id
+GROUP BY c.region
+HAVING COUNT(*) >= 30
+ORDER BY ticket DESC;</script></div><div class="ej" data-tipo="sql" data-id="lab-tienda-5" data-orden="0" data-rt="0.001" data-pista="SUM(CASE WHEN n &gt;= 2 THEN 1 ELSE 0 END) cuenta los que cumplen."><div class="en"><span class="pill">Paso 5 de 6</span><p>¿Vuelven los clientes? Entre los clientes con al menos una compra válida, calcula <code>con_compra</code>, <code>recurrentes</code> (2 o más pedidos) y <code>pct</code> (porcentaje de recurrentes, 1 decimal).</p></div><textarea class="code" rows="18" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+, por_cliente AS (
+    SELECT cliente_id, COUNT(DISTINCT pedido_id) AS n
+    FROM lineas
+    GROUP BY cliente_id
+)
+SELECT COUNT(*) AS con_compra,
+       ... AS recurrentes,
+       ... AS pct
+FROM por_cliente;</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+, por_cliente AS (
+    SELECT cliente_id, COUNT(DISTINCT pedido_id) AS n
+    FROM lineas
+    GROUP BY cliente_id
+)
+SELECT COUNT(*) AS con_compra,
+       SUM(CASE WHEN n &gt;= 2 THEN 1 ELSE 0 END) AS recurrentes,
+       ROUND(100.0 * SUM(CASE WHEN n &gt;= 2 THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct
+FROM por_cliente;</code></pre></div><script type="text/plain" class="solcode">
+WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado <> 'cancelado'
+)
+, por_cliente AS (
+    SELECT cliente_id, COUNT(DISTINCT pedido_id) AS n
+    FROM lineas
+    GROUP BY cliente_id
+)
+SELECT COUNT(*) AS con_compra,
+       SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) AS recurrentes,
+       ROUND(100.0 * SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct
+FROM por_cliente;</script></div><div class="ej" data-tipo="sql" data-id="lab-tienda-6" data-orden="1" data-rt="0.001" data-pista="SUM(ingreso) OVER (ORDER BY mes) suma desde el primer mes hasta el actual."><div class="en"><span class="pill">Paso 6 de 6</span><p>Para el gráfico del informe: ingreso de cada mes de 2025 y el <b>acumulado del año</b>. Columnas <code>mes</code> (formato <code>'2025-01'</code>), <code>ingreso</code> y <code>acumulado</code>, en orden de mes.</p></div><textarea class="code" rows="18" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+, mensual AS (
+    SELECT strftime(&#x27;%Y-%m&#x27;, fecha) AS mes, SUM(monto) AS ingreso
+    FROM lineas
+    WHERE fecha &gt;= &#x27;2025-01-01&#x27; AND fecha &lt; &#x27;2026-01-01&#x27;
+    GROUP BY mes
+)
+SELECT mes, ingreso, ... AS acumulado
+FROM mensual
+ORDER BY mes;</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+, mensual AS (
+    SELECT strftime(&#x27;%Y-%m&#x27;, fecha) AS mes, SUM(monto) AS ingreso
+    FROM lineas
+    WHERE fecha &gt;= &#x27;2025-01-01&#x27; AND fecha &lt; &#x27;2026-01-01&#x27;
+    GROUP BY mes
+)
+SELECT mes, ingreso, SUM(ingreso) OVER (ORDER BY mes) AS acumulado
+FROM mensual
+ORDER BY mes;</code></pre></div><script type="text/plain" class="solcode">
+WITH lineas AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, pr.categoria,
+           d.cantidad * pr.precio AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado <> 'cancelado'
+)
+, mensual AS (
+    SELECT strftime('%Y-%m', fecha) AS mes, SUM(monto) AS ingreso
+    FROM lineas
+    WHERE fecha >= '2025-01-01' AND fecha < '2026-01-01'
+    GROUP BY mes
+)
+SELECT mes, ingreso, SUM(ingreso) OVER (ORDER BY mes) AS acumulado
+FROM mensual
+ORDER BY mes;</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> Ya tienes el informe completo. Escríbelo en tres frases: cuánto vende la tienda, qué categoría pesa más y qué porcentaje de clientes vuelve. Y una advertencia: el último año tiene meses que todavía no terminan.</div></div></details><details class="lec lab" id="lab-estudiantes"><summary><span class="num">2</span><span>Explorar y limpiar datos de estudiantes</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> Un centro de estudios quiere saber cuánto pesa el origen socioeconómico en el puntaje PAES de matemáticas y en la decisión de postular a la universidad. Antes de responder hay que revisar y limpiar los datos.</p><p class="pasos"><b>Practicas:</b> isna, groupby, transform, pivot_table y una decisión de limpieza que hay que justificar.</p><div class="caja"><b>Limpiar no es borrar lo que molesta.</b> Cada decisión (borrar, imputar o dejar el faltante) cambia los resultados. Aquí la tomas mirando si los faltantes se reparten al azar o no.</div><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno.</p><div class="ej" data-tipo="py" data-id="lab-estudiantes-1" data-orden="0" data-rt="0.001" data-pista="df.isna() marca con True cada faltante; .sum() los cuenta por columna."><div class="en"><span class="pill">Paso 1 de 6</span><p>¿Qué columnas tienen datos faltantes y cuántos? Calcula <code>faltantes</code>, el número de faltantes de cada columna; la última línea deja solo las que tienen alguno.</p></div><textarea class="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = ...
+resultado = faltantes[faltantes &gt; 0]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = df.isna().sum()
+resultado = faltantes[faltantes &gt; 0]</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+faltantes = df.isna().sum()
+resultado = faltantes[faltantes > 0]</script></div><div class="ej" data-tipo="py" data-id="lab-estudiantes-2" data-orden="0" data-rt="0.001" data-pista="df[&#x27;horas_estudio&#x27;].isna().groupby(df[&#x27;quintil&#x27;]).mean()"><div class="en"><span class="pill">Paso 2 de 6</span><p>Antes de imputar, mira <b>quién</b> tiene faltantes. Calcula la proporción de <code>horas_estudio</code> faltante en cada <code>quintil</code>. Si fuera parecida en todos, los faltantes serían más o menos al azar.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = df.isna().sum()
+tasa_faltante = ...
+resultado = tasa_faltante</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = df.isna().sum()
+tasa_faltante = df[&#x27;horas_estudio&#x27;].isna().groupby(df[&#x27;quintil&#x27;]).mean()
+resultado = tasa_faltante</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+faltantes = df.isna().sum()
+tasa_faltante = df['horas_estudio'].isna().groupby(df['quintil']).mean()
+resultado = tasa_faltante</script></div><div class="ej" data-tipo="py" data-id="lab-estudiantes-3" data-orden="0" data-rt="0.001" data-pista="transform(&#x27;median&#x27;) devuelve la mediana del grupo en cada fila; úsala dentro de fillna."><div class="en"><span class="pill">Paso 3 de 6</span><p>La proporción de faltantes cambia entre quintiles (de 5 % a 7 %). Con diferencias así, imputar con la mediana <b>general</b> sesgaría a los quintiles más afectados. Crea <code>horas_imp</code>: igual a <code>horas_estudio</code>, pero donde falta pon la mediana <b>de su quintil</b>. Guarda en <code>resultado</code> el promedio de <code>horas_imp</code>.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = df.isna().sum()
+tasa_faltante = df[&#x27;horas_estudio&#x27;].isna().groupby(df[&#x27;quintil&#x27;]).mean()
+df[&#x27;horas_imp&#x27;] = ...
+resultado = df[&#x27;horas_imp&#x27;].mean()</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = df.isna().sum()
+tasa_faltante = df[&#x27;horas_estudio&#x27;].isna().groupby(df[&#x27;quintil&#x27;]).mean()
+df[&#x27;horas_imp&#x27;] = df[&#x27;horas_estudio&#x27;].fillna(df.groupby(&#x27;quintil&#x27;)[&#x27;horas_estudio&#x27;].transform(&#x27;median&#x27;))
+resultado = df[&#x27;horas_imp&#x27;].mean()</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+faltantes = df.isna().sum()
+tasa_faltante = df['horas_estudio'].isna().groupby(df['quintil']).mean()
+df['horas_imp'] = df['horas_estudio'].fillna(df.groupby('quintil')['horas_estudio'].transform('median'))
+resultado = df['horas_imp'].mean()</script></div><div class="ej" data-tipo="py" data-id="lab-estudiantes-4" data-orden="0" data-rt="0.001" data-pista="df.groupby(&#x27;quintil&#x27;)[&#x27;paes_mat&#x27;].mean()"><div class="en"><span class="pill">Paso 4 de 6</span><p>Ahora la primera pregunta: promedio de <code>paes_mat</code> por <code>quintil</code>. Los 41 puntajes faltantes <b>no</b> se imputan: inventar el resultado que quieres explicar distorsiona la respuesta. pandas los ignora solo al promediar.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = df.isna().sum()
+tasa_faltante = df[&#x27;horas_estudio&#x27;].isna().groupby(df[&#x27;quintil&#x27;]).mean()
+df[&#x27;horas_imp&#x27;] = df[&#x27;horas_estudio&#x27;].fillna(df.groupby(&#x27;quintil&#x27;)[&#x27;horas_estudio&#x27;].transform(&#x27;median&#x27;))
+brecha = ...
+resultado = brecha</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = df.isna().sum()
+tasa_faltante = df[&#x27;horas_estudio&#x27;].isna().groupby(df[&#x27;quintil&#x27;]).mean()
+df[&#x27;horas_imp&#x27;] = df[&#x27;horas_estudio&#x27;].fillna(df.groupby(&#x27;quintil&#x27;)[&#x27;horas_estudio&#x27;].transform(&#x27;median&#x27;))
+brecha = df.groupby(&#x27;quintil&#x27;)[&#x27;paes_mat&#x27;].mean()
+resultado = brecha</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+faltantes = df.isna().sum()
+tasa_faltante = df['horas_estudio'].isna().groupby(df['quintil']).mean()
+df['horas_imp'] = df['horas_estudio'].fillna(df.groupby('quintil')['horas_estudio'].transform('median'))
+brecha = df.groupby('quintil')['paes_mat'].mean()
+resultado = brecha</script></div><div class="ej" data-tipo="py" data-id="lab-estudiantes-5" data-orden="0" data-rt="0.001" data-pista="df.pivot_table(index=&#x27;quintil&#x27;, columns=&#x27;preu&#x27;, values=&#x27;postula&#x27;, aggfunc=&#x27;mean&#x27;)"><div class="en"><span class="pill">Paso 5 de 6</span><p>Segunda pregunta: tasa de postulación (<code>postula</code>) por quintil (filas) y según si fue a preuniversitario (<code>preu</code>, columnas). Usa <code>pivot_table</code>.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = df.isna().sum()
+tasa_faltante = df[&#x27;horas_estudio&#x27;].isna().groupby(df[&#x27;quintil&#x27;]).mean()
+df[&#x27;horas_imp&#x27;] = df[&#x27;horas_estudio&#x27;].fillna(df.groupby(&#x27;quintil&#x27;)[&#x27;horas_estudio&#x27;].transform(&#x27;median&#x27;))
+brecha = df.groupby(&#x27;quintil&#x27;)[&#x27;paes_mat&#x27;].mean()
+tabla = ...
+resultado = tabla</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = df.isna().sum()
+tasa_faltante = df[&#x27;horas_estudio&#x27;].isna().groupby(df[&#x27;quintil&#x27;]).mean()
+df[&#x27;horas_imp&#x27;] = df[&#x27;horas_estudio&#x27;].fillna(df.groupby(&#x27;quintil&#x27;)[&#x27;horas_estudio&#x27;].transform(&#x27;median&#x27;))
+brecha = df.groupby(&#x27;quintil&#x27;)[&#x27;paes_mat&#x27;].mean()
+tabla = df.pivot_table(index=&#x27;quintil&#x27;, columns=&#x27;preu&#x27;, values=&#x27;postula&#x27;, aggfunc=&#x27;mean&#x27;)
+resultado = tabla</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+faltantes = df.isna().sum()
+tasa_faltante = df['horas_estudio'].isna().groupby(df['quintil']).mean()
+df['horas_imp'] = df['horas_estudio'].fillna(df.groupby('quintil')['horas_estudio'].transform('median'))
+brecha = df.groupby('quintil')['paes_mat'].mean()
+tabla = df.pivot_table(index='quintil', columns='preu', values='postula', aggfunc='mean')
+resultado = tabla</script></div><div class="ej" data-tipo="py" data-id="lab-estudiantes-6" data-orden="0" data-rt="0.001" data-pista="Ya está casi listo: revisa que la resta sea quintil 5 menos quintil 1."><div class="en"><span class="pill">Paso 6 de 6</span><p>El número para el titular: ¿cuántos <b>puntos porcentuales</b> más postula el quintil 5 que el 1? Redondea a 1 decimal.</p></div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = df.isna().sum()
+tasa_faltante = df[&#x27;horas_estudio&#x27;].isna().groupby(df[&#x27;quintil&#x27;]).mean()
+df[&#x27;horas_imp&#x27;] = df[&#x27;horas_estudio&#x27;].fillna(df.groupby(&#x27;quintil&#x27;)[&#x27;horas_estudio&#x27;].transform(&#x27;median&#x27;))
+brecha = df.groupby(&#x27;quintil&#x27;)[&#x27;paes_mat&#x27;].mean()
+tabla = df.pivot_table(index=&#x27;quintil&#x27;, columns=&#x27;preu&#x27;, values=&#x27;postula&#x27;, aggfunc=&#x27;mean&#x27;)
+tasa = df.groupby(&#x27;quintil&#x27;)[&#x27;postula&#x27;].mean()
+resultado = ...</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+faltantes = df.isna().sum()
+tasa_faltante = df[&#x27;horas_estudio&#x27;].isna().groupby(df[&#x27;quintil&#x27;]).mean()
+df[&#x27;horas_imp&#x27;] = df[&#x27;horas_estudio&#x27;].fillna(df.groupby(&#x27;quintil&#x27;)[&#x27;horas_estudio&#x27;].transform(&#x27;median&#x27;))
+brecha = df.groupby(&#x27;quintil&#x27;)[&#x27;paes_mat&#x27;].mean()
+tabla = df.pivot_table(index=&#x27;quintil&#x27;, columns=&#x27;preu&#x27;, values=&#x27;postula&#x27;, aggfunc=&#x27;mean&#x27;)
+tasa = df.groupby(&#x27;quintil&#x27;)[&#x27;postula&#x27;].mean()
+resultado = round(100 * (tasa[5] - tasa[1]), 1)</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+faltantes = df.isna().sum()
+tasa_faltante = df['horas_estudio'].isna().groupby(df['quintil']).mean()
+df['horas_imp'] = df['horas_estudio'].fillna(df.groupby('quintil')['horas_estudio'].transform('median'))
+brecha = df.groupby('quintil')['paes_mat'].mean()
+tabla = df.pivot_table(index='quintil', columns='preu', values='postula', aggfunc='mean')
+tasa = df.groupby('quintil')['postula'].mean()
+resultado = round(100 * (tasa[5] - tasa[1]), 1)</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> Ojo con cómo lo cuentas: esto describe una brecha, no prueba que el quintil la cause. El quintil va junto con el colegio, el preuniversitario y mucho más. Para separar causas ve los laboratorios de inferencia causal.</div></div></details><div class="lvl">Intermedio</div><details class="lec lab" id="lab-ab"><summary><span class="num">3</span><span>Analizar un experimento A/B de principio a fin</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> La tienda probó un botón de compra nuevo: a cada visitante le tocó al azar el botón antiguo (<code>control</code>) o el nuevo (<code>tratamiento</code>). ¿Conviene cambiarlo?</p><p class="pasos"><b>Practicas:</b> chequeo de razón de muestras, diferencia de proporciones con intervalo, prueba z, bootstrap y análisis por segmento.</p><div class="caja">El orden importa: <b>primero</b> se revisa que el experimento esté sano, <b>después</b> se mira el efecto. Un experimento con la asignación rota no se arregla con estadística.</div><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno.</p><div class="ej" data-tipo="py" data-id="lab-ab-1" data-orden="0" data-rt="0.001" data-pista="Sin esperados, chisquare asume que todos los grupos deberían ser iguales."><div class="en"><span class="pill">Paso 1 de 6</span><p><b>Chequeo de asignación (SRM).</b> Se diseñó 50/50. Cuenta usuarios por grupo y usa <code>stats.chisquare</code> para probar si la diferencia de tamaños es compatible con el azar. Guarda el valor p. Si fuera menor que 0,01, habría que parar e investigar.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = ...
+resultado = p_srm</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = stats.chisquare(n).pvalue
+resultado = p_srm</code></pre></div><script type="text/plain" class="solcode">
+from scipy import stats
+ab = pd.read_csv('ab_boton.csv')
+n = ab['grupo'].value_counts()
+p_srm = stats.chisquare(n).pvalue
+resultado = p_srm</script></div><div class="ej" data-tipo="py" data-id="lab-ab-2" data-orden="0" data-rt="0.001" data-pista="ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].mean()"><div class="en"><span class="pill">Paso 2 de 6</span><p>Tasa de conversión (<code>convirtio</code>) por grupo.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ...
+resultado = conv</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].mean()
+resultado = conv</code></pre></div><script type="text/plain" class="solcode">
+from scipy import stats
+ab = pd.read_csv('ab_boton.csv')
+n = ab['grupo'].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby('grupo')['convirtio'].mean()
+resultado = conv</script></div><div class="ej" data-tipo="py" data-id="lab-ab-3" data-orden="1" data-rt="0.001" data-pista="np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)"><div class="en"><span class="pill">Paso 3 de 6</span><p>Diferencia <code>tratamiento − control</code> con su intervalo de 95 %: <code>ee = √(p₁(1−p₁)/n₁ + p₀(1−p₀)/n₀)</code> y <code>dif ± 1,96·ee</code>. Guarda la lista <code>[dif, li, ls]</code>.</p></div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].mean()
+p1, p0 = conv[&#x27;tratamiento&#x27;], conv[&#x27;control&#x27;]
+n1, n0 = n[&#x27;tratamiento&#x27;], n[&#x27;control&#x27;]
+dif = p1 - p0
+ee = ...
+resultado = [dif, dif - 1.96 * ee, dif + 1.96 * ee]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].mean()
+p1, p0 = conv[&#x27;tratamiento&#x27;], conv[&#x27;control&#x27;]
+n1, n0 = n[&#x27;tratamiento&#x27;], n[&#x27;control&#x27;]
+dif = p1 - p0
+ee = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+resultado = [dif, dif - 1.96 * ee, dif + 1.96 * ee]</code></pre></div><script type="text/plain" class="solcode">
+from scipy import stats
+ab = pd.read_csv('ab_boton.csv')
+n = ab['grupo'].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby('grupo')['convirtio'].mean()
+p1, p0 = conv['tratamiento'], conv['control']
+n1, n0 = n['tratamiento'], n['control']
+dif = p1 - p0
+ee = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+resultado = [dif, dif - 1.96 * ee, dif + 1.96 * ee]</script></div><div class="ej" data-tipo="py" data-id="lab-ab-4" data-orden="0" data-rt="0.001" data-pista="2 * stats.norm.sf(abs(z)) da el área de las dos colas."><div class="en"><span class="pill">Paso 4 de 6</span><p>Prueba z de dos colas. Bajo la hipótesis nula las dos tasas son iguales, así que el error estándar usa la tasa <b>combinada</b> <code>p = (conversiones totales) / (usuarios totales)</code>: <code>ee₀ = √(p(1−p)(1/n₁ + 1/n₀))</code>. Guarda el valor p.</p></div><textarea class="code" rows="15" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].mean()
+p1, p0 = conv[&#x27;tratamiento&#x27;], conv[&#x27;control&#x27;]
+n1, n0 = n[&#x27;tratamiento&#x27;], n[&#x27;control&#x27;]
+dif = p1 - p0
+ee = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+p = ab[&#x27;convirtio&#x27;].mean()
+ee0 = ...
+z = dif / ee0
+p_valor = ...
+resultado = p_valor</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].mean()
+p1, p0 = conv[&#x27;tratamiento&#x27;], conv[&#x27;control&#x27;]
+n1, n0 = n[&#x27;tratamiento&#x27;], n[&#x27;control&#x27;]
+dif = p1 - p0
+ee = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+p = ab[&#x27;convirtio&#x27;].mean()
+ee0 = np.sqrt(p * (1 - p) * (1 / n1 + 1 / n0))
+z = dif / ee0
+p_valor = 2 * stats.norm.sf(abs(z))
+resultado = p_valor</code></pre></div><script type="text/plain" class="solcode">
+from scipy import stats
+ab = pd.read_csv('ab_boton.csv')
+n = ab['grupo'].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby('grupo')['convirtio'].mean()
+p1, p0 = conv['tratamiento'], conv['control']
+n1, n0 = n['tratamiento'], n['control']
+dif = p1 - p0
+ee = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+p = ab['convirtio'].mean()
+ee0 = np.sqrt(p * (1 - p) * (1 / n1 + 1 / n0))
+z = dif / ee0
+p_valor = 2 * stats.norm.sf(abs(z))
+resultado = p_valor</script></div><div class="ej" data-tipo="py" data-id="lab-ab-5" data-orden="1" data-rt="0.02" data-pista="rng.choice(g1, len(g1)) remuestrea con reposición (es el valor por defecto)."><div class="en"><span class="pill">Paso 5 de 6</span><p>El negocio también mira el <b>gasto por usuario</b> (incluye ceros), que es muy asimétrico. En vez de suponer normalidad, usa <b>bootstrap</b>: 2.000 veces remuestrea cada grupo con reposición y guarda la diferencia de medias. Usa <code>rng = np.random.default_rng(1)</code> y, en cada vuelta, remuestrea primero el tratamiento y luego el control. Guarda el intervalo de percentiles 2,5 y 97,5.</p></div><textarea class="code" rows="22" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].mean()
+p1, p0 = conv[&#x27;tratamiento&#x27;], conv[&#x27;control&#x27;]
+n1, n0 = n[&#x27;tratamiento&#x27;], n[&#x27;control&#x27;]
+dif = p1 - p0
+ee = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+p = ab[&#x27;convirtio&#x27;].mean()
+ee0 = np.sqrt(p * (1 - p) * (1 / n1 + 1 / n0))
+z = dif / ee0
+p_valor = 2 * stats.norm.sf(abs(z))
+g1 = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;tratamiento&#x27;, &#x27;gasto&#x27;].to_numpy()
+g0 = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;control&#x27;, &#x27;gasto&#x27;].to_numpy()
+rng = np.random.default_rng(1)
+difs = []
+for _ in range(2000):
+    ...
+ic = np.percentile(difs, [2.5, 97.5])
+resultado = ic</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].mean()
+p1, p0 = conv[&#x27;tratamiento&#x27;], conv[&#x27;control&#x27;]
+n1, n0 = n[&#x27;tratamiento&#x27;], n[&#x27;control&#x27;]
+dif = p1 - p0
+ee = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+p = ab[&#x27;convirtio&#x27;].mean()
+ee0 = np.sqrt(p * (1 - p) * (1 / n1 + 1 / n0))
+z = dif / ee0
+p_valor = 2 * stats.norm.sf(abs(z))
+g1 = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;tratamiento&#x27;, &#x27;gasto&#x27;].to_numpy()
+g0 = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;control&#x27;, &#x27;gasto&#x27;].to_numpy()
+rng = np.random.default_rng(1)
+difs = []
+for _ in range(2000):
+    difs.append(rng.choice(g1, len(g1)).mean() - rng.choice(g0, len(g0)).mean())
+ic = np.percentile(difs, [2.5, 97.5])
+resultado = ic</code></pre></div><script type="text/plain" class="solcode">
+from scipy import stats
+ab = pd.read_csv('ab_boton.csv')
+n = ab['grupo'].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby('grupo')['convirtio'].mean()
+p1, p0 = conv['tratamiento'], conv['control']
+n1, n0 = n['tratamiento'], n['control']
+dif = p1 - p0
+ee = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+p = ab['convirtio'].mean()
+ee0 = np.sqrt(p * (1 - p) * (1 / n1 + 1 / n0))
+z = dif / ee0
+p_valor = 2 * stats.norm.sf(abs(z))
+g1 = ab.loc[ab['grupo'] == 'tratamiento', 'gasto'].to_numpy()
+g0 = ab.loc[ab['grupo'] == 'control', 'gasto'].to_numpy()
+rng = np.random.default_rng(1)
+difs = []
+for _ in range(2000):
+    difs.append(rng.choice(g1, len(g1)).mean() - rng.choice(g0, len(g0)).mean())
+ic = np.percentile(difs, [2.5, 97.5])
+resultado = ic</script></div><div class="ej" data-tipo="py" data-id="lab-ab-6" data-orden="0" data-rt="0.001" data-pista="tasas[&#x27;tratamiento&#x27;] - tasas[&#x27;control&#x27;]"><div class="en"><span class="pill">Paso 6 de 6</span><p>Por último, ¿funciona igual en celular y en computador? Calcula la diferencia de conversión (<code>tratamiento − control</code>) dentro de cada <code>dispositivo</code>. Cuidado: mirar muchos segmentos hasta encontrar uno "significativo" es pescar; esto se reporta como exploración, no como hallazgo.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].mean()
+p1, p0 = conv[&#x27;tratamiento&#x27;], conv[&#x27;control&#x27;]
+n1, n0 = n[&#x27;tratamiento&#x27;], n[&#x27;control&#x27;]
+dif = p1 - p0
+ee = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+p = ab[&#x27;convirtio&#x27;].mean()
+ee0 = np.sqrt(p * (1 - p) * (1 / n1 + 1 / n0))
+z = dif / ee0
+p_valor = 2 * stats.norm.sf(abs(z))
+g1 = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;tratamiento&#x27;, &#x27;gasto&#x27;].to_numpy()
+g0 = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;control&#x27;, &#x27;gasto&#x27;].to_numpy()
+rng = np.random.default_rng(1)
+difs = []
+for _ in range(2000):
+    difs.append(rng.choice(g1, len(g1)).mean() - rng.choice(g0, len(g0)).mean())
+ic = np.percentile(difs, [2.5, 97.5])
+tasas = ab.pivot_table(index=&#x27;dispositivo&#x27;, columns=&#x27;grupo&#x27;, values=&#x27;convirtio&#x27;, aggfunc=&#x27;mean&#x27;)
+por_disp = ...
+resultado = por_disp</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from scipy import stats
+ab = pd.read_csv(&#x27;ab_boton.csv&#x27;)
+n = ab[&#x27;grupo&#x27;].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby(&#x27;grupo&#x27;)[&#x27;convirtio&#x27;].mean()
+p1, p0 = conv[&#x27;tratamiento&#x27;], conv[&#x27;control&#x27;]
+n1, n0 = n[&#x27;tratamiento&#x27;], n[&#x27;control&#x27;]
+dif = p1 - p0
+ee = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+p = ab[&#x27;convirtio&#x27;].mean()
+ee0 = np.sqrt(p * (1 - p) * (1 / n1 + 1 / n0))
+z = dif / ee0
+p_valor = 2 * stats.norm.sf(abs(z))
+g1 = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;tratamiento&#x27;, &#x27;gasto&#x27;].to_numpy()
+g0 = ab.loc[ab[&#x27;grupo&#x27;] == &#x27;control&#x27;, &#x27;gasto&#x27;].to_numpy()
+rng = np.random.default_rng(1)
+difs = []
+for _ in range(2000):
+    difs.append(rng.choice(g1, len(g1)).mean() - rng.choice(g0, len(g0)).mean())
+ic = np.percentile(difs, [2.5, 97.5])
+tasas = ab.pivot_table(index=&#x27;dispositivo&#x27;, columns=&#x27;grupo&#x27;, values=&#x27;convirtio&#x27;, aggfunc=&#x27;mean&#x27;)
+por_disp = tasas[&#x27;tratamiento&#x27;] - tasas[&#x27;control&#x27;]
+resultado = por_disp</code></pre></div><script type="text/plain" class="solcode">
+from scipy import stats
+ab = pd.read_csv('ab_boton.csv')
+n = ab['grupo'].value_counts()
+p_srm = stats.chisquare(n).pvalue
+conv = ab.groupby('grupo')['convirtio'].mean()
+p1, p0 = conv['tratamiento'], conv['control']
+n1, n0 = n['tratamiento'], n['control']
+dif = p1 - p0
+ee = np.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0)
+p = ab['convirtio'].mean()
+ee0 = np.sqrt(p * (1 - p) * (1 / n1 + 1 / n0))
+z = dif / ee0
+p_valor = 2 * stats.norm.sf(abs(z))
+g1 = ab.loc[ab['grupo'] == 'tratamiento', 'gasto'].to_numpy()
+g0 = ab.loc[ab['grupo'] == 'control', 'gasto'].to_numpy()
+rng = np.random.default_rng(1)
+difs = []
+for _ in range(2000):
+    difs.append(rng.choice(g1, len(g1)).mean() - rng.choice(g0, len(g0)).mean())
+ic = np.percentile(difs, [2.5, 97.5])
+tasas = ab.pivot_table(index='dispositivo', columns='grupo', values='convirtio', aggfunc='mean')
+por_disp = tasas['tratamiento'] - tasas['control']
+resultado = por_disp</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> Tu recomendación debería decir: la asignación está sana; la conversión sube cerca de 1 punto, pero el intervalo incluye el cero (p ≈ 0,06), así que no es concluyente al 5 %; el gasto por usuario sí sube con un intervalo positivo; y que la diferencia entre dispositivos es exploratoria y habría que confirmarla con otro experimento.</div></div></details><details class="lec lab" id="lab-tutorias"><summary><span class="num">4</span><span>¿Funcionan las tutorías? Un estudio observacional</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> Un programa ofreció tutorías y cada estudiante <b>decidió</b> si ir. Los que fueron sacaron más puntaje. ¿Cuánto de esa diferencia es efecto de la tutoría y cuánto es que fueron los más motivados?</p><p class="pasos"><b>Practicas:</b> diferencia ingenua, balance de covariables, regresión con controles, puntaje de propensión e IPW.</p><div class="caja">Estos datos son sintéticos y por eso conocemos el efecto verdadero (lo verás al final). En un estudio real no lo sabrías: todo depende de haber medido los confusores importantes.</div><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno.</p><div class="ej" data-tipo="py" data-id="lab-tutorias-1" data-orden="0" data-rt="0.001" data-pista="t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean() y resta los dos valores." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 1 de 6</span><p>Diferencia ingenua: promedio de <code>puntaje_final</code> de quienes fueron a tutoría menos el de quienes no.</p></div><textarea class="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+ingenua = ...
+resultado = ingenua</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+m = t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean()
+ingenua = m[1] - m[0]
+resultado = ingenua</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tutorias.csv')
+m = t.groupby('tutoria')['puntaje_final'].mean()
+ingenua = m[1] - m[0]
+resultado = ingenua</script></div><div class="ej" data-tipo="py" data-id="lab-tutorias-2" data-orden="0" data-rt="0.001" data-pista="med.loc[1] es la fila de quienes fueron; todo es por columna, sin ciclos." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 2 de 6</span><p><b>Balance.</b> ¿Se parecen los dos grupos antes del programa? Para <code>quintil</code>, <code>puntaje_previo</code> y <code>motivacion</code> calcula la <b>diferencia estandarizada de medias</b>: <code>(media₁ − media₀) / √((var₁ + var₀)/2)</code>. Más de 0,1 en valor absoluto se considera desbalance.</p></div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+m = t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean()
+ingenua = m[1] - m[0]
+covs = [&#x27;quintil&#x27;, &#x27;puntaje_previo&#x27;, &#x27;motivacion&#x27;]
+g = t.groupby(&#x27;tutoria&#x27;)[covs]
+med, var = g.mean(), g.var()
+dme = ...
+resultado = dme</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+m = t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean()
+ingenua = m[1] - m[0]
+covs = [&#x27;quintil&#x27;, &#x27;puntaje_previo&#x27;, &#x27;motivacion&#x27;]
+g = t.groupby(&#x27;tutoria&#x27;)[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+resultado = dme</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tutorias.csv')
+m = t.groupby('tutoria')['puntaje_final'].mean()
+ingenua = m[1] - m[0]
+covs = ['quintil', 'puntaje_previo', 'motivacion']
+g = t.groupby('tutoria')[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+resultado = dme</script></div><div class="ej" data-tipo="py" data-id="lab-tutorias-3" data-orden="0" data-rt="0.001" data-pista="np.linalg.lstsq(X, t[&#x27;puntaje_final&#x27;], rcond=None)[0] devuelve los coeficientes." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 3 de 6</span><p>Con desbalance en las tres, compara "manzanas con manzanas" con una regresión: <code>puntaje_final ~ tutoria + quintil + puntaje_previo + motivacion</code>. Usa <code>np.linalg.lstsq</code> con una columna de unos y guarda el coeficiente de <code>tutoria</code>.</p></div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+m = t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean()
+ingenua = m[1] - m[0]
+covs = [&#x27;quintil&#x27;, &#x27;puntaje_previo&#x27;, &#x27;motivacion&#x27;]
+g = t.groupby(&#x27;tutoria&#x27;)[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t[&#x27;tutoria&#x27;], t[covs]])
+beta = ...
+resultado = beta[1]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+m = t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean()
+ingenua = m[1] - m[0]
+covs = [&#x27;quintil&#x27;, &#x27;puntaje_previo&#x27;, &#x27;motivacion&#x27;]
+g = t.groupby(&#x27;tutoria&#x27;)[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t[&#x27;tutoria&#x27;], t[covs]])
+beta = np.linalg.lstsq(X, t[&#x27;puntaje_final&#x27;], rcond=None)[0]
+resultado = beta[1]</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tutorias.csv')
+m = t.groupby('tutoria')['puntaje_final'].mean()
+ingenua = m[1] - m[0]
+covs = ['quintil', 'puntaje_previo', 'motivacion']
+g = t.groupby('tutoria')[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t['tutoria'], t[covs]])
+beta = np.linalg.lstsq(X, t['puntaje_final'], rcond=None)[0]
+resultado = beta[1]</script></div><div class="ej" data-tipo="py" data-id="lab-tutorias-4" data-orden="0" data-rt="0.001" data-pista="predict_proba(...)[:, 1] es la probabilidad de la clase 1." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 4 de 6</span><p>Otra estrategia, que no supone una relación lineal con el resultado: el <b>puntaje de propensión</b>, la probabilidad de ir a tutoría dada las covariables. Ajusta una regresión logística (<code>max_iter=1000</code>) y revisa el <b>soporte común</b>: guarda la proporción de estudiantes con propensión entre 0,05 y 0,95.</p></div><textarea class="code" rows="15" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+m = t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean()
+ingenua = m[1] - m[0]
+covs = [&#x27;quintil&#x27;, &#x27;puntaje_previo&#x27;, &#x27;motivacion&#x27;]
+g = t.groupby(&#x27;tutoria&#x27;)[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t[&#x27;tutoria&#x27;], t[covs]])
+beta = np.linalg.lstsq(X, t[&#x27;puntaje_final&#x27;], rcond=None)[0]
+from sklearn.linear_model import LogisticRegression
+ps_mod = LogisticRegression(max_iter=1000).fit(t[covs], t[&#x27;tutoria&#x27;])
+ps = ...
+soporte = ...
+resultado = soporte</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+m = t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean()
+ingenua = m[1] - m[0]
+covs = [&#x27;quintil&#x27;, &#x27;puntaje_previo&#x27;, &#x27;motivacion&#x27;]
+g = t.groupby(&#x27;tutoria&#x27;)[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t[&#x27;tutoria&#x27;], t[covs]])
+beta = np.linalg.lstsq(X, t[&#x27;puntaje_final&#x27;], rcond=None)[0]
+from sklearn.linear_model import LogisticRegression
+ps_mod = LogisticRegression(max_iter=1000).fit(t[covs], t[&#x27;tutoria&#x27;])
+ps = ps_mod.predict_proba(t[covs])[:, 1]
+soporte = ((ps &gt; 0.05) &amp; (ps &lt; 0.95)).mean()
+resultado = soporte</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tutorias.csv')
+m = t.groupby('tutoria')['puntaje_final'].mean()
+ingenua = m[1] - m[0]
+covs = ['quintil', 'puntaje_previo', 'motivacion']
+g = t.groupby('tutoria')[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t['tutoria'], t[covs]])
+beta = np.linalg.lstsq(X, t['puntaje_final'], rcond=None)[0]
+from sklearn.linear_model import LogisticRegression
+ps_mod = LogisticRegression(max_iter=1000).fit(t[covs], t['tutoria'])
+ps = ps_mod.predict_proba(t[covs])[:, 1]
+soporte = ((ps > 0.05) & (ps < 0.95)).mean()
+resultado = soporte</script></div><div class="ej" data-tipo="py" data-id="lab-tutorias-5" data-orden="0" data-rt="0.001" data-pista="np.where(T == 1, 1 / ps, 1 / (1 - ps)) arma los pesos." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 5 de 6</span><p><b>Ponderación por propensión (IPW).</b> Quien fue a tutoría pesa <code>1/ps</code> y quien no, <code>1/(1−ps)</code>: así cada grupo "representa" a toda la población. Estima el efecto como la diferencia de promedios ponderados (<code>np.average</code> con <code>weights</code>).</p></div><textarea class="code" rows="18" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+m = t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean()
+ingenua = m[1] - m[0]
+covs = [&#x27;quintil&#x27;, &#x27;puntaje_previo&#x27;, &#x27;motivacion&#x27;]
+g = t.groupby(&#x27;tutoria&#x27;)[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t[&#x27;tutoria&#x27;], t[covs]])
+beta = np.linalg.lstsq(X, t[&#x27;puntaje_final&#x27;], rcond=None)[0]
+from sklearn.linear_model import LogisticRegression
+ps_mod = LogisticRegression(max_iter=1000).fit(t[covs], t[&#x27;tutoria&#x27;])
+ps = ps_mod.predict_proba(t[covs])[:, 1]
+soporte = ((ps &gt; 0.05) &amp; (ps &lt; 0.95)).mean()
+T, Y = t[&#x27;tutoria&#x27;].to_numpy(), t[&#x27;puntaje_final&#x27;].to_numpy()
+w = ...
+ipw = ...
+resultado = ipw</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+m = t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean()
+ingenua = m[1] - m[0]
+covs = [&#x27;quintil&#x27;, &#x27;puntaje_previo&#x27;, &#x27;motivacion&#x27;]
+g = t.groupby(&#x27;tutoria&#x27;)[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t[&#x27;tutoria&#x27;], t[covs]])
+beta = np.linalg.lstsq(X, t[&#x27;puntaje_final&#x27;], rcond=None)[0]
+from sklearn.linear_model import LogisticRegression
+ps_mod = LogisticRegression(max_iter=1000).fit(t[covs], t[&#x27;tutoria&#x27;])
+ps = ps_mod.predict_proba(t[covs])[:, 1]
+soporte = ((ps &gt; 0.05) &amp; (ps &lt; 0.95)).mean()
+T, Y = t[&#x27;tutoria&#x27;].to_numpy(), t[&#x27;puntaje_final&#x27;].to_numpy()
+w = np.where(T == 1, 1 / ps, 1 / (1 - ps))
+ipw = np.average(Y[T == 1], weights=w[T == 1]) - np.average(Y[T == 0], weights=w[T == 0])
+resultado = ipw</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tutorias.csv')
+m = t.groupby('tutoria')['puntaje_final'].mean()
+ingenua = m[1] - m[0]
+covs = ['quintil', 'puntaje_previo', 'motivacion']
+g = t.groupby('tutoria')[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t['tutoria'], t[covs]])
+beta = np.linalg.lstsq(X, t['puntaje_final'], rcond=None)[0]
+from sklearn.linear_model import LogisticRegression
+ps_mod = LogisticRegression(max_iter=1000).fit(t[covs], t['tutoria'])
+ps = ps_mod.predict_proba(t[covs])[:, 1]
+soporte = ((ps > 0.05) & (ps < 0.95)).mean()
+T, Y = t['tutoria'].to_numpy(), t['puntaje_final'].to_numpy()
+w = np.where(T == 1, 1 / ps, 1 / (1 - ps))
+ipw = np.average(Y[T == 1], weights=w[T == 1]) - np.average(Y[T == 0], weights=w[T == 0])
+resultado = ipw</script></div><div class="ej" data-tipo="py" data-id="lab-tutorias-6" data-orden="1" data-rt="0.001" data-pista="round(x, 1) para cada uno, en ese orden." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 6 de 6</span><p>El efecto verdadero con que se generaron estos datos es <b>+20 puntos</b>. Guarda la lista <code>[ingenua, regresión, ipw]</code> redondeada a 1 decimal y compárala.</p></div><textarea class="code" rows="19" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+m = t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean()
+ingenua = m[1] - m[0]
+covs = [&#x27;quintil&#x27;, &#x27;puntaje_previo&#x27;, &#x27;motivacion&#x27;]
+g = t.groupby(&#x27;tutoria&#x27;)[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t[&#x27;tutoria&#x27;], t[covs]])
+beta = np.linalg.lstsq(X, t[&#x27;puntaje_final&#x27;], rcond=None)[0]
+from sklearn.linear_model import LogisticRegression
+ps_mod = LogisticRegression(max_iter=1000).fit(t[covs], t[&#x27;tutoria&#x27;])
+ps = ps_mod.predict_proba(t[covs])[:, 1]
+soporte = ((ps &gt; 0.05) &amp; (ps &lt; 0.95)).mean()
+T, Y = t[&#x27;tutoria&#x27;].to_numpy(), t[&#x27;puntaje_final&#x27;].to_numpy()
+w = np.where(T == 1, 1 / ps, 1 / (1 - ps))
+ipw = np.average(Y[T == 1], weights=w[T == 1]) - np.average(Y[T == 0], weights=w[T == 0])
+resumen = ...
+resultado = resumen</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tutorias.csv&#x27;)
+m = t.groupby(&#x27;tutoria&#x27;)[&#x27;puntaje_final&#x27;].mean()
+ingenua = m[1] - m[0]
+covs = [&#x27;quintil&#x27;, &#x27;puntaje_previo&#x27;, &#x27;motivacion&#x27;]
+g = t.groupby(&#x27;tutoria&#x27;)[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t[&#x27;tutoria&#x27;], t[covs]])
+beta = np.linalg.lstsq(X, t[&#x27;puntaje_final&#x27;], rcond=None)[0]
+from sklearn.linear_model import LogisticRegression
+ps_mod = LogisticRegression(max_iter=1000).fit(t[covs], t[&#x27;tutoria&#x27;])
+ps = ps_mod.predict_proba(t[covs])[:, 1]
+soporte = ((ps &gt; 0.05) &amp; (ps &lt; 0.95)).mean()
+T, Y = t[&#x27;tutoria&#x27;].to_numpy(), t[&#x27;puntaje_final&#x27;].to_numpy()
+w = np.where(T == 1, 1 / ps, 1 / (1 - ps))
+ipw = np.average(Y[T == 1], weights=w[T == 1]) - np.average(Y[T == 0], weights=w[T == 0])
+resumen = [round(ingenua, 1), round(beta[1], 1), round(ipw, 1)]
+resultado = resumen</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tutorias.csv')
+m = t.groupby('tutoria')['puntaje_final'].mean()
+ingenua = m[1] - m[0]
+covs = ['quintil', 'puntaje_previo', 'motivacion']
+g = t.groupby('tutoria')[covs]
+med, var = g.mean(), g.var()
+dme = (med.loc[1] - med.loc[0]) / np.sqrt((var.loc[1] + var.loc[0]) / 2)
+X = np.column_stack([np.ones(len(t)), t['tutoria'], t[covs]])
+beta = np.linalg.lstsq(X, t['puntaje_final'], rcond=None)[0]
+from sklearn.linear_model import LogisticRegression
+ps_mod = LogisticRegression(max_iter=1000).fit(t[covs], t['tutoria'])
+ps = ps_mod.predict_proba(t[covs])[:, 1]
+soporte = ((ps > 0.05) & (ps < 0.95)).mean()
+T, Y = t['tutoria'].to_numpy(), t['puntaje_final'].to_numpy()
+w = np.where(T == 1, 1 / ps, 1 / (1 - ps))
+ipw = np.average(Y[T == 1], weights=w[T == 1]) - np.average(Y[T == 0], weights=w[T == 0])
+resumen = [round(ingenua, 1), round(beta[1], 1), round(ipw, 1)]
+resultado = resumen</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> La diferencia ingenua casi triplica el efecto: mezcla la tutoría con la motivación y el puntaje previo. Ajustando por los confusores medidos, los dos métodos se acercan a +20. Si existiera un confusor que no mediste, ninguno de los dos lo arreglaría: eso se discute, no se calcula.</div></div></details><div class="lvl">Avanzado</div><details class="lec lab" id="lab-ml"><summary><span class="num">5</span><span>Un modelo de clasificación de punta a punta</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> Un programa de orientación quiere detectar temprano a quienes probablemente <b>no</b> postularán a la universidad, para ofrecerles apoyo. Construye el modelo y entrega una estimación honesta de cuánto va a funcionar.</p><p class="pasos"><b>Practicas:</b> train/validación/prueba estratificado, línea base, Pipeline con imputación y one-hot sin fugas, comparación de modelos, elección de umbral y una sola evaluación final.</p><div class="caja"><b>La prueba se toca una vez, en el último paso.</b> Todo lo que elijas (modelo, profundidad, umbral) se elige con validación. Si miras la prueba para decidir, tu número final deja de ser creíble.</div><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno.</p><div class="ej" data-tipo="py" data-id="lab-ml-1" data-orden="1" data-rt="0.001" data-pista="Estratifica la segunda división por y_resto." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 1 de 6</span><p>Divide en 60 % entrenamiento, 20 % validación y 20 % prueba, estratificando por <code>y</code>: primero separa la prueba (<code>test_size=0.2</code>), luego del resto la validación (<code>test_size=0.25</code>), ambos con <code>random_state=0</code>. Guarda los tres tamaños.</p></div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = ...
+resultado = [len(X_tr), len(X_va), len(X_te)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+resultado = [len(X_tr), len(X_va), len(X_te)]</code></pre></div><script type="text/plain" class="solcode">
+from sklearn.model_selection import train_test_split
+df = pd.read_csv('estudiantes.csv')
+num = ['quintil', 'asistencia', 'preu', 'nem', 'paes_lec', 'horas_estudio']
+cat = ['dependencia']
+X, y = df[num + cat], df['postula']
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+resultado = [len(X_tr), len(X_va), len(X_te)]</script></div><div class="ej" data-tipo="py" data-id="lab-ml-2" data-orden="0" data-rt="0.001" data-pista="y_tr.mode()[0] y compara con y_va." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 2 de 6</span><p><b>Línea base:</b> la exactitud (accuracy) en validación de predecir siempre la clase más común del entrenamiento. Cualquier modelo tiene que ganarle a esto.</p></div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = ...
+base = ...
+resultado = base</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+resultado = base</code></pre></div><script type="text/plain" class="solcode">
+from sklearn.model_selection import train_test_split
+df = pd.read_csv('estudiantes.csv')
+num = ['quintil', 'asistencia', 'preu', 'nem', 'paes_lec', 'horas_estudio']
+cat = ['dependencia']
+X, y = df[num + cat], df['postula']
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+resultado = base</script></div><div class="ej" data-tipo="py" data-id="lab-ml-3" data-orden="0" data-rt="0.001" data-pista="logit.fit(X_tr, y_tr) y roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 3 de 6</span><p>Arma un <code>Pipeline</code>: a las numéricas, imputar con la mediana y estandarizar; a <code>dependencia</code>, one-hot. Luego regresión logística (<code>max_iter=1000</code>). Al ir dentro del pipeline, la mediana y la escala se aprenden <b>solo del entrenamiento</b>: no hay fuga. Ajusta y guarda el AUC en validación.</p></div><textarea class="code" rows="23" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy=&#x27;median&#x27;), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown=&#x27;ignore&#x27;), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+...
+auc_logit = ...
+resultado = auc_logit</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy=&#x27;median&#x27;), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown=&#x27;ignore&#x27;), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(X_tr, y_tr)
+auc_logit = roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])
+resultado = auc_logit</code></pre></div><script type="text/plain" class="solcode">
+from sklearn.model_selection import train_test_split
+df = pd.read_csv('estudiantes.csv')
+num = ['quintil', 'asistencia', 'preu', 'nem', 'paes_lec', 'horas_estudio']
+cat = ['dependencia']
+X, y = df[num + cat], df['postula']
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown='ignore'), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(X_tr, y_tr)
+auc_logit = roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])
+resultado = auc_logit</script></div><div class="ej" data-tipo="py" data-id="lab-ml-4" data-orden="1" data-rt="0.001" data-pista="Dentro del ciclo: rf.fit(X_tr, y_tr) y append del AUC en validación." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 4 de 6</span><p>¿Le gana un bosque aleatorio? Prueba <code>max_depth</code> 3, 5, 8 y 12 (con <code>n_estimators=100</code>, <code>random_state=0</code>, reusando <code>prep</code>) y guarda la lista de AUC en <b>validación</b>, en ese orden.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy=&#x27;median&#x27;), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown=&#x27;ignore&#x27;), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(X_tr, y_tr)
+auc_logit = roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.base import clone
+aucs_rf = []
+for d in [3, 5, 8, 12]:
+    rf = make_pipeline(clone(prep), RandomForestClassifier(n_estimators=100, max_depth=d, random_state=0))
+    ...
+resultado = aucs_rf</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy=&#x27;median&#x27;), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown=&#x27;ignore&#x27;), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(X_tr, y_tr)
+auc_logit = roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.base import clone
+aucs_rf = []
+for d in [3, 5, 8, 12]:
+    rf = make_pipeline(clone(prep), RandomForestClassifier(n_estimators=100, max_depth=d, random_state=0))
+    rf.fit(X_tr, y_tr)
+    aucs_rf.append(roc_auc_score(y_va, rf.predict_proba(X_va)[:, 1]))
+resultado = aucs_rf</code></pre></div><script type="text/plain" class="solcode">
+from sklearn.model_selection import train_test_split
+df = pd.read_csv('estudiantes.csv')
+num = ['quintil', 'asistencia', 'preu', 'nem', 'paes_lec', 'horas_estudio']
+cat = ['dependencia']
+X, y = df[num + cat], df['postula']
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown='ignore'), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(X_tr, y_tr)
+auc_logit = roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.base import clone
+aucs_rf = []
+for d in [3, 5, 8, 12]:
+    rf = make_pipeline(clone(prep), RandomForestClassifier(n_estimators=100, max_depth=d, random_state=0))
+    rf.fit(X_tr, y_tr)
+    aucs_rf.append(roc_auc_score(y_va, rf.predict_proba(X_va)[:, 1]))
+resultado = aucs_rf</script></div><div class="ej" data-tipo="py" data-id="lab-ml-5" data-orden="0" data-rt="0.001" data-pista="umbrales[np.argmax(f1s)]" data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 5 de 6</span><p>El mejor bosque supera a la logística por menos de 0,01 de AUC: es ruido. Ante un empate, gana el modelo más simple y explicable, así que se queda la logística. Ahora el <b>umbral</b>: 0,5 no tiene nada de especial. Busca en validación el umbral entre 0,10 y 0,89 (de a 0,01) que maximiza el F1 de la clase "no postula" (la que nos interesa detectar).</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy=&#x27;median&#x27;), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown=&#x27;ignore&#x27;), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(X_tr, y_tr)
+auc_logit = roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.base import clone
+aucs_rf = []
+for d in [3, 5, 8, 12]:
+    rf = make_pipeline(clone(prep), RandomForestClassifier(n_estimators=100, max_depth=d, random_state=0))
+    rf.fit(X_tr, y_tr)
+    aucs_rf.append(roc_auc_score(y_va, rf.predict_proba(X_va)[:, 1]))
+from sklearn.metrics import f1_score
+p_no = logit.predict_proba(X_va)[:, 0]   # probabilidad de NO postular
+umbrales = np.round(np.arange(0.10, 0.90, 0.01), 2)
+f1s = [f1_score(y_va == 0, p_no &gt;= u) for u in umbrales]
+umbral = ...
+resultado = umbral</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy=&#x27;median&#x27;), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown=&#x27;ignore&#x27;), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(X_tr, y_tr)
+auc_logit = roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.base import clone
+aucs_rf = []
+for d in [3, 5, 8, 12]:
+    rf = make_pipeline(clone(prep), RandomForestClassifier(n_estimators=100, max_depth=d, random_state=0))
+    rf.fit(X_tr, y_tr)
+    aucs_rf.append(roc_auc_score(y_va, rf.predict_proba(X_va)[:, 1]))
+from sklearn.metrics import f1_score
+p_no = logit.predict_proba(X_va)[:, 0]   # probabilidad de NO postular
+umbrales = np.round(np.arange(0.10, 0.90, 0.01), 2)
+f1s = [f1_score(y_va == 0, p_no &gt;= u) for u in umbrales]
+umbral = umbrales[int(np.argmax(f1s))]
+resultado = umbral</code></pre></div><script type="text/plain" class="solcode">
+from sklearn.model_selection import train_test_split
+df = pd.read_csv('estudiantes.csv')
+num = ['quintil', 'asistencia', 'preu', 'nem', 'paes_lec', 'horas_estudio']
+cat = ['dependencia']
+X, y = df[num + cat], df['postula']
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown='ignore'), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(X_tr, y_tr)
+auc_logit = roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.base import clone
+aucs_rf = []
+for d in [3, 5, 8, 12]:
+    rf = make_pipeline(clone(prep), RandomForestClassifier(n_estimators=100, max_depth=d, random_state=0))
+    rf.fit(X_tr, y_tr)
+    aucs_rf.append(roc_auc_score(y_va, rf.predict_proba(X_va)[:, 1]))
+from sklearn.metrics import f1_score
+p_no = logit.predict_proba(X_va)[:, 0]   # probabilidad de NO postular
+umbrales = np.round(np.arange(0.10, 0.90, 0.01), 2)
+f1s = [f1_score(y_va == 0, p_no >= u) for u in umbrales]
+umbral = umbrales[int(np.argmax(f1s))]
+resultado = umbral</script></div><div class="ej" data-tipo="py" data-id="lab-ml-6" data-orden="1" data-rt="0.001" data-pista="Igual que en validación, pero con X_te, y_te y el umbral que ya elegiste." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 6 de 6</span><p><b>Evaluación final, una sola vez.</b> Con el modelo y el umbral elegidos, calcula en la <b>prueba</b> el AUC (para "no postula") y el F1 de la clase "no postula". Guarda <code>[auc, f1]</code>. Ese es el número que se reporta, aunque sea peor que en validación.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy=&#x27;median&#x27;), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown=&#x27;ignore&#x27;), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(X_tr, y_tr)
+auc_logit = roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.base import clone
+aucs_rf = []
+for d in [3, 5, 8, 12]:
+    rf = make_pipeline(clone(prep), RandomForestClassifier(n_estimators=100, max_depth=d, random_state=0))
+    rf.fit(X_tr, y_tr)
+    aucs_rf.append(roc_auc_score(y_va, rf.predict_proba(X_va)[:, 1]))
+from sklearn.metrics import f1_score
+p_no = logit.predict_proba(X_va)[:, 0]   # probabilidad de NO postular
+umbrales = np.round(np.arange(0.10, 0.90, 0.01), 2)
+f1s = [f1_score(y_va == 0, p_no &gt;= u) for u in umbrales]
+umbral = umbrales[int(np.argmax(f1s))]
+p_no_te = logit.predict_proba(X_te)[:, 0]
+auc_te = ...
+f1_te = ...
+resultado = [auc_te, f1_te]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from sklearn.model_selection import train_test_split
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+num = [&#x27;quintil&#x27;, &#x27;asistencia&#x27;, &#x27;preu&#x27;, &#x27;nem&#x27;, &#x27;paes_lec&#x27;, &#x27;horas_estudio&#x27;]
+cat = [&#x27;dependencia&#x27;]
+X, y = df[num + cat], df[&#x27;postula&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy=&#x27;median&#x27;), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown=&#x27;ignore&#x27;), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(X_tr, y_tr)
+auc_logit = roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.base import clone
+aucs_rf = []
+for d in [3, 5, 8, 12]:
+    rf = make_pipeline(clone(prep), RandomForestClassifier(n_estimators=100, max_depth=d, random_state=0))
+    rf.fit(X_tr, y_tr)
+    aucs_rf.append(roc_auc_score(y_va, rf.predict_proba(X_va)[:, 1]))
+from sklearn.metrics import f1_score
+p_no = logit.predict_proba(X_va)[:, 0]   # probabilidad de NO postular
+umbrales = np.round(np.arange(0.10, 0.90, 0.01), 2)
+f1s = [f1_score(y_va == 0, p_no &gt;= u) for u in umbrales]
+umbral = umbrales[int(np.argmax(f1s))]
+p_no_te = logit.predict_proba(X_te)[:, 0]
+auc_te = roc_auc_score(y_te == 0, p_no_te)
+f1_te = f1_score(y_te == 0, p_no_te &gt;= umbral)
+resultado = [auc_te, f1_te]</code></pre></div><script type="text/plain" class="solcode">
+from sklearn.model_selection import train_test_split
+df = pd.read_csv('estudiantes.csv')
+num = ['quintil', 'asistencia', 'preu', 'nem', 'paes_lec', 'horas_estudio']
+cat = ['dependencia']
+X, y = df[num + cat], df['postula']
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+clase_comun = y_tr.mode()[0]
+base = (y_va == clase_comun).mean()
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), num),
+    (OneHotEncoder(handle_unknown='ignore'), cat))
+logit = make_pipeline(prep, LogisticRegression(max_iter=1000))
+logit.fit(X_tr, y_tr)
+auc_logit = roc_auc_score(y_va, logit.predict_proba(X_va)[:, 1])
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.base import clone
+aucs_rf = []
+for d in [3, 5, 8, 12]:
+    rf = make_pipeline(clone(prep), RandomForestClassifier(n_estimators=100, max_depth=d, random_state=0))
+    rf.fit(X_tr, y_tr)
+    aucs_rf.append(roc_auc_score(y_va, rf.predict_proba(X_va)[:, 1]))
+from sklearn.metrics import f1_score
+p_no = logit.predict_proba(X_va)[:, 0]   # probabilidad de NO postular
+umbrales = np.round(np.arange(0.10, 0.90, 0.01), 2)
+f1s = [f1_score(y_va == 0, p_no >= u) for u in umbrales]
+umbral = umbrales[int(np.argmax(f1s))]
+p_no_te = logit.predict_proba(X_te)[:, 0]
+auc_te = roc_auc_score(y_te == 0, p_no_te)
+f1_te = f1_score(y_te == 0, p_no_te >= umbral)
+resultado = [auc_te, f1_te]</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> Tu informe: línea base, modelo elegido y por qué, umbral y su lógica, y el desempeño en prueba. Si quisieras usar todos los datos, podrías reentrenar con entrenamiento + validación con las mismas decisiones, pero el número que reportas sigue siendo el de la prueba.</div></div></details><details class="lec lab" id="lab-rd"><summary><span class="num">6</span><span>Una beca con puntaje de corte: regresión discontinua</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> Una beca se entrega a quienes sacan 700 puntos o más. ¿Aumenta la probabilidad de seguir en segundo año (<code>sigue_2do_anio</code>)? Quien sacó 701 y quien sacó 699 son casi iguales, salvo por la beca: esa es la idea.</p><p class="pasos"><b>Practicas:</b> verificar la regla de asignación, estimación lineal local, sensibilidad al ancho de ventana y prueba placebo.</p><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno.</p><div class="ej" data-tipo="py" data-id="lab-rd-1" data-orden="0" data-rt="0.001" data-pista="(b[&#x27;beca&#x27;] == (b[&#x27;puntaje&#x27;] &gt;= corte)).mean()"><div class="en"><span class="pill">Paso 1 de 5</span><p>¿La regla se cumple siempre (discontinuidad <b>nítida</b>)? Guarda la proporción de filas en que <code>beca</code> coincide con <code>puntaje ≥ 700</code>.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">b = pd.read_csv(&#x27;beca_corte.csv&#x27;)
+corte = 700
+cumple = ...
+resultado = cumple</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>b = pd.read_csv(&#x27;beca_corte.csv&#x27;)
+corte = 700
+cumple = (b[&#x27;beca&#x27;] == (b[&#x27;puntaje&#x27;] &gt;= corte)).mean()
+resultado = cumple</code></pre></div><script type="text/plain" class="solcode">
+b = pd.read_csv('beca_corte.csv')
+corte = 700
+cumple = (b['beca'] == (b['puntaje'] >= corte)).mean()
+resultado = cumple</script></div><div class="ej" data-tipo="py" data-id="lab-rd-2" data-orden="0" data-rt="0.001" data-pista="b.groupby(&#x27;beca&#x27;)[&#x27;sigue_2do_anio&#x27;].mean()"><div class="en"><span class="pill">Paso 2 de 5</span><p>La comparación ingenua: tasa de <code>sigue_2do_anio</code> con beca menos sin beca. Mezcla el efecto de la beca con que los becados tienen más puntaje.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">b = pd.read_csv(&#x27;beca_corte.csv&#x27;)
+corte = 700
+cumple = (b[&#x27;beca&#x27;] == (b[&#x27;puntaje&#x27;] &gt;= corte)).mean()
+ingenua = ...
+resultado = ingenua</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>b = pd.read_csv(&#x27;beca_corte.csv&#x27;)
+corte = 700
+cumple = (b[&#x27;beca&#x27;] == (b[&#x27;puntaje&#x27;] &gt;= corte)).mean()
+m = b.groupby(&#x27;beca&#x27;)[&#x27;sigue_2do_anio&#x27;].mean()
+ingenua = m[1] - m[0]
+resultado = ingenua</code></pre></div><script type="text/plain" class="solcode">
+b = pd.read_csv('beca_corte.csv')
+corte = 700
+cumple = (b['beca'] == (b['puntaje'] >= corte)).mean()
+m = b.groupby('beca')['sigue_2do_anio'].mean()
+ingenua = m[1] - m[0]
+resultado = ingenua</script></div><div class="ej" data-tipo="py" data-id="lab-rd-3" data-orden="0" data-rt="0.001" data-pista="np.column_stack([np.ones(len(v)), D, x, D * x]); D va en la segunda columna."><div class="en"><span class="pill">Paso 3 de 5</span><p><b>Lineal local.</b> Usa solo puntajes a 50 puntos o menos del corte. Con <code>x = puntaje − 700</code> y <code>D = beca</code>, ajusta <code>y ~ 1 + D + x + D·x</code> (una recta a cada lado). El coeficiente de <code>D</code> es el salto en el corte. Completa la función y guarda la estimación con ventana 50.</p></div><textarea class="code" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">b = pd.read_csv(&#x27;beca_corte.csv&#x27;)
+corte = 700
+cumple = (b[&#x27;beca&#x27;] == (b[&#x27;puntaje&#x27;] &gt;= corte)).mean()
+m = b.groupby(&#x27;beca&#x27;)[&#x27;sigue_2do_anio&#x27;].mean()
+ingenua = m[1] - m[0]
+def salto(datos, c, h):
+    v = datos[(datos[&#x27;puntaje&#x27;] - c).abs() &lt;= h]
+    x = v[&#x27;puntaje&#x27;] - c
+    D = (v[&#x27;puntaje&#x27;] &gt;= c).astype(float)
+    X = ...
+    return np.linalg.lstsq(X, v[&#x27;sigue_2do_anio&#x27;], rcond=None)[0][1]
+resultado = salto(b, corte, 50)</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>b = pd.read_csv(&#x27;beca_corte.csv&#x27;)
+corte = 700
+cumple = (b[&#x27;beca&#x27;] == (b[&#x27;puntaje&#x27;] &gt;= corte)).mean()
+m = b.groupby(&#x27;beca&#x27;)[&#x27;sigue_2do_anio&#x27;].mean()
+ingenua = m[1] - m[0]
+def salto(datos, c, h):
+    v = datos[(datos[&#x27;puntaje&#x27;] - c).abs() &lt;= h]
+    x = v[&#x27;puntaje&#x27;] - c
+    D = (v[&#x27;puntaje&#x27;] &gt;= c).astype(float)
+    X = np.column_stack([np.ones(len(v)), D, x, D * x])
+    return np.linalg.lstsq(X, v[&#x27;sigue_2do_anio&#x27;], rcond=None)[0][1]
+resultado = salto(b, corte, 50)</code></pre></div><script type="text/plain" class="solcode">
+b = pd.read_csv('beca_corte.csv')
+corte = 700
+cumple = (b['beca'] == (b['puntaje'] >= corte)).mean()
+m = b.groupby('beca')['sigue_2do_anio'].mean()
+ingenua = m[1] - m[0]
+def salto(datos, c, h):
+    v = datos[(datos['puntaje'] - c).abs() <= h]
+    x = v['puntaje'] - c
+    D = (v['puntaje'] >= c).astype(float)
+    X = np.column_stack([np.ones(len(v)), D, x, D * x])
+    return np.linalg.lstsq(X, v['sigue_2do_anio'], rcond=None)[0][1]
+resultado = salto(b, corte, 50)</script></div><div class="ej" data-tipo="py" data-id="lab-rd-4" data-orden="1" data-rt="0.001" data-pista="Una lista por comprensión con la función salto."><div class="en"><span class="pill">Paso 4 de 5</span><p><b>Sensibilidad.</b> Una ventana chica tiene poco sesgo pero mucho ruido; una grande, al revés. Calcula el salto con ventanas 25, 50, 100 y 200 y guarda la lista. Si cambiara mucho, la conclusión sería frágil.</p></div><textarea class="code" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">b = pd.read_csv(&#x27;beca_corte.csv&#x27;)
+corte = 700
+cumple = (b[&#x27;beca&#x27;] == (b[&#x27;puntaje&#x27;] &gt;= corte)).mean()
+m = b.groupby(&#x27;beca&#x27;)[&#x27;sigue_2do_anio&#x27;].mean()
+ingenua = m[1] - m[0]
+def salto(datos, c, h):
+    v = datos[(datos[&#x27;puntaje&#x27;] - c).abs() &lt;= h]
+    x = v[&#x27;puntaje&#x27;] - c
+    D = (v[&#x27;puntaje&#x27;] &gt;= c).astype(float)
+    X = np.column_stack([np.ones(len(v)), D, x, D * x])
+    return np.linalg.lstsq(X, v[&#x27;sigue_2do_anio&#x27;], rcond=None)[0][1]
+sens = ...
+resultado = sens</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>b = pd.read_csv(&#x27;beca_corte.csv&#x27;)
+corte = 700
+cumple = (b[&#x27;beca&#x27;] == (b[&#x27;puntaje&#x27;] &gt;= corte)).mean()
+m = b.groupby(&#x27;beca&#x27;)[&#x27;sigue_2do_anio&#x27;].mean()
+ingenua = m[1] - m[0]
+def salto(datos, c, h):
+    v = datos[(datos[&#x27;puntaje&#x27;] - c).abs() &lt;= h]
+    x = v[&#x27;puntaje&#x27;] - c
+    D = (v[&#x27;puntaje&#x27;] &gt;= c).astype(float)
+    X = np.column_stack([np.ones(len(v)), D, x, D * x])
+    return np.linalg.lstsq(X, v[&#x27;sigue_2do_anio&#x27;], rcond=None)[0][1]
+sens = [salto(b, corte, h) for h in [25, 50, 100, 200]]
+resultado = sens</code></pre></div><script type="text/plain" class="solcode">
+b = pd.read_csv('beca_corte.csv')
+corte = 700
+cumple = (b['beca'] == (b['puntaje'] >= corte)).mean()
+m = b.groupby('beca')['sigue_2do_anio'].mean()
+ingenua = m[1] - m[0]
+def salto(datos, c, h):
+    v = datos[(datos['puntaje'] - c).abs() <= h]
+    x = v['puntaje'] - c
+    D = (v['puntaje'] >= c).astype(float)
+    X = np.column_stack([np.ones(len(v)), D, x, D * x])
+    return np.linalg.lstsq(X, v['sigue_2do_anio'], rcond=None)[0][1]
+sens = [salto(b, corte, h) for h in [25, 50, 100, 200]]
+resultado = sens</script></div><div class="ej" data-tipo="py" data-id="lab-rd-5" data-orden="0" data-rt="0.001" data-pista="Es la misma función con otros datos y otro corte."><div class="en"><span class="pill">Paso 5 de 5</span><p><b>Placebo.</b> Si el método es bueno, no debería encontrar un salto donde no hay beca. Usa solo a quienes <b>no</b> tienen beca (puntaje bajo 700), finge un corte en 650 y estima el salto con ventana 50. Debería ser cercano a cero.</p></div><textarea class="code" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">b = pd.read_csv(&#x27;beca_corte.csv&#x27;)
+corte = 700
+cumple = (b[&#x27;beca&#x27;] == (b[&#x27;puntaje&#x27;] &gt;= corte)).mean()
+m = b.groupby(&#x27;beca&#x27;)[&#x27;sigue_2do_anio&#x27;].mean()
+ingenua = m[1] - m[0]
+def salto(datos, c, h):
+    v = datos[(datos[&#x27;puntaje&#x27;] - c).abs() &lt;= h]
+    x = v[&#x27;puntaje&#x27;] - c
+    D = (v[&#x27;puntaje&#x27;] &gt;= c).astype(float)
+    X = np.column_stack([np.ones(len(v)), D, x, D * x])
+    return np.linalg.lstsq(X, v[&#x27;sigue_2do_anio&#x27;], rcond=None)[0][1]
+sens = [salto(b, corte, h) for h in [25, 50, 100, 200]]
+sin_beca = b[b[&#x27;puntaje&#x27;] &lt; corte]
+placebo = ...
+resultado = placebo</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>b = pd.read_csv(&#x27;beca_corte.csv&#x27;)
+corte = 700
+cumple = (b[&#x27;beca&#x27;] == (b[&#x27;puntaje&#x27;] &gt;= corte)).mean()
+m = b.groupby(&#x27;beca&#x27;)[&#x27;sigue_2do_anio&#x27;].mean()
+ingenua = m[1] - m[0]
+def salto(datos, c, h):
+    v = datos[(datos[&#x27;puntaje&#x27;] - c).abs() &lt;= h]
+    x = v[&#x27;puntaje&#x27;] - c
+    D = (v[&#x27;puntaje&#x27;] &gt;= c).astype(float)
+    X = np.column_stack([np.ones(len(v)), D, x, D * x])
+    return np.linalg.lstsq(X, v[&#x27;sigue_2do_anio&#x27;], rcond=None)[0][1]
+sens = [salto(b, corte, h) for h in [25, 50, 100, 200]]
+sin_beca = b[b[&#x27;puntaje&#x27;] &lt; corte]
+placebo = salto(sin_beca, 650, 50)
+resultado = placebo</code></pre></div><script type="text/plain" class="solcode">
+b = pd.read_csv('beca_corte.csv')
+corte = 700
+cumple = (b['beca'] == (b['puntaje'] >= corte)).mean()
+m = b.groupby('beca')['sigue_2do_anio'].mean()
+ingenua = m[1] - m[0]
+def salto(datos, c, h):
+    v = datos[(datos['puntaje'] - c).abs() <= h]
+    x = v['puntaje'] - c
+    D = (v['puntaje'] >= c).astype(float)
+    X = np.column_stack([np.ones(len(v)), D, x, D * x])
+    return np.linalg.lstsq(X, v['sigue_2do_anio'], rcond=None)[0][1]
+sens = [salto(b, corte, h) for h in [25, 50, 100, 200]]
+sin_beca = b[b['puntaje'] < corte]
+placebo = salto(sin_beca, 650, 50)
+resultado = placebo</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> El efecto que estimaste vale <b>en el corte</b>: para estudiantes cerca de 700 puntos. No dice cuánto ayudaría la beca a alguien con 500. En estos datos sintéticos el efecto verdadero es +0,10 en la probabilidad de seguir: compáralo con tus estimaciones.</div></div></details><details class="lec lab" id="lab-did"><summary><span class="num">7</span><span>Un programa en comunas: diferencias en diferencias</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> Desde 2021, diez comunas aplicaron un programa de cuidados. ¿Bajó su tasa de hospitalizaciones evitables (<code>tasa_evitables</code>, por 1.000 adultos mayores)? Las otras diez comunas sirven de comparación.</p><p class="pasos"><b>Practicas:</b> tabla 2×2, estimador de diferencias en diferencias, revisión de tendencias previas, regresión con efectos fijos y placebo.</p><div class="caja">El supuesto clave es que, sin programa, las comunas tratadas habrían seguido la <b>misma tendencia</b> que las de control. No se puede probar, pero sí revisar que antes de 2021 se movían en paralelo.</div><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno.</p><div class="ej" data-tipo="py" data-id="lab-did-1" data-orden="0" data-rt="0.001" data-pista="c.pivot_table(index=&#x27;tratada&#x27;, columns=&#x27;post&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)"><div class="en"><span class="pill">Paso 1 de 5</span><p>Tabla 2×2: promedio de <code>tasa_evitables</code> con filas <code>tratada</code> y columnas <code>post</code>.</p></div><textarea class="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">c = pd.read_csv(&#x27;programa_comunas.csv&#x27;)
+t22 = ...
+resultado = t22</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>c = pd.read_csv(&#x27;programa_comunas.csv&#x27;)
+t22 = c.pivot_table(index=&#x27;tratada&#x27;, columns=&#x27;post&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+resultado = t22</code></pre></div><script type="text/plain" class="solcode">
+c = pd.read_csv('programa_comunas.csv')
+t22 = c.pivot_table(index='tratada', columns='post', values='tasa_evitables', aggfunc='mean')
+resultado = t22</script></div><div class="ej" data-tipo="py" data-id="lab-did-2" data-orden="0" data-rt="0.001" data-pista="t22.loc[fila, columna]; fila = tratada, columna = post."><div class="en"><span class="pill">Paso 2 de 5</span><p>El estimador: (cambio de las tratadas) − (cambio de las de control).</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">c = pd.read_csv(&#x27;programa_comunas.csv&#x27;)
+t22 = c.pivot_table(index=&#x27;tratada&#x27;, columns=&#x27;post&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+did = ...
+resultado = did</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>c = pd.read_csv(&#x27;programa_comunas.csv&#x27;)
+t22 = c.pivot_table(index=&#x27;tratada&#x27;, columns=&#x27;post&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+did = (t22.loc[1, 1] - t22.loc[1, 0]) - (t22.loc[0, 1] - t22.loc[0, 0])
+resultado = did</code></pre></div><script type="text/plain" class="solcode">
+c = pd.read_csv('programa_comunas.csv')
+t22 = c.pivot_table(index='tratada', columns='post', values='tasa_evitables', aggfunc='mean')
+did = (t22.loc[1, 1] - t22.loc[1, 0]) - (t22.loc[0, 1] - t22.loc[0, 0])
+resultado = did</script></div><div class="ej" data-tipo="py" data-id="lab-did-3" data-orden="0" data-rt="-0.02" data-pista="np.polyfit(x, y, 1)[0] es la pendiente."><div class="en"><span class="pill">Paso 3 de 5</span><p><b>Tendencias previas.</b> Para cada año antes de 2021, calcula la diferencia de promedios tratadas − control. Después ajusta una recta a esa diferencia en función del año (<code>np.polyfit</code>, grado 1) y guarda la pendiente. Cerca de cero significa tendencias paralelas.</p></div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">c = pd.read_csv(&#x27;programa_comunas.csv&#x27;)
+t22 = c.pivot_table(index=&#x27;tratada&#x27;, columns=&#x27;post&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+did = (t22.loc[1, 1] - t22.loc[1, 0]) - (t22.loc[0, 1] - t22.loc[0, 0])
+pre = c[c[&#x27;post&#x27;] == 0]
+brecha = pre.pivot_table(index=&#x27;anio&#x27;, columns=&#x27;tratada&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+dif = brecha[1] - brecha[0]
+pendiente = ...
+resultado = pendiente</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>c = pd.read_csv(&#x27;programa_comunas.csv&#x27;)
+t22 = c.pivot_table(index=&#x27;tratada&#x27;, columns=&#x27;post&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+did = (t22.loc[1, 1] - t22.loc[1, 0]) - (t22.loc[0, 1] - t22.loc[0, 0])
+pre = c[c[&#x27;post&#x27;] == 0]
+brecha = pre.pivot_table(index=&#x27;anio&#x27;, columns=&#x27;tratada&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+dif = brecha[1] - brecha[0]
+pendiente = np.polyfit(dif.index, dif.to_numpy(), 1)[0]
+resultado = pendiente</code></pre></div><script type="text/plain" class="solcode">
+c = pd.read_csv('programa_comunas.csv')
+t22 = c.pivot_table(index='tratada', columns='post', values='tasa_evitables', aggfunc='mean')
+did = (t22.loc[1, 1] - t22.loc[1, 0]) - (t22.loc[0, 1] - t22.loc[0, 0])
+pre = c[c['post'] == 0]
+brecha = pre.pivot_table(index='anio', columns='tratada', values='tasa_evitables', aggfunc='mean')
+dif = brecha[1] - brecha[0]
+pendiente = np.polyfit(dif.index, dif.to_numpy(), 1)[0]
+resultado = pendiente</script></div><div class="ej" data-tipo="py" data-id="lab-did-4" data-orden="0" data-rt="0.001" data-pista="np.linalg.lstsq(X, c[&#x27;tasa_evitables&#x27;], rcond=None)[0][1]"><div class="en"><span class="pill">Paso 4 de 5</span><p><b>Efectos fijos.</b> La versión en regresión: un intercepto por comuna, uno por año y la variable <code>tratada·post</code>. Arma la matriz con <code>pd.get_dummies</code> (quita una categoría de cada uno con <code>drop_first=True</code>) y guarda el coeficiente de <code>tratada·post</code>. Debería coincidir con el paso 2 porque el panel está balanceado.</p></div><textarea class="code" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">c = pd.read_csv(&#x27;programa_comunas.csv&#x27;)
+t22 = c.pivot_table(index=&#x27;tratada&#x27;, columns=&#x27;post&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+did = (t22.loc[1, 1] - t22.loc[1, 0]) - (t22.loc[0, 1] - t22.loc[0, 0])
+pre = c[c[&#x27;post&#x27;] == 0]
+brecha = pre.pivot_table(index=&#x27;anio&#x27;, columns=&#x27;tratada&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+dif = brecha[1] - brecha[0]
+pendiente = np.polyfit(dif.index, dif.to_numpy(), 1)[0]
+tp = (c[&#x27;tratada&#x27;] * c[&#x27;post&#x27;]).to_numpy(float)
+fe = pd.get_dummies(c[[&#x27;comuna&#x27;, &#x27;anio&#x27;]].astype(str), drop_first=True).to_numpy(float)
+X = np.column_stack([np.ones(len(c)), tp, fe])
+beta = ...
+resultado = beta[1]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>c = pd.read_csv(&#x27;programa_comunas.csv&#x27;)
+t22 = c.pivot_table(index=&#x27;tratada&#x27;, columns=&#x27;post&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+did = (t22.loc[1, 1] - t22.loc[1, 0]) - (t22.loc[0, 1] - t22.loc[0, 0])
+pre = c[c[&#x27;post&#x27;] == 0]
+brecha = pre.pivot_table(index=&#x27;anio&#x27;, columns=&#x27;tratada&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+dif = brecha[1] - brecha[0]
+pendiente = np.polyfit(dif.index, dif.to_numpy(), 1)[0]
+tp = (c[&#x27;tratada&#x27;] * c[&#x27;post&#x27;]).to_numpy(float)
+fe = pd.get_dummies(c[[&#x27;comuna&#x27;, &#x27;anio&#x27;]].astype(str), drop_first=True).to_numpy(float)
+X = np.column_stack([np.ones(len(c)), tp, fe])
+beta = np.linalg.lstsq(X, c[&#x27;tasa_evitables&#x27;], rcond=None)[0]
+resultado = beta[1]</code></pre></div><script type="text/plain" class="solcode">
+c = pd.read_csv('programa_comunas.csv')
+t22 = c.pivot_table(index='tratada', columns='post', values='tasa_evitables', aggfunc='mean')
+did = (t22.loc[1, 1] - t22.loc[1, 0]) - (t22.loc[0, 1] - t22.loc[0, 0])
+pre = c[c['post'] == 0]
+brecha = pre.pivot_table(index='anio', columns='tratada', values='tasa_evitables', aggfunc='mean')
+dif = brecha[1] - brecha[0]
+pendiente = np.polyfit(dif.index, dif.to_numpy(), 1)[0]
+tp = (c['tratada'] * c['post']).to_numpy(float)
+fe = pd.get_dummies(c[['comuna', 'anio']].astype(str), drop_first=True).to_numpy(float)
+X = np.column_stack([np.ones(len(c)), tp, fe])
+beta = np.linalg.lstsq(X, c['tasa_evitables'], rcond=None)[0]
+resultado = beta[1]</script></div><div class="ej" data-tipo="py" data-id="lab-did-5" data-orden="0" data-rt="0.001" data-pista="Repite el paso 1 y 2 con p y la columna post_falso."><div class="en"><span class="pill">Paso 5 de 5</span><p><b>Placebo en el tiempo.</b> Toma solo los años 2015 a 2020 (sin programa), finge que empezó en 2018 y calcula el mismo estimador 2×2. Si saliera grande, la comparación no sería confiable.</p></div><textarea class="code" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">c = pd.read_csv(&#x27;programa_comunas.csv&#x27;)
+t22 = c.pivot_table(index=&#x27;tratada&#x27;, columns=&#x27;post&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+did = (t22.loc[1, 1] - t22.loc[1, 0]) - (t22.loc[0, 1] - t22.loc[0, 0])
+pre = c[c[&#x27;post&#x27;] == 0]
+brecha = pre.pivot_table(index=&#x27;anio&#x27;, columns=&#x27;tratada&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+dif = brecha[1] - brecha[0]
+pendiente = np.polyfit(dif.index, dif.to_numpy(), 1)[0]
+tp = (c[&#x27;tratada&#x27;] * c[&#x27;post&#x27;]).to_numpy(float)
+fe = pd.get_dummies(c[[&#x27;comuna&#x27;, &#x27;anio&#x27;]].astype(str), drop_first=True).to_numpy(float)
+X = np.column_stack([np.ones(len(c)), tp, fe])
+beta = np.linalg.lstsq(X, c[&#x27;tasa_evitables&#x27;], rcond=None)[0]
+p = c[c[&#x27;anio&#x27;] &lt;= 2020].copy()
+p[&#x27;post_falso&#x27;] = (p[&#x27;anio&#x27;] &gt;= 2018).astype(int)
+placebo = ...
+resultado = placebo</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>c = pd.read_csv(&#x27;programa_comunas.csv&#x27;)
+t22 = c.pivot_table(index=&#x27;tratada&#x27;, columns=&#x27;post&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+did = (t22.loc[1, 1] - t22.loc[1, 0]) - (t22.loc[0, 1] - t22.loc[0, 0])
+pre = c[c[&#x27;post&#x27;] == 0]
+brecha = pre.pivot_table(index=&#x27;anio&#x27;, columns=&#x27;tratada&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+dif = brecha[1] - brecha[0]
+pendiente = np.polyfit(dif.index, dif.to_numpy(), 1)[0]
+tp = (c[&#x27;tratada&#x27;] * c[&#x27;post&#x27;]).to_numpy(float)
+fe = pd.get_dummies(c[[&#x27;comuna&#x27;, &#x27;anio&#x27;]].astype(str), drop_first=True).to_numpy(float)
+X = np.column_stack([np.ones(len(c)), tp, fe])
+beta = np.linalg.lstsq(X, c[&#x27;tasa_evitables&#x27;], rcond=None)[0]
+p = c[c[&#x27;anio&#x27;] &lt;= 2020].copy()
+p[&#x27;post_falso&#x27;] = (p[&#x27;anio&#x27;] &gt;= 2018).astype(int)
+q = p.pivot_table(index=&#x27;tratada&#x27;, columns=&#x27;post_falso&#x27;, values=&#x27;tasa_evitables&#x27;, aggfunc=&#x27;mean&#x27;)
+placebo = (q.loc[1, 1] - q.loc[1, 0]) - (q.loc[0, 1] - q.loc[0, 0])
+resultado = placebo</code></pre></div><script type="text/plain" class="solcode">
+c = pd.read_csv('programa_comunas.csv')
+t22 = c.pivot_table(index='tratada', columns='post', values='tasa_evitables', aggfunc='mean')
+did = (t22.loc[1, 1] - t22.loc[1, 0]) - (t22.loc[0, 1] - t22.loc[0, 0])
+pre = c[c['post'] == 0]
+brecha = pre.pivot_table(index='anio', columns='tratada', values='tasa_evitables', aggfunc='mean')
+dif = brecha[1] - brecha[0]
+pendiente = np.polyfit(dif.index, dif.to_numpy(), 1)[0]
+tp = (c['tratada'] * c['post']).to_numpy(float)
+fe = pd.get_dummies(c[['comuna', 'anio']].astype(str), drop_first=True).to_numpy(float)
+X = np.column_stack([np.ones(len(c)), tp, fe])
+beta = np.linalg.lstsq(X, c['tasa_evitables'], rcond=None)[0]
+p = c[c['anio'] <= 2020].copy()
+p['post_falso'] = (p['anio'] >= 2018).astype(int)
+q = p.pivot_table(index='tratada', columns='post_falso', values='tasa_evitables', aggfunc='mean')
+placebo = (q.loc[1, 1] - q.loc[1, 0]) - (q.loc[0, 1] - q.loc[0, 0])
+resultado = placebo</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> Con tendencias previas paralelas y un placebo cercano a cero, el estimador es creíble. Al reportarlo di que es el efecto promedio en las comunas que aplicaron el programa, y que con solo 10 comunas tratadas el error estándar debería agruparse por comuna. (El efecto verdadero en estos datos es −2,5.)</div></div></details><details class="lec lab" id="lab-texto"><summary><span class="num">8</span><span>Clasificar reseñas de productos</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> La tienda recibe cientos de reseñas y quiere marcar automáticamente las negativas para que alguien las responda. Construye un clasificador, valídalo y mira dónde se equivoca.</p><p class="pasos"><b>Practicas:</b> TF-IDF dentro de un pipeline, comparar con una línea base, elegir regularización en validación, matriz de confusión y leer los coeficientes.</p><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno.</p><div class="ej" data-tipo="py" data-id="lab-texto-1" data-orden="0" data-rt="0.001" data-pista="Igual que antes: test_size=0.25 sobre el resto, estratificado por y_resto." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 1 de 5</span><p>Separa 60/20/20 estratificando por <code>positiva</code>, como en el laboratorio de ML (<code>random_state=0</code>). Guarda la proporción de reseñas positivas en entrenamiento.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from sklearn.model_selection import train_test_split
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+X, y = r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = ...
+resultado = y_tr.mean()</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from sklearn.model_selection import train_test_split
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+X, y = r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+resultado = y_tr.mean()</code></pre></div><script type="text/plain" class="solcode">
+from sklearn.model_selection import train_test_split
+r = pd.read_csv('resenas.csv')
+X, y = r['texto'], r['positiva']
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+resultado = y_tr.mean()</script></div><div class="ej" data-tipo="py" data-id="lab-texto-2" data-orden="1" data-rt="0.001" data-pista="m.fit(X_tr, y_tr) y m.score(X_va, y_va) da la exactitud." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 2 de 5</span><p>Pipeline <code>TfidfVectorizer</code> (unigramas y bigramas: <code>ngram_range=(1, 2)</code>) + regresión logística. El vocabulario se aprende solo del entrenamiento. Prueba <code>C</code> 0,1, 1 y 10 y guarda la lista de exactitudes en validación.</p></div><textarea class="code" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from sklearn.model_selection import train_test_split
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+X, y = r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    ...
+resultado = accs</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from sklearn.model_selection import train_test_split
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+X, y = r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    m.fit(X_tr, y_tr)
+    accs.append(m.score(X_va, y_va))
+resultado = accs</code></pre></div><script type="text/plain" class="solcode">
+from sklearn.model_selection import train_test_split
+r = pd.read_csv('resenas.csv')
+X, y = r['texto'], r['positiva']
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    m.fit(X_tr, y_tr)
+    accs.append(m.score(X_va, y_va))
+resultado = accs</script></div><div class="ej" data-tipo="py" data-id="lab-texto-3" data-orden="1" data-rt="0.001" data-pista="np.argmax devuelve el primer máximo, que es el C más chico si empatan." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 3 de 5</span><p>Quédate con el mejor <code>C</code> de validación (si empatan, el más chico: más regularización). Reentrena con ese valor y guarda la <b>matriz de confusión</b> en validación (filas = real, columnas = predicho).</p></div><textarea class="code" rows="19" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from sklearn.model_selection import train_test_split
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+X, y = r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    m.fit(X_tr, y_tr)
+    accs.append(m.score(X_va, y_va))
+from sklearn.metrics import confusion_matrix
+mejor_C = ...
+modelo = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=mejor_C, max_iter=1000)).fit(X_tr, y_tr)
+cm = ...
+resultado = cm</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from sklearn.model_selection import train_test_split
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+X, y = r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    m.fit(X_tr, y_tr)
+    accs.append(m.score(X_va, y_va))
+from sklearn.metrics import confusion_matrix
+mejor_C = [0.1, 1, 10][int(np.argmax(accs))]
+modelo = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=mejor_C, max_iter=1000)).fit(X_tr, y_tr)
+cm = confusion_matrix(y_va, modelo.predict(X_va))
+resultado = cm</code></pre></div><script type="text/plain" class="solcode">
+from sklearn.model_selection import train_test_split
+r = pd.read_csv('resenas.csv')
+X, y = r['texto'], r['positiva']
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    m.fit(X_tr, y_tr)
+    accs.append(m.score(X_va, y_va))
+from sklearn.metrics import confusion_matrix
+mejor_C = [0.1, 1, 10][int(np.argmax(accs))]
+modelo = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=mejor_C, max_iter=1000)).fit(X_tr, y_tr)
+cm = confusion_matrix(y_va, modelo.predict(X_va))
+resultado = cm</script></div><div class="ej" data-tipo="py" data-id="lab-texto-4" data-orden="1" data-rt="0.001" data-pista="np.argsort(coef) ordena de menor a mayor." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 4 de 5</span><p>¿Qué aprendió? Guarda las 5 palabras o bigramas con coeficiente <b>más negativo</b> (los que más empujan a "negativa"), del más negativo al menos.</p></div><textarea class="code" rows="23" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from sklearn.model_selection import train_test_split
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+X, y = r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    m.fit(X_tr, y_tr)
+    accs.append(m.score(X_va, y_va))
+from sklearn.metrics import confusion_matrix
+mejor_C = [0.1, 1, 10][int(np.argmax(accs))]
+modelo = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=mejor_C, max_iter=1000)).fit(X_tr, y_tr)
+cm = confusion_matrix(y_va, modelo.predict(X_va))
+vec, lr = modelo[0], modelo[-1]
+palabras = vec.get_feature_names_out()
+coef = lr.coef_[0]
+negativas = ...
+resultado = negativas</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from sklearn.model_selection import train_test_split
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+X, y = r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    m.fit(X_tr, y_tr)
+    accs.append(m.score(X_va, y_va))
+from sklearn.metrics import confusion_matrix
+mejor_C = [0.1, 1, 10][int(np.argmax(accs))]
+modelo = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=mejor_C, max_iter=1000)).fit(X_tr, y_tr)
+cm = confusion_matrix(y_va, modelo.predict(X_va))
+vec, lr = modelo[0], modelo[-1]
+palabras = vec.get_feature_names_out()
+coef = lr.coef_[0]
+negativas = list(palabras[np.argsort(coef)[:5]])
+resultado = negativas</code></pre></div><script type="text/plain" class="solcode">
+from sklearn.model_selection import train_test_split
+r = pd.read_csv('resenas.csv')
+X, y = r['texto'], r['positiva']
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    m.fit(X_tr, y_tr)
+    accs.append(m.score(X_va, y_va))
+from sklearn.metrics import confusion_matrix
+mejor_C = [0.1, 1, 10][int(np.argmax(accs))]
+modelo = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=mejor_C, max_iter=1000)).fit(X_tr, y_tr)
+cm = confusion_matrix(y_va, modelo.predict(X_va))
+vec, lr = modelo[0], modelo[-1]
+palabras = vec.get_feature_names_out()
+coef = lr.coef_[0]
+negativas = list(palabras[np.argsort(coef)[:5]])
+resultado = negativas</script></div><div class="ej" data-tipo="py" data-id="lab-texto-5" data-orden="0" data-rt="0.001" data-pista="modelo.score(X_te, y_te)" data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 5 de 5</span><p>Una sola vez, la exactitud en <b>prueba</b> del modelo elegido.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from sklearn.model_selection import train_test_split
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+X, y = r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    m.fit(X_tr, y_tr)
+    accs.append(m.score(X_va, y_va))
+from sklearn.metrics import confusion_matrix
+mejor_C = [0.1, 1, 10][int(np.argmax(accs))]
+modelo = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=mejor_C, max_iter=1000)).fit(X_tr, y_tr)
+cm = confusion_matrix(y_va, modelo.predict(X_va))
+vec, lr = modelo[0], modelo[-1]
+palabras = vec.get_feature_names_out()
+coef = lr.coef_[0]
+negativas = list(palabras[np.argsort(coef)[:5]])
+acc_te = ...
+resultado = acc_te</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from sklearn.model_selection import train_test_split
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+X, y = r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;]
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    m.fit(X_tr, y_tr)
+    accs.append(m.score(X_va, y_va))
+from sklearn.metrics import confusion_matrix
+mejor_C = [0.1, 1, 10][int(np.argmax(accs))]
+modelo = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=mejor_C, max_iter=1000)).fit(X_tr, y_tr)
+cm = confusion_matrix(y_va, modelo.predict(X_va))
+vec, lr = modelo[0], modelo[-1]
+palabras = vec.get_feature_names_out()
+coef = lr.coef_[0]
+negativas = list(palabras[np.argsort(coef)[:5]])
+acc_te = modelo.score(X_te, y_te)
+resultado = acc_te</code></pre></div><script type="text/plain" class="solcode">
+from sklearn.model_selection import train_test_split
+r = pd.read_csv('resenas.csv')
+X, y = r['texto'], r['positiva']
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+accs = []
+for C in [0.1, 1, 10]:
+    m = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=C, max_iter=1000))
+    m.fit(X_tr, y_tr)
+    accs.append(m.score(X_va, y_va))
+from sklearn.metrics import confusion_matrix
+mejor_C = [0.1, 1, 10][int(np.argmax(accs))]
+modelo = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=mejor_C, max_iter=1000)).fit(X_tr, y_tr)
+cm = confusion_matrix(y_va, modelo.predict(X_va))
+vec, lr = modelo[0], modelo[-1]
+palabras = vec.get_feature_names_out()
+coef = lr.coef_[0]
+negativas = list(palabras[np.argsort(coef)[:5]])
+acc_te = modelo.score(X_te, y_te)
+resultado = acc_te</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> Mira algunas reseñas mal clasificadas: muchas mezclan una frase buena y una mala. Ese es el límite de contar palabras sin orden; los modelos de la sección de LLM leen la oración completa.</div></div></details><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.</footer>
+</main></body></html>

@@ -242,10 +242,11 @@ resultado = list(np.percentile(d, [2.5, 97.5]))</script></div></div></details><d
 <pre><code>n ≈ (z_{1-α/2} + z_{1-β})² × (p1(1−p1) + p2(1−p2)) / (p1 − p2)²</code></pre>
 <p>Con α = 0,05 y potencia de 80 %: z = 1,96 y 0,84. Calcular n <b>antes</b> del experimento evita detenerlo "cuando da significativo", que infla los falsos positivos.</p><div class="ej demo" data-tipo="py" data-pkgs="scipy"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
 rng = np.random.default_rng(0)
-falsos = 0
-for _ in range(1000):
-    ps = [stats.ttest_ind(rng.normal(0, 1, 50), rng.normal(0, 1, 50)).pvalue for _ in range(20)]
-    falsos += min(ps) &lt; 0.05
+# 1000 estudios, cada uno con 20 comparaciones de dos grupos de 50, sin ningún efecto real
+a = rng.normal(0, 1, (1000, 20, 50))
+b = rng.normal(0, 1, (1000, 20, 50))
+ps = stats.ttest_ind(a, b, axis=2).pvalue      # forma (1000, 20)
+falsos = (ps.min(axis=1) &lt; 0.05).sum()
 print(&#x27;experimentos con al menos un falso positivo:&#x27;, falsos / 1000)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="multiples-1" data-orden="0" data-rt="0.001" data-pista="stats.ttest_ind(g.loc[g[&#x27;preu&#x27;] == 1, &#x27;paes_mat&#x27;], g.loc[g[&#x27;preu&#x27;] == 0, &#x27;paes_mat&#x27;], equal_var=False).pvalue" data-pkgs="scipy"><div class="en"><span class="pill">Ejercicio 1</span><p>Haces una prueba t de <code>paes_mat</code> entre <b>preu = 1 y preu = 0 dentro de cada una de las 20 comunas</b> (Welch). ¿En cuántas comunas el valor p queda <b>bajo 0,05 / 20</b> (Bonferroni)? Guarda el número en <code>resultado</code>.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from scipy import stats
 df = pd.read_csv(&#x27;estudiantes.csv&#x27;).dropna(subset=[&#x27;paes_mat&#x27;])
 ps = {}
