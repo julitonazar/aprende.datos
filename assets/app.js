@@ -230,7 +230,19 @@ function progreso(){
   });
 }
 
+function reloj(r){
+  const b = $('button', r), sp = $('span', r), min = +r.dataset.min; let t = null, fin = 0;
+  const pinta = () => { const s = Math.max(0, Math.round((fin - Date.now()) / 1000));
+    sp.textContent = s ? `quedan ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '¡Tiempo! Revisa tus respuestas.';
+    if (!s){ clearInterval(t); t = null; b.textContent = `⏱ Empezar de nuevo (${min} min)`; } };
+  b.addEventListener('click', () => {
+    if (t){ clearInterval(t); t = null; sp.textContent = 'Reloj detenido.'; b.textContent = `⏱ Empezar reloj de ${min} minutos`; return; }
+    fin = Date.now() + min * 60000; t = setInterval(pinta, 1000); pinta(); b.textContent = '⏹ Detener';
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  $$('.reloj').forEach(reloj);
   $$('.ej').forEach(setup); $$('.q').forEach(quiz); progreso();
   $$('details.lec').forEach(lessonDone);
   const open = () => { const h = decodeURIComponent(location.hash.slice(1)); if (!h) return; const d = document.getElementById(h);
