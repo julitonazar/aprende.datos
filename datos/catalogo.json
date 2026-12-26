@@ -1,0 +1,953 @@
+{
+ "tienda": "Tienda de práctica (ficticia)",
+ "productos": [
+  {
+   "id": 1,
+   "nombre": "Estadística aplicada",
+   "precio": {
+    "monto": 18990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Libros",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "oferta"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 26
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 2
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 31
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "nombre": "Python para análisis",
+   "precio": {
+    "monto": 24990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Libros",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "eco",
+    "regalo"
+   ],
+   "stock": [
+    {
+     "bodega": "Concepción",
+     "unidades": 39
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 17
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "nombre": "Manual de SQL",
+   "precio": {
+    "monto": 15990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Libros",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "eco",
+    "regalo"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 21
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 23
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "nombre": "Aprende japonés N5",
+   "precio": {
+    "monto": 12990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Libros",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "eco",
+    "nuevo"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 34
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 39
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 7
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "nombre": "Novela gráfica",
+   "precio": {
+    "monto": 9990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Libros",
+    "padre": "Producto"
+   },
+   "etiquetas": [],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 1
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 34
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 13
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "nombre": "Cálculo en varias variables",
+   "precio": {
+    "monto": 27990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Libros",
+    "padre": "Producto"
+   },
+   "etiquetas": [],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 8
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 9
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 38
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "nombre": "Cuaderno de ejercicios",
+   "precio": {
+    "monto": 6990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Libros",
+    "padre": "Producto"
+   },
+   "etiquetas": [],
+   "stock": [
+    {
+     "bodega": "Concepción",
+     "unidades": 17
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 21
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "nombre": "Audífonos inalámbricos",
+   "precio": {
+    "monto": 34990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Electrónica",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "regalo"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 23
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 17
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "nombre": "Teclado mecánico",
+   "precio": {
+    "monto": 49990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Electrónica",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "nuevo",
+    "oferta"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 20
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 1
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "nombre": "Mouse ergonómico",
+   "precio": {
+    "monto": 19990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Electrónica",
+    "padre": "Producto"
+   },
+   "etiquetas": [],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 36
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 16
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 29
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "nombre": "Monitor 24\"",
+   "precio": {
+    "monto": 129990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Electrónica",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "oferta",
+    "eco"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 0
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 2
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "nombre": "Disco SSD 1TB",
+   "precio": {
+    "monto": 64990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Electrónica",
+    "padre": "Producto"
+   },
+   "etiquetas": [],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 27
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 6
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 0
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "nombre": "Cargador USB-C",
+   "precio": {
+    "monto": 12990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Electrónica",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "popular"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 5
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 39
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "nombre": "Webcam HD",
+   "precio": {
+    "monto": 29990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Electrónica",
+    "padre": "Producto"
+   },
+   "etiquetas": [],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 37
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 21
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 15
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "nombre": "Parlante bluetooth",
+   "precio": {
+    "monto": 24990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Electrónica",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "popular",
+    "regalo"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 4
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 3
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "nombre": "Guantes de boxeo",
+   "precio": {
+    "monto": 39990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Deportes",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "nuevo",
+    "eco"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 13
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 34
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "nombre": "Cuerda para saltar",
+   "precio": {
+    "monto": 7990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Deportes",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "regalo"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 23
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "nombre": "Mat de yoga",
+   "precio": {
+    "monto": 14990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Deportes",
+    "padre": "Producto"
+   },
+   "etiquetas": [],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 36
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 30
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "nombre": "Zapatillas running",
+   "precio": {
+    "monto": 69990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Deportes",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "popular"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 5
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 29
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 22
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "nombre": "Botella térmica",
+   "precio": {
+    "monto": 11990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Deportes",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "nuevo",
+    "eco"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 38
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 12
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 32
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "nombre": "Barra de dominadas",
+   "precio": {
+    "monto": 22990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Deportes",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "oferta"
+   ],
+   "stock": []
+  },
+  {
+   "id": 22,
+   "nombre": "Protector bucal",
+   "precio": {
+    "monto": 5990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Deportes",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "nuevo",
+    "eco"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 6
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 2
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 6
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "nombre": "Hervidor eléctrico",
+   "precio": {
+    "monto": 21990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Hogar",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "eco"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 0
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 33
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 12
+    }
+   ]
+  },
+  {
+   "id": 24,
+   "nombre": "Lámpara de escritorio",
+   "precio": {
+    "monto": 17990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Hogar",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "popular",
+    "eco"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 37
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 0
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 0
+    }
+   ]
+  },
+  {
+   "id": 25,
+   "nombre": "Set de tazas",
+   "precio": {
+    "monto": 9990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Hogar",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "eco"
+   ],
+   "stock": [
+    {
+     "bodega": "Antofagasta",
+     "unidades": 25
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "nombre": "Cojín lumbar",
+   "precio": {
+    "monto": 13990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Hogar",
+    "padre": "Producto"
+   },
+   "etiquetas": [],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 34
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 38
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 7
+    }
+   ]
+  },
+  {
+   "id": 27,
+   "nombre": "Organizador de cables",
+   "precio": {
+    "monto": 4990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Hogar",
+    "padre": "Producto"
+   },
+   "etiquetas": [],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 14
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 6
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 23
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "nombre": "Cafetera italiana",
+   "precio": {
+    "monto": 18990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Hogar",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "eco",
+    "regalo"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 30
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 30
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 26
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "nombre": "Destacadores x6",
+   "precio": {
+    "monto": 3990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Papelería",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "nuevo",
+    "regalo"
+   ],
+   "stock": [
+    {
+     "bodega": "Concepción",
+     "unidades": 24
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 16
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "nombre": "Lápices pasta x10",
+   "precio": {
+    "monto": 2990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Papelería",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "nuevo"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 26
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 13
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 33
+    }
+   ]
+  },
+  {
+   "id": 31,
+   "nombre": "Agenda 2027",
+   "precio": {
+    "monto": 8990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Papelería",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "regalo"
+   ],
+   "stock": [
+    {
+     "bodega": "Concepción",
+     "unidades": 25
+    }
+   ]
+  },
+  {
+   "id": 32,
+   "nombre": "Notas adhesivas",
+   "precio": {
+    "monto": 1990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Papelería",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "oferta",
+    "popular"
+   ],
+   "stock": [
+    {
+     "bodega": "Concepción",
+     "unidades": 37
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 5
+    }
+   ]
+  },
+  {
+   "id": 33,
+   "nombre": "Calculadora científica",
+   "precio": {
+    "monto": 16990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Papelería",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "popular",
+    "regalo"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 4
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 6
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 4
+    }
+   ]
+  },
+  {
+   "id": 34,
+   "nombre": "Archivador",
+   "precio": {
+    "monto": 3490,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Papelería",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "eco"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 0
+    },
+    {
+     "bodega": "Concepción",
+     "unidades": 22
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 33
+    }
+   ]
+  },
+  {
+   "id": 35,
+   "nombre": "Atlas de Chile",
+   "precio": {
+    "monto": 21990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Libros",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "oferta"
+   ],
+   "stock": [
+    {
+     "bodega": "Santiago",
+     "unidades": 11
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 9
+    }
+   ]
+  },
+  {
+   "id": 36,
+   "nombre": "Kit de acuarelas",
+   "precio": {
+    "monto": 14990,
+    "moneda": "CLP"
+   },
+   "categoria": {
+    "nombre": "Papelería",
+    "padre": "Producto"
+   },
+   "etiquetas": [
+    "oferta",
+    "eco"
+   ],
+   "stock": [
+    {
+     "bodega": "Concepción",
+     "unidades": 21
+    },
+    {
+     "bodega": "Antofagasta",
+     "unidades": 31
+    }
+   ]
+  }
+ ]
+}

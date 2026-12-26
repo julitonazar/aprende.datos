@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Web de datos y grafos · Aprende datos con Julito</title><meta name="description" content="Datos que vienen de APIs en JSON y conocimiento guardado como grafo: tripletas RDF, consultas tipo SPARQL, inferencia, validación y PageRank.">
+<link rel="stylesheet" href="../assets/estilo.css?v=20261226"><script src="../assets/app.js?v=20261226" defer></script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="../">Aprende datos <span>con Julito</span></a><a class="home" href="../">‹ Inicio</a></div></header>
+<main class="wrap"><section class="hero"><h1>🕸️ Web de datos y grafos</h1><p>Datos que vienen de APIs en JSON y conocimiento guardado como grafo: tripletas RDF, consultas tipo SPARQL, inferencia, validación y PageRank.</p></section><p>Mucha información no llega como tabla: llega como <b>JSON</b> desde una API, o como un <b>grafo</b> de cosas conectadas (personas, lugares, productos). La Web de datos propone describir todo con <b>tripletas</b> sujeto–predicado–objeto, enlazadas entre fuentes. Es la base de Wikidata y de los grafos de conocimiento de los buscadores.</p>
+<p>Aquí trabajas con <code>catalogo.json</code> (un catálogo de la tienda ficticia) y <code>tripletas.csv</code>, un pequeño grafo con las comunas y regiones de Chile (datos reales de geografía), los productos y los clientes ficticios. Todo se resuelve con Python y pandas; al lado se muestra cómo se escribiría en SPARQL.</p><div class="lvl">Básico</div><details class="lec" id="json"><summary><span class="num">1</span><span>JSON y APIs</span><i class="chev">›</i></summary><div class="panel"><p>Una <b>API</b> web responde, casi siempre, en <b>JSON</b>: objetos <code>{clave: valor}</code> y listas <code>[...]</code> anidados. En Python, <code>json.load</code> lo convierte en diccionarios y listas.</p>
+<pre><code>import json
+datos = json.load(open(&#x27;catalogo.json&#x27;))
+pd.json_normalize(datos[&#x27;productos&#x27;])                       # aplana objetos anidados
+pd.json_normalize(datos[&#x27;productos&#x27;], record_path=&#x27;stock&#x27;, meta=[&#x27;id&#x27;, &#x27;nombre&#x27;])   # una fila por bodega</code></pre>
+<p>Con una API real usarías <code>requests.get(url, params=...)</code>, revisarías el código de estado (200 es éxito), respetarías el límite de consultas y recorrerías las páginas si la respuesta viene paginada. Guarda siempre la respuesta cruda antes de transformarla: si algo sale mal, no tienes que volver a pedirla.</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import json
+cat = json.load(open(&#x27;catalogo.json&#x27;))
+print(pd.json_normalize(cat[&#x27;productos&#x27;]).head())</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="json-1" data-orden="0" data-rt="0.001" data-pista="st.groupby(&#x27;bodega&#x27;)[&#x27;unidades&#x27;].sum()"><div class="en"><span class="pill">Ejercicio 1</span><p>Aplana el stock con <code>json_normalize(..., record_path="stock", meta=["id", "nombre"])</code> y guarda en <code>resultado</code> el <b>total de unidades por bodega</b> (una Series).</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import json
+cat = json.load(open(&#x27;catalogo.json&#x27;))
+st = 
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import json
+cat = json.load(open(&#x27;catalogo.json&#x27;))
+st = pd.json_normalize(cat[&#x27;productos&#x27;], record_path=&#x27;stock&#x27;, meta=[&#x27;id&#x27;, &#x27;nombre&#x27;])
+resultado = st.groupby(&#x27;bodega&#x27;)[&#x27;unidades&#x27;].sum()</code></pre></div><script type="text/plain" class="solcode">
+import json
+cat = json.load(open('catalogo.json'))
+st = pd.json_normalize(cat['productos'], record_path='stock', meta=['id', 'nombre'])
+resultado = st.groupby('bodega')['unidades'].sum()</script></div><div class="ej" data-tipo="py" data-id="json-2" data-orden="0" data-rt="0.001" data-pista="p[&#x27;etiquetas&#x27;] es una lista por fila: p[&#x27;etiquetas&#x27;].apply(lambda e: &#x27;oferta&#x27; in e)"><div class="en"><span class="pill">Ejercicio 2</span><p>Usando <code>json_normalize(cat["productos"])</code>, guarda en <code>resultado</code> el <b>precio promedio</b> (<code>precio.monto</code>) de los productos que tienen la etiqueta <code>"oferta"</code>.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import json
+cat = json.load(open(&#x27;catalogo.json&#x27;))
+p = pd.json_normalize(cat[&#x27;productos&#x27;])
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import json
+cat = json.load(open(&#x27;catalogo.json&#x27;))
+p = pd.json_normalize(cat[&#x27;productos&#x27;])
+resultado = p.loc[p[&#x27;etiquetas&#x27;].apply(lambda e: &#x27;oferta&#x27; in e), &#x27;precio.monto&#x27;].mean()</code></pre></div><script type="text/plain" class="solcode">
+import json
+cat = json.load(open('catalogo.json'))
+p = pd.json_normalize(cat['productos'])
+resultado = p.loc[p['etiquetas'].apply(lambda e: 'oferta' in e), 'precio.monto'].mean()</script></div></div></details><details class="lec" id="rdf"><summary><span class="num">2</span><span>Tripletas y el modelo RDF</span><i class="chev">›</i></summary><div class="panel"><p>En <b>RDF</b> cada dato es una tripleta: <code>(Peñalolén, enRegion, Region_Metropolitana)</code>. Un conjunto de tripletas forma un grafo: los sujetos y objetos son nodos y los predicados, flechas con nombre.</p>
+<p>Ventajas: no hay un esquema fijo (agregar un dato nuevo es agregar una tripleta), y se pueden mezclar fuentes distintas si usan los mismos identificadores. En la web real los identificadores son URLs (por ejemplo, la de Peñalolén en Wikidata), lo que permite <b>enlazar</b> datos de distintos sitios: de ahí "datos enlazados" o <i>linked data</i>.</p>
+<p>Una tabla de tres columnas guarda cualquier grafo RDF. Para preguntar algo se buscan patrones: "¿qué X cumple (X, tipo, Comuna) y (X, enRegion, Region_Biobío)?".</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+print(t[&#x27;predicado&#x27;].value_counts())
+print(t[t[&#x27;sujeto&#x27;] == &#x27;Peñalolén&#x27;])</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="rdf-1" data-orden="1" data-rt="0.001" data-pista="Filtra predicado == &#x27;enRegion&#x27; y objeto == &#x27;Region_Valparaíso&#x27;."><div class="en"><span class="pill">Ejercicio 1</span><p>¿Qué comunas del grafo están en la <b>región de Valparaíso</b> (<code>Region_Valparaíso</code>)? Guarda en <code>resultado</code> la lista de sujetos, ordenada alfabéticamente.</p></div><textarea class="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+resultado = sorted(t[(t[&#x27;predicado&#x27;] == &#x27;enRegion&#x27;) &amp; (t[&#x27;objeto&#x27;] == &#x27;Region_Valparaíso&#x27;)][&#x27;sujeto&#x27;])</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tripletas.csv')
+resultado = sorted(t[(t['predicado'] == 'enRegion') & (t['objeto'] == 'Region_Valparaíso')]['sujeto'])</script></div></div></details><div class="lvl">Intermedio</div><details class="lec" id="sparql"><summary><span class="num">3</span><span>Consultas de patrones (SPARQL)</span><i class="chev">›</i></summary><div class="panel"><p>SPARQL es el SQL de los grafos. Una consulta describe un <b>patrón</b> con variables:</p>
+<pre><code>SELECT ?cliente ?region WHERE {
+  ?cliente :viveEn ?comuna .
+  ?comuna  :enRegion ?region .
+}</code></pre>
+<p>Cada línea del patrón es una tripleta con variables (<code>?x</code>). Resolverla es hacer un <b>join</b> entre las tripletas que calzan con cada línea, unidas por las variables compartidas (<code>?comuna</code>). En pandas:</p>
+<pre><code>vive = t[t.predicado == &#x27;viveEn&#x27;][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].rename(columns={&#x27;sujeto&#x27;: &#x27;cliente&#x27;, &#x27;objeto&#x27;: &#x27;comuna&#x27;})
+enr  = t[t.predicado == &#x27;enRegion&#x27;][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].rename(columns={&#x27;sujeto&#x27;: &#x27;comuna&#x27;, &#x27;objeto&#x27;: &#x27;region&#x27;})
+vive.merge(enr, on=&#x27;comuna&#x27;)</code></pre>
+<p>SPARQL también tiene <code>FILTER</code>, <code>OPTIONAL</code> (como LEFT JOIN), <code>GROUP BY</code> y <b>caminos</b> (<code>:conoceA+</code> para "conocidos de conocidos de…").</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+vive = t[t.predicado == &#x27;viveEn&#x27;][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].rename(columns={&#x27;sujeto&#x27;: &#x27;cliente&#x27;, &#x27;objeto&#x27;: &#x27;comuna&#x27;})
+enr = t[t.predicado == &#x27;enRegion&#x27;][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].rename(columns={&#x27;sujeto&#x27;: &#x27;comuna&#x27;, &#x27;objeto&#x27;: &#x27;region&#x27;})
+print(vive.merge(enr, on=&#x27;comuna&#x27;).head())</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="sparql-1" data-orden="0" data-rt="0.001" data-pista="vive.merge(enr, on=&#x27;comuna&#x27;).groupby(&#x27;region&#x27;).size()"><div class="en"><span class="pill">Ejercicio 1</span><p>Resuelve el patrón <code>?cliente :viveEn ?comuna . ?comuna :enRegion ?region</code> y guarda en <code>resultado</code> el <b>número de clientes por región</b> (una Series).</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+vive = t[t.predicado == &#x27;viveEn&#x27;][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].rename(columns={&#x27;sujeto&#x27;: &#x27;cliente&#x27;, &#x27;objeto&#x27;: &#x27;comuna&#x27;})
+enr = t[t.predicado == &#x27;enRegion&#x27;][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].rename(columns={&#x27;sujeto&#x27;: &#x27;comuna&#x27;, &#x27;objeto&#x27;: &#x27;region&#x27;})
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+vive = t[t.predicado == &#x27;viveEn&#x27;][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].rename(columns={&#x27;sujeto&#x27;: &#x27;cliente&#x27;, &#x27;objeto&#x27;: &#x27;comuna&#x27;})
+enr = t[t.predicado == &#x27;enRegion&#x27;][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].rename(columns={&#x27;sujeto&#x27;: &#x27;comuna&#x27;, &#x27;objeto&#x27;: &#x27;region&#x27;})
+resultado = vive.merge(enr, on=&#x27;comuna&#x27;).groupby(&#x27;region&#x27;).size()</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tripletas.csv')
+vive = t[t.predicado == 'viveEn'][['sujeto', 'objeto']].rename(columns={'sujeto': 'cliente', 'objeto': 'comuna'})
+enr = t[t.predicado == 'enRegion'][['sujeto', 'objeto']].rename(columns={'sujeto': 'comuna', 'objeto': 'region'})
+resultado = vive.merge(enr, on='comuna').groupby('region').size()</script></div><div class="ej" data-tipo="py" data-id="sparql-2" data-orden="0" data-rt="0.001" data-pista="Encadena tres merge y cuenta las filas con m[&#x27;comuna&#x27;] == m[&#x27;cap&#x27;]."><div class="en"><span class="pill">Ejercicio 2</span><p>Patrón de tres líneas: <code>?c :viveEn ?comuna . ?comuna :enRegion ?r . ?r :capital ?cap</code>. ¿Cuántos clientes viven <b>justo en la capital de su región</b> (?comuna igual a ?cap)? Guarda el número.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+def rel(p, a, b):
+    return t[t.predicado == p][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].rename(columns={&#x27;sujeto&#x27;: a, &#x27;objeto&#x27;: b})
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+def rel(p, a, b):
+    return t[t.predicado == p][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].rename(columns={&#x27;sujeto&#x27;: a, &#x27;objeto&#x27;: b})
+m = rel(&#x27;viveEn&#x27;, &#x27;c&#x27;, &#x27;comuna&#x27;).merge(rel(&#x27;enRegion&#x27;, &#x27;comuna&#x27;, &#x27;r&#x27;), on=&#x27;comuna&#x27;).merge(rel(&#x27;capital&#x27;, &#x27;r&#x27;, &#x27;cap&#x27;), on=&#x27;r&#x27;)
+resultado = int((m[&#x27;comuna&#x27;] == m[&#x27;cap&#x27;]).sum())</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tripletas.csv')
+def rel(p, a, b):
+    return t[t.predicado == p][['sujeto', 'objeto']].rename(columns={'sujeto': a, 'objeto': b})
+m = rel('viveEn', 'c', 'comuna').merge(rel('enRegion', 'comuna', 'r'), on='comuna').merge(rel('capital', 'r', 'cap'), on='r')
+resultado = int((m['comuna'] == m['cap']).sum())</script></div></div></details><details class="lec" id="inferencia"><summary><span class="num">4</span><span>Esquemas, ontologías e inferencia</span><i class="chev">›</i></summary><div class="panel"><p><b>RDFS</b> y <b>OWL</b> permiten describir el vocabulario: qué clases hay, cuáles son subclases de otras, qué propiedades conectan qué. Con eso, un razonador <b>deduce</b> tripletas que nadie escribió:</p>
+<ul><li>Si <code>Comuna subClaseDe LugarAdministrativo</code> y <code>LugarAdministrativo subClaseDe Lugar</code>, entonces Comuna también es subclase de Lugar (la relación es <b>transitiva</b>).</li><li>Si <code>Peñalolén tipo Comuna</code>, entonces Peñalolén también es un <code>Lugar</code>.</li></ul>
+<p>OWL agrega más: propiedades inversas, clases disjuntas, cardinalidades ("toda comuna está en exactamente una región"). Cuanto más expresivo el lenguaje, más cara la inferencia; por eso hay "perfiles" de OWL con menos reglas.</p>
+<p>Inferir es calcular un <b>cierre</b>: aplicar las reglas hasta que no aparezca nada nuevo.</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+sub = t[t.predicado == &#x27;subClaseDe&#x27;]
+print(sub)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="inferencia-1" data-orden="1" data-rt="0.001" data-pista="{(a, d) for a, b in pares for c, d in pares if b == c}"><div class="en"><span class="pill">Ejercicio 1</span><p>Calcula el <b>cierre transitivo</b> de <code>subClaseDe</code> (repite: si A ⊂ B y B ⊂ C, agrega A ⊂ C, hasta que no cambie) y guarda en <code>resultado</code> la <b>lista ordenada de todas las superclases de <code>Comuna</code></b>.</p></div><textarea class="code" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+pares = set(map(tuple, t[t.predicado == &#x27;subClaseDe&#x27;][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].to_numpy()))
+while True:
+    nuevos = 
+    if nuevos &lt;= pares:
+        break
+    pares |= nuevos
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+pares = set(map(tuple, t[t.predicado == &#x27;subClaseDe&#x27;][[&#x27;sujeto&#x27;, &#x27;objeto&#x27;]].to_numpy()))
+while True:
+    nuevos = {(a, d) for a, b in pares for c, d in pares if b == c}
+    if nuevos &lt;= pares:
+        break
+    pares |= nuevos
+resultado = sorted(b for a, b in pares if a == &#x27;Comuna&#x27;)</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tripletas.csv')
+pares = set(map(tuple, t[t.predicado == 'subClaseDe'][['sujeto', 'objeto']].to_numpy()))
+while True:
+    nuevos = {(a, d) for a, b in pares for c, d in pares if b == c}
+    if nuevos <= pares:
+        break
+    pares |= nuevos
+resultado = sorted(b for a, b in pares if a == 'Comuna')</script></div></div></details><div class="lvl">Avanzado</div><details class="lec" id="shapes"><summary><span class="num">5</span><span>Validar un grafo con formas</span><i class="chev">›</i></summary><div class="panel"><p>Inferir sirve para <b>completar</b>; validar sirve para <b>encontrar errores</b>. <b>SHACL</b> describe "formas" que los nodos deben cumplir, por ejemplo:</p>
+<ul><li>Todo nodo de tipo <code>Comuna</code> debe tener <b>exactamente un</b> <code>enRegion</code>.</li><li>Todo <code>Region</code> debe tener un <code>capital</code>.</li><li>El <code>precio</code> de un producto debe ser un número positivo.</li></ul>
+<p>Un validador recorre el grafo y entrega un reporte con cada nodo que no cumple y por qué. Es el equivalente de las restricciones <code>NOT NULL</code> y <code>CHECK</code> de una base relacional, pero para datos sin esquema fijo. En un grafo grande armado desde varias fuentes, esta revisión ahorra muchas sorpresas.</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+comunas = set(t[(t.predicado == &#x27;tipo&#x27;) &amp; (t.objeto == &#x27;Comuna&#x27;)][&#x27;sujeto&#x27;])
+n_reg = t[t.predicado == &#x27;enRegion&#x27;].groupby(&#x27;sujeto&#x27;).size()
+print(&#x27;comunas:&#x27;, len(comunas), &#x27; con exactamente una región:&#x27;, sum(n_reg.get(c, 0) == 1 for c in comunas))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="shapes-1" data-orden="1" data-rt="0.001" data-pista="La diferencia de conjuntos clientes - con_compra."><div class="en"><span class="pill">Ejercicio 1</span><p>Valida la forma: todo <b>cliente</b> (<code>tipo Cliente</code>) debe tener <b>al menos una</b> compra (<code>compro</code>). Guarda en <code>resultado</code> la <b>lista ordenada de clientes que no cumplen</b>.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+clientes = set(t[(t.predicado == &#x27;tipo&#x27;) &amp; (t.objeto == &#x27;Cliente&#x27;)][&#x27;sujeto&#x27;])
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+clientes = set(t[(t.predicado == &#x27;tipo&#x27;) &amp; (t.objeto == &#x27;Cliente&#x27;)][&#x27;sujeto&#x27;])
+con_compra = set(t[t.predicado == &#x27;compro&#x27;][&#x27;sujeto&#x27;])
+resultado = sorted(clientes - con_compra)</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tripletas.csv')
+clientes = set(t[(t.predicado == 'tipo') & (t.objeto == 'Cliente')]['sujeto'])
+con_compra = set(t[t.predicado == 'compro']['sujeto'])
+resultado = sorted(clientes - con_compra)</script></div></div></details><details class="lec" id="grafos"><summary><span class="num">6</span><span>Análisis de grafos: caminos y PageRank</span><i class="chev">›</i></summary><div class="panel"><p>Con un grafo se pueden calcular cosas que una tabla no muestra:</p>
+<ul><li><b>Grado</b>: cuántas conexiones tiene un nodo.</li><li><b>Distancia</b>: el camino más corto entre dos nodos, con <b>búsqueda en anchura</b> (BFS): primero los vecinos, después los vecinos de los vecinos.</li><li><b>PageRank</b>: la importancia de un nodo según la importancia de quienes lo apuntan. Es el algoritmo original de Google. Imagina a alguien que salta de nodo en nodo siguiendo flechas al azar y, con probabilidad 1 − d (por ejemplo 0,15), salta a cualquier nodo. PageRank es la proporción del tiempo que pasa en cada nodo:</li></ul>
+<pre><code>pr ← (1 − d) / N + d · Σ pr(vecino) / grado(vecino)</code></pre>
+<p>Para grafos grandes existen librerías como NetworkX (Python) o bases de grafos como Neo4j.</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+from collections import deque
+conoce = t[t.predicado == &#x27;conoceA&#x27;]
+vec = {}
+for a, b in zip(conoce.sujeto, conoce.objeto):
+    vec.setdefault(a, set()).add(b); vec.setdefault(b, set()).add(a)
+dist = {&#x27;cli1&#x27;: 0}; cola = deque([&#x27;cli1&#x27;])
+while cola:
+    u = cola.popleft()
+    for v in vec.get(u, ()):
+        if v not in dist: dist[v] = dist[u] + 1; cola.append(v)
+print(&#x27;alcanzables desde cli1:&#x27;, len(dist), &#x27; distancia máxima:&#x27;, max(dist.values()))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="grafos-1" data-orden="0" data-rt="0.001" data-pista="Cuenta apariciones en sujeto y objeto juntos: pd.concat([...]).value_counts()."><div class="en"><span class="pill">Ejercicio 1</span><p>Tomando <code>conoceA</code> como relación <b>sin dirección</b>, guarda en <code>resultado</code> el <b>cliente con más conocidos</b> (mayor grado). Si hay empate, el primero en orden alfabético.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+conoce = t[t.predicado == &#x27;conoceA&#x27;]
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+conoce = t[t.predicado == &#x27;conoceA&#x27;]
+grado = pd.concat([conoce[&#x27;sujeto&#x27;], conoce[&#x27;objeto&#x27;]]).value_counts()
+maxg = grado.max()
+resultado = sorted(grado[grado == maxg].index)[0]</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tripletas.csv')
+conoce = t[t.predicado == 'conoceA']
+grado = pd.concat([conoce['sujeto'], conoce['objeto']]).value_counts()
+maxg = grado.max()
+resultado = sorted(grado[grado == maxg].index)[0]</script></div><div class="ej" data-tipo="py" data-id="grafos-2" data-orden="0" data-rt="0.001" data-pista="pr = {n: (1 - d) / N + d * sum(pr[v] / len(vec[v]) for v in vec[n]) for n in nodos}"><div class="en"><span class="pill">Ejercicio 2</span><p>Calcula <b>PageRank</b> sobre <code>conoceA</code> sin dirección (cada conocido "apunta" al otro), con d = 0,85 y 100 iteraciones, partiendo de 1/N en todos. Guarda en <code>resultado</code> el <b>cliente con mayor PageRank</b>.</p></div><textarea class="code" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+conoce = t[t.predicado == &#x27;conoceA&#x27;]
+vec = {}
+for a, b in zip(conoce.sujeto, conoce.objeto):
+    vec.setdefault(a, set()).add(b); vec.setdefault(b, set()).add(a)
+nodos = sorted(vec)
+N, d = len(nodos), 0.85
+pr = {n: 1 / N for n in nodos}
+for _ in range(100):
+    pr = 
+resultado = max(pr, key=pr.get)</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>t = pd.read_csv(&#x27;tripletas.csv&#x27;)
+conoce = t[t.predicado == &#x27;conoceA&#x27;]
+vec = {}
+for a, b in zip(conoce.sujeto, conoce.objeto):
+    vec.setdefault(a, set()).add(b); vec.setdefault(b, set()).add(a)
+nodos = sorted(vec)
+N, d = len(nodos), 0.85
+pr = {n: 1 / N for n in nodos}
+for _ in range(100):
+    pr = {n: (1 - d) / N + d * sum(pr[v] / len(vec[v]) for v in vec[n]) for n in nodos}
+resultado = max(pr, key=pr.get)</code></pre></div><script type="text/plain" class="solcode">
+t = pd.read_csv('tripletas.csv')
+conoce = t[t.predicado == 'conoceA']
+vec = {}
+for a, b in zip(conoce.sujeto, conoce.objeto):
+    vec.setdefault(a, set()).add(b); vec.setdefault(b, set()).add(a)
+nodos = sorted(vec)
+N, d = len(nodos), 0.85
+pr = {n: 1 / N for n in nodos}
+for _ in range(100):
+    pr = {n: (1 - d) / N + d * sum(pr[v] / len(vec[v]) for v in vec[n]) for n in nodos}
+resultado = max(pr, key=pr.get)</script></div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">¿Qué es una tripleta RDF?</div><button class="op" data-ok="0">Una fila con tres columnas cualquiera</button><button class="op" data-ok="1">Sujeto, predicado y objeto: un dato como una flecha con nombre entre dos nodos</button><button class="op" data-ok="0">Un archivo con tres tablas</button><button class="op" data-ok="0">Un tipo de índice</button><div class="exp">Un grafo RDF es un conjunto de tripletas.</div></div><div class="q"><div class="p">En SPARQL, <code>OPTIONAL</code> se parece a…</div><button class="op" data-ok="0">INNER JOIN</button><button class="op" data-ok="1">LEFT JOIN</button><button class="op" data-ok="0">UNION</button><button class="op" data-ok="0">ORDER BY</button><div class="exp">Conserva la solución aunque el patrón opcional no calce, dejando la variable sin valor.</div></div><div class="q"><div class="p">¿Para qué sirve la inferencia con RDFS u OWL?</div><button class="op" data-ok="0">Para borrar datos</button><button class="op" data-ok="1">Para deducir tripletas implícitas a partir del vocabulario</button><button class="op" data-ok="0">Para comprimir el grafo</button><button class="op" data-ok="0">Para validar tipos de archivo</button><div class="exp">Por ejemplo, que una comuna también es un lugar porque Comuna es subclase de Lugar.</div></div><div class="q"><div class="p">¿Cuál es la diferencia entre inferir y validar (SHACL)?</div><button class="op" data-ok="0">Ninguna</button><button class="op" data-ok="1">Inferir completa datos; validar encuentra los que no cumplen reglas</button><button class="op" data-ok="0">Validar agrega tripletas</button><button class="op" data-ok="0">Inferir solo sirve en SQL</button><div class="exp">Son complementarias: primero se completa y después se revisa.</div></div><div class="q"><div class="p">En PageRank, ¿para qué es el salto al azar (1 − d)?</div><button class="op" data-ok="0">Para acelerar</button><button class="op" data-ok="1">Para que no se atasque en nodos sin salida y el resultado exista y sea único</button><button class="op" data-ok="0">Para dar más peso a los nodos nuevos</button><button class="op" data-ok="0">No tiene función</button><div class="exp">Garantiza que el paseo pueda llegar a cualquier nodo, lo que hace que el cálculo converja.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.</footer>
+</main></body></html>

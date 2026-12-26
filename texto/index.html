@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Texto y procesamiento de lenguaje natural · Aprende datos con Julito</title><meta name="description" content="Convertir texto en números y sacarle provecho: limpieza, bolsa de palabras, TF-IDF, clasificación, n-gramas y embeddings.">
+<link rel="stylesheet" href="../assets/estilo.css?v=20261226"><script src="../assets/app.js?v=20261226" defer></script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="../">Aprende datos <span>con Julito</span></a><a class="home" href="../">‹ Inicio</a></div></header>
+<main class="wrap"><section class="hero"><h1>💬 Texto y procesamiento de lenguaje natural</h1><p>Convertir texto en números y sacarle provecho: limpieza, bolsa de palabras, TF-IDF, clasificación, n-gramas y embeddings.</p></section><p>Un modelo no lee palabras: lee números. Todo el procesamiento de lenguaje natural (NLP) empieza por decidir <b>cómo representar el texto</b>. Esta sección va de lo clásico (contar palabras) a los embeddings, y deja a los modelos de lenguaje grandes para el curso de LLM.</p>
+<p>Se usa <code>resenas.csv</code>: 1.500 reseñas <b>sintéticas</b> de la tienda, con <code>estrellas</code> (1 a 5), <code>positiva</code> (1 si tiene 4 o 5 estrellas) y el <code>texto</code>.</p><div class="lvl">Básico</div><details class="lec" id="limpiar"><summary><span class="num">1</span><span>Limpiar y tokenizar</span><i class="chev">›</i></summary><div class="panel"><p><b>Tokenizar</b> es partir el texto en unidades (<i>tokens</i>): palabras, trozos de palabras o caracteres. Antes se suele <b>normalizar</b>:</p>
+<ul><li>Pasar a minúsculas ("EXCELENTE" y "excelente" son lo mismo).</li><li>Quitar puntuación y, según el caso, las tildes (<code>unicodedata.normalize('NFD', ...)</code>).</li><li>Quitar <b>palabras vacías</b> (<i>stopwords</i>) como "el", "de", "que", que aparecen en todo y dicen poco. Ojo: "no" suele estar en esas listas y en análisis de sentimiento es clave.</li><li><b>Lematizar</b> (llevar "funcionaba", "funciona" a "funcionar") o, más simple, recortar terminaciones (<i>stemming</i>).</li></ul>
+<p>Cada decisión cambia los resultados: no hay una limpieza correcta para todo. Para los modelos modernos se limpia muy poco, porque el contexto importa.</p><div class="ej demo" data-tipo="py" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import re, unicodedata
+def limpiar(t):
+    t = unicodedata.normalize(&#x27;NFD&#x27;, t.lower())
+    t = &#x27;&#x27;.join(c for c in t if unicodedata.category(c) != &#x27;Mn&#x27;)
+    return re.findall(r&#x27;[a-zñ0-9]+&#x27;, t)
+print(limpiar(&#x27;EXCELENTE CALIDAD, la batería está muy bien!!&#x27;))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="limpiar-1" data-orden="0" data-rt="0.001" data-pista="Junta todas las palabras en un set y mide su largo." data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 1</span><p>Con la función <code>limpiar</code> del ejemplo, ¿cuántas <b>palabras distintas</b> (el vocabulario) hay en todas las reseñas? Guarda el número.</p></div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import re, unicodedata
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+def limpiar(t):
+    t = unicodedata.normalize(&#x27;NFD&#x27;, t.lower())
+    t = &#x27;&#x27;.join(c for c in t if unicodedata.category(c) != &#x27;Mn&#x27;)
+    return re.findall(r&#x27;[a-zñ0-9]+&#x27;, t)
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import re, unicodedata
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+def limpiar(t):
+    t = unicodedata.normalize(&#x27;NFD&#x27;, t.lower())
+    t = &#x27;&#x27;.join(c for c in t if unicodedata.category(c) != &#x27;Mn&#x27;)
+    return re.findall(r&#x27;[a-zñ0-9]+&#x27;, t)
+resultado = len(set(w for t in r[&#x27;texto&#x27;] for w in limpiar(t)))</code></pre></div><script type="text/plain" class="solcode">
+import re, unicodedata
+r = pd.read_csv('resenas.csv')
+def limpiar(t):
+    t = unicodedata.normalize('NFD', t.lower())
+    t = ''.join(c for c in t if unicodedata.category(c) != 'Mn')
+    return re.findall(r'[a-zñ0-9]+', t)
+resultado = len(set(w for t in r['texto'] for w in limpiar(t)))</script></div></div></details><details class="lec" id="bolsa"><summary><span class="num">2</span><span>Bolsa de palabras y TF-IDF</span><i class="chev">›</i></summary><div class="panel"><p>La <b>bolsa de palabras</b> representa cada documento como un vector con cuántas veces aparece cada palabra del vocabulario. Se pierde el orden, pero funciona sorprendentemente bien.</p>
+<p><b>TF-IDF</b> corrige un problema: las palabras que aparecen en <b>todos</b> los documentos ("el", "muy") no distinguen nada. El peso de una palabra en un documento es:</p>
+<pre><code>tf-idf = (frecuencia en el documento) × log(N / documentos que la contienen)</code></pre>
+<p>Palabras frecuentes en un documento pero raras en el resto pesan más. En scikit-learn:</p>
+<pre><code>from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+vec = TfidfVectorizer()
+M = vec.fit_transform(textos)      # matriz dispersa: documentos × palabras
+vec.get_feature_names_out()</code></pre>
+<p>La matriz es <b>dispersa</b>: casi todo son ceros, y se guarda solo lo que no es cero.</p><div class="ej demo" data-tipo="py" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.feature_extraction.text import TfidfVectorizer
+vec = TfidfVectorizer()
+M = vec.fit_transform(r[&#x27;texto&#x27;])
+print(M.shape, &#x27;documentos × palabras;&#x27;, M.nnz, &#x27;valores distintos de cero&#x27;)
+idf = pd.Series(vec.idf_, index=vec.get_feature_names_out()).sort_values()
+print(&#x27;IDF más bajo (palabras en todos lados):&#x27;, list(idf.index[:5]))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="bolsa-1" data-orden="0" data-rt="0.001" data-pista="np.asarray(M.sum(axis=0)).ravel() da el total por palabra." data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 1</span><p>Ajusta <code>CountVectorizer()</code> sobre las reseñas y guarda en <code>resultado</code> las <b>5 palabras con más apariciones totales</b> (suma por columna), como una Series de mayor a menor.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.feature_extraction.text import CountVectorizer
+vec = CountVectorizer()
+M = vec.fit_transform(r[&#x27;texto&#x27;])
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.feature_extraction.text import CountVectorizer
+vec = CountVectorizer()
+M = vec.fit_transform(r[&#x27;texto&#x27;])
+resultado = pd.Series(np.asarray(M.sum(axis=0)).ravel(), index=vec.get_feature_names_out()).sort_values(ascending=False).head(5)</code></pre></div><script type="text/plain" class="solcode">
+r = pd.read_csv('resenas.csv')
+from sklearn.feature_extraction.text import CountVectorizer
+vec = CountVectorizer()
+M = vec.fit_transform(r['texto'])
+resultado = pd.Series(np.asarray(M.sum(axis=0)).ravel(), index=vec.get_feature_names_out()).sort_values(ascending=False).head(5)</script></div><div class="ej" data-tipo="py" data-id="bolsa-2" data-orden="0" data-rt="0.001" data-pista="vec.get_feature_names_out()[fila.argmax()]" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 2</span><p>Con <code>TfidfVectorizer()</code>, guarda en <code>resultado</code> la <b>palabra con mayor peso TF-IDF en la primera reseña</b> (fila 0).</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.feature_extraction.text import TfidfVectorizer
+vec = TfidfVectorizer()
+M = vec.fit_transform(r[&#x27;texto&#x27;])
+fila = M[0].toarray().ravel()
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.feature_extraction.text import TfidfVectorizer
+vec = TfidfVectorizer()
+M = vec.fit_transform(r[&#x27;texto&#x27;])
+fila = M[0].toarray().ravel()
+resultado = vec.get_feature_names_out()[fila.argmax()]</code></pre></div><script type="text/plain" class="solcode">
+r = pd.read_csv('resenas.csv')
+from sklearn.feature_extraction.text import TfidfVectorizer
+vec = TfidfVectorizer()
+M = vec.fit_transform(r['texto'])
+fila = M[0].toarray().ravel()
+resultado = vec.get_feature_names_out()[fila.argmax()]</script></div></div></details><div class="lvl">Intermedio</div><details class="lec" id="clasificar"><summary><span class="num">3</span><span>Clasificar texto</span><i class="chev">›</i></summary><div class="panel"><p>Con el texto convertido en vectores, cualquier clasificador sirve. La combinación <b>TF-IDF + regresión logística</b> es una línea base fuerte, rápida y explicable: los coeficientes dicen qué palabras empujan hacia cada clase.</p>
+<p>Como siempre: el vectorizador va <b>dentro del pipeline</b>, para que el vocabulario y los IDF se aprendan solo con el entrenamiento.</p>
+<pre><code>pipe = make_pipeline(TfidfVectorizer(), LogisticRegression(max_iter=1000))</code></pre>
+<p>Agregar <b>bigramas</b> (<code>ngram_range=(1, 2)</code>) ayuda a captar cosas como "no recomiendo" o "muy caro", donde el significado depende de la palabra de al lado.</p><div class="ej demo" data-tipo="py" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.model_selection import train_test_split
+X_tr, X_te, y_tr, y_te = train_test_split(r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;], test_size=0.25, random_state=0, stratify=r[&#x27;positiva&#x27;])
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+pipe = make_pipeline(TfidfVectorizer(), LogisticRegression(max_iter=1000)).fit(X_tr, y_tr)
+c = pd.Series(pipe[-1].coef_[0], index=pipe[0].get_feature_names_out()).sort_values()
+print(&#x27;más negativas:&#x27;, list(c.index[:6]))
+print(&#x27;más positivas:&#x27;, list(c.index[-6:]))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="clasificar-1" data-orden="0" data-rt="0.001" data-pista="pipe.score(X_te, y_te)" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 1</span><p>Entrena el pipeline TF-IDF + <code>LogisticRegression(max_iter=1000)</code> y guarda en <code>resultado</code> la <b>exactitud en prueba</b>.</p></div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.model_selection import train_test_split
+X_tr, X_te, y_tr, y_te = train_test_split(r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;], test_size=0.25, random_state=0, stratify=r[&#x27;positiva&#x27;])
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.model_selection import train_test_split
+X_tr, X_te, y_tr, y_te = train_test_split(r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;], test_size=0.25, random_state=0, stratify=r[&#x27;positiva&#x27;])
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+pipe = make_pipeline(TfidfVectorizer(), LogisticRegression(max_iter=1000)).fit(X_tr, y_tr)
+resultado = pipe.score(X_te, y_te)</code></pre></div><script type="text/plain" class="solcode">
+r = pd.read_csv('resenas.csv')
+from sklearn.model_selection import train_test_split
+X_tr, X_te, y_tr, y_te = train_test_split(r['texto'], r['positiva'], test_size=0.25, random_state=0, stratify=r['positiva'])
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+pipe = make_pipeline(TfidfVectorizer(), LogisticRegression(max_iter=1000)).fit(X_tr, y_tr)
+resultado = pipe.score(X_te, y_te)</script></div><div class="ej" data-tipo="py" data-id="clasificar-2" data-orden="0" data-rt="0.001" data-pista="pipe.score(X_te[tres], y_te[tres]). Revisar errores por grupo enseña más que la exactitud total." data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 2</span><p>Las reseñas de 3 estrellas son mixtas y la etiqueta <code>positiva</code> las cuenta como negativas. Con el mismo pipeline, ¿qué <b>exactitud</b> tiene el modelo <b>solo en las reseñas de prueba de 3 estrellas</b>? Guárdala.</p></div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.model_selection import train_test_split
+X_tr, X_te, y_tr, y_te = train_test_split(r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;], test_size=0.25, random_state=0, stratify=r[&#x27;positiva&#x27;])
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+pipe = make_pipeline(TfidfVectorizer(), LogisticRegression(max_iter=1000)).fit(X_tr, y_tr)
+tres = r.loc[X_te.index, &#x27;estrellas&#x27;] == 3
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.model_selection import train_test_split
+X_tr, X_te, y_tr, y_te = train_test_split(r[&#x27;texto&#x27;], r[&#x27;positiva&#x27;], test_size=0.25, random_state=0, stratify=r[&#x27;positiva&#x27;])
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+pipe = make_pipeline(TfidfVectorizer(), LogisticRegression(max_iter=1000)).fit(X_tr, y_tr)
+tres = r.loc[X_te.index, &#x27;estrellas&#x27;] == 3
+resultado = pipe.score(X_te[tres], y_te[tres])</code></pre></div><script type="text/plain" class="solcode">
+r = pd.read_csv('resenas.csv')
+from sklearn.model_selection import train_test_split
+X_tr, X_te, y_tr, y_te = train_test_split(r['texto'], r['positiva'], test_size=0.25, random_state=0, stratify=r['positiva'])
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+pipe = make_pipeline(TfidfVectorizer(), LogisticRegression(max_iter=1000)).fit(X_tr, y_tr)
+tres = r.loc[X_te.index, 'estrellas'] == 3
+resultado = pipe.score(X_te[tres], y_te[tres])</script></div></div></details><details class="lec" id="ngramas"><summary><span class="num">4</span><span>n-gramas y modelos de lenguaje</span><i class="chev">›</i></summary><div class="panel"><p>Un <b>modelo de lenguaje</b> asigna probabilidad a secuencias de palabras. El más simple es el de <b>bigramas</b>: la probabilidad de una palabra depende solo de la anterior.</p>
+<pre><code>P(w | anterior) = conteo(anterior, w) / conteo(anterior)</code></pre>
+<p>Con esto se puede <b>generar</b> texto: partir de una palabra y elegir la siguiente según esas probabilidades. Problemas: los pares que nunca viste tienen probabilidad cero (se arregla con <b>suavizado</b>, por ejemplo sumar 1 a todos los conteos), y una palabra de contexto es muy poco.</p>
+<p>La <b>perplejidad</b> mide qué tan sorprendido queda un modelo con un texto nuevo: más baja es mejor. Los LLM son, en el fondo, modelos de lenguaje con un contexto de miles de tokens en vez de una palabra.</p><div class="ej demo" data-tipo="py" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from collections import Counter
+pal = [w for t in r[&#x27;texto&#x27;].str.lower() for w in t.replace(&#x27;,&#x27;, &#x27;&#x27;).replace(&#x27;.&#x27;, &#x27;&#x27;).replace(&#x27;!&#x27;, &#x27;&#x27;).split()]
+big = Counter(zip(pal, pal[1:]))
+print(&#x27;después de &quot;muy&quot;:&#x27;, [(b, n) for (a, b), n in big.most_common() if a == &#x27;muy&#x27;][:5])</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="ngramas-1" data-orden="0" data-rt="0.001" data-pista="big[(&#x27;muy&#x27;, &#x27;bien&#x27;)] dividido por la suma de los conteos de pares que empiezan con &#x27;muy&#x27;." data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 1</span><p>Con los bigramas del ejemplo, calcula <b>P(bien | muy)</b>: la proporción de veces que después de "muy" viene "bien", sobre todas las veces que "muy" tiene una palabra siguiente. Guárdala.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from collections import Counter
+pal = [w for t in r[&#x27;texto&#x27;].str.lower() for w in t.replace(&#x27;,&#x27;, &#x27;&#x27;).replace(&#x27;.&#x27;, &#x27;&#x27;).replace(&#x27;!&#x27;, &#x27;&#x27;).split()]
+big = Counter(zip(pal, pal[1:]))
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from collections import Counter
+pal = [w for t in r[&#x27;texto&#x27;].str.lower() for w in t.replace(&#x27;,&#x27;, &#x27;&#x27;).replace(&#x27;.&#x27;, &#x27;&#x27;).replace(&#x27;!&#x27;, &#x27;&#x27;).split()]
+big = Counter(zip(pal, pal[1:]))
+total_muy = sum(n for (a, b), n in big.items() if a == &#x27;muy&#x27;)
+resultado = big[(&#x27;muy&#x27;, &#x27;bien&#x27;)] / total_muy</code></pre></div><script type="text/plain" class="solcode">
+r = pd.read_csv('resenas.csv')
+from collections import Counter
+pal = [w for t in r['texto'].str.lower() for w in t.replace(',', '').replace('.', '').replace('!', '').split()]
+big = Counter(zip(pal, pal[1:]))
+total_muy = sum(n for (a, b), n in big.items() if a == 'muy')
+resultado = big[('muy', 'bien')] / total_muy</script></div></div></details><div class="lvl">Avanzado</div><details class="lec" id="embeddings"><summary><span class="num">5</span><span>Embeddings: palabras como vectores</span><i class="chev">›</i></summary><div class="panel"><p>En la bolsa de palabras, "excelente" y "buenísimo" son tan distintas como "excelente" y "roto". Los <b>embeddings</b> dan a cada palabra un vector denso (por ejemplo, de 100 números) donde palabras que se usan en contextos parecidos quedan cerca. La idea viene de la lingüística: <i>conocerás una palabra por las palabras que la acompañan</i>.</p>
+<p>Una forma clásica de construirlos:</p>
+<ol><li>Cuenta cuántas veces cada par de palabras aparece cerca (en la misma reseña o en una ventana de ±2 palabras): la <b>matriz de coocurrencia</b>.</li><li>Aplica una transformación (por ejemplo, logaritmo o PPMI) y reduce dimensiones con <b>SVD</b>.</li><li>Cada fila de la matriz reducida es el embedding de una palabra.</li></ol>
+<p>word2vec y GloVe hacen algo parecido de forma más eficiente, y los LLM producen <b>embeddings contextuales</b>, distintos para "banco" de plaza y "banco" de dinero. La similitud se mide con el <b>coseno</b>.</p><div class="ej demo" data-tipo="py" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.feature_extraction.text import CountVectorizer
+vec = CountVectorizer(min_df=5)
+D = (vec.fit_transform(r[&#x27;texto&#x27;]) &gt; 0).astype(float)
+C = (D.T @ D).toarray()
+np.fill_diagonal(C, 0)
+U, s, Vt = np.linalg.svd(np.log1p(C), full_matrices=False)
+E = U[:, :20] * s[:20]
+print(E.shape, &#x27;palabras × dimensiones&#x27;)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="embeddings-1" data-orden="0" data-rt="0.001" data-pista="Normaliza las filas, multiplica por el vector de &quot;excelente&quot; y descarta la propia palabra antes del argmax." data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 1</span><p>Con los embeddings del ejemplo (<code>E</code>, una fila por palabra del vocabulario de <code>vec</code>), guarda en <code>resultado</code> la <b>palabra más parecida a "excelente"</b> por similitud coseno, sin contar la propia palabra.</p></div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.feature_extraction.text import CountVectorizer
+vec = CountVectorizer(min_df=5)
+D = (vec.fit_transform(r[&#x27;texto&#x27;]) &gt; 0).astype(float)
+C = (D.T @ D).toarray()
+np.fill_diagonal(C, 0)
+U, s, Vt = np.linalg.svd(np.log1p(C), full_matrices=False)
+E = U[:, :20] * s[:20]
+vocab = list(vec.get_feature_names_out())
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>r = pd.read_csv(&#x27;resenas.csv&#x27;)
+from sklearn.feature_extraction.text import CountVectorizer
+vec = CountVectorizer(min_df=5)
+D = (vec.fit_transform(r[&#x27;texto&#x27;]) &gt; 0).astype(float)
+C = (D.T @ D).toarray()
+np.fill_diagonal(C, 0)
+U, s, Vt = np.linalg.svd(np.log1p(C), full_matrices=False)
+E = U[:, :20] * s[:20]
+vocab = list(vec.get_feature_names_out())
+En = E / np.linalg.norm(E, axis=1, keepdims=True)
+sim = En @ En[vocab.index(&#x27;excelente&#x27;)]
+sim[vocab.index(&#x27;excelente&#x27;)] = -2
+resultado = vocab[int(sim.argmax())]</code></pre></div><script type="text/plain" class="solcode">
+r = pd.read_csv('resenas.csv')
+from sklearn.feature_extraction.text import CountVectorizer
+vec = CountVectorizer(min_df=5)
+D = (vec.fit_transform(r['texto']) > 0).astype(float)
+C = (D.T @ D).toarray()
+np.fill_diagonal(C, 0)
+U, s, Vt = np.linalg.svd(np.log1p(C), full_matrices=False)
+E = U[:, :20] * s[:20]
+vocab = list(vec.get_feature_names_out())
+En = E / np.linalg.norm(E, axis=1, keepdims=True)
+sim = En @ En[vocab.index('excelente')]
+sim[vocab.index('excelente')] = -2
+resultado = vocab[int(sim.argmax())]</script></div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">¿Por qué conviene no borrar "no" como palabra vacía en análisis de sentimiento?</div><button class="op" data-ok="0">Porque es corta</button><button class="op" data-ok="1">Porque invierte el sentido: "no lo recomiendo"</button><button class="op" data-ok="0">Porque no aparece</button><button class="op" data-ok="0">Da lo mismo</button><div class="exp">Las listas de stopwords genéricas pueden borrar justo lo que importa.</div></div><div class="q"><div class="p">¿Qué hace el IDF en TF-IDF?</div><button class="op" data-ok="0">Cuenta palabras</button><button class="op" data-ok="1">Baja el peso de las palabras que aparecen en casi todos los documentos</button><button class="op" data-ok="0">Corrige la ortografía</button><button class="op" data-ok="0">Ordena los documentos</button><div class="exp">Una palabra presente en todos los documentos no ayuda a distinguirlos.</div></div><div class="q"><div class="p">Ajustas el TfidfVectorizer con todos los textos y después divides en entrenamiento y prueba. ¿Problema?</div><button class="op" data-ok="0">Ninguno</button><button class="op" data-ok="1">Fuga: el vocabulario y los IDF vieron la prueba</button><button class="op" data-ok="0">Se pierden palabras</button><button class="op" data-ok="0">El modelo no converge</button><div class="exp">Va dentro del pipeline, como cualquier preprocesamiento.</div></div><div class="q"><div class="p">Un modelo de bigramas nunca vio el par "botella roja". ¿Qué probabilidad le da sin suavizado?</div><button class="op" data-ok="0">0,5</button><button class="op" data-ok="1">0</button><button class="op" data-ok="0">1</button><button class="op" data-ok="0">La de "botella"</button><div class="exp">Sin suavizado, todo lo no visto es imposible. Por eso se suaviza.</div></div><div class="q"><div class="p">¿Qué tienen los embeddings que no tiene la bolsa de palabras?</div><button class="op" data-ok="0">Más ceros</button><button class="op" data-ok="1">Palabras de uso parecido quedan cerca en el espacio</button><button class="op" data-ok="0">Conservan el orden exacto</button><button class="op" data-ok="0">No necesitan datos</button><div class="exp">Por eso permiten generalizar: lo aprendido para "excelente" ayuda con "buenísimo".</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.</footer>
+</main></body></html>

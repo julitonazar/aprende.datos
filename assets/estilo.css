@@ -80,3 +80,8 @@ textarea.code{width:100%;min-height:110px;font:14px/1.45 ui-monospace,"SF Mono",
 footer{margin:40px 0 30px;font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:14px}
 .reloj{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;font-weight:700;color:var(--red)}
 .reloj button{font:inherit;font-weight:800;font-size:14px;min-height:40px;padding:6px 14px;border-radius:10px;border:1.5px solid var(--red);background:var(--paper);color:var(--red);cursor:pointer}
+img.fig{display:block;max-width:100%;height:auto;margin:8px 0;border:1px solid var(--line);border-radius:10px;background:#fff}
+.ej.bloq{display:none}
+.lab .ej.bloq+.ej.bloq{display:none}
+.lab .pasos{font-size:14px;color:var(--mut)}
+.labfin{border:1.5px solid var(--ok);background:var(--okbg);border-radius:12px;padding:8px 14px;margin:12px 0}

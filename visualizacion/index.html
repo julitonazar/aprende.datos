@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visualización de datos · Aprende datos con Julito</title><meta name="description" content="Elegir el gráfico correcto, construirlo con matplotlib y contar una historia sin engañar.">
+<link rel="stylesheet" href="../assets/estilo.css?v=20261226"><script src="../assets/app.js?v=20261226" defer></script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="../">Aprende datos <span>con Julito</span></a><a class="home" href="../">‹ Inicio</a></div></header>
+<main class="wrap"><section class="hero"><h1>📈 Visualización de datos</h1><p>Elegir el gráfico correcto, construirlo con matplotlib y contar una historia sin engañar.</p></section><p>Un buen gráfico responde <b>una pregunta</b> a la primera mirada. Esta sección combina principios (qué gráfico para qué, cómo percibimos las formas y el color) con práctica en <code>matplotlib</code>.</p>
+<p>En cada ejercicio calculas los datos que van al gráfico y los guardas en <code>resultado</code>, que es lo que se corrige. El gráfico aparece debajo del código cuando ejecutas: míralo y juzga si comunica bien. La primera vez, cargar matplotlib tarda unos segundos.</p><div class="lvl">Básico</div><details class="lec" id="elegir"><summary><span class="num">1</span><span>Qué gráfico para qué pregunta</span><i class="chev">›</i></summary><div class="panel"><div class="tw"><table><thead><tr><th>quiero mostrar…</th><th>gráfico típico</th></tr></thead><tbody><tr><td>comparar categorías</td><td>barras (horizontales si los nombres son largos), ordenadas</td></tr><tr><td>una distribución</td><td>histograma, boxplot, densidad</td></tr><tr><td>la relación entre dos números</td><td>dispersión (<i>scatter</i>)</td></tr><tr><td>un cambio en el tiempo</td><td>línea</td></tr><tr><td>partes de un total</td><td>barras apiladas; torta solo con 2 o 3 partes</td></tr></tbody></table></div>
+<p>Las personas comparamos con más precisión <b>posiciones sobre un eje común</b>, después largos, después ángulos y áreas, y al final colores. Por eso una barra se lee mejor que una torta, y una torta mejor que un mapa de calor para comparar valores exactos.</p>
+<p>Reglas que casi siempre sirven: ordena las barras por valor, empieza las barras en cero, rotula los ejes con unidades y pon en el título <b>la conclusión</b>, no solo el tema ("Los colegios particulares pagados sacan 115 puntos más en Matemática" en vez de "PAES por dependencia").</p><div class="ej demo" data-tipo="py" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+m = df.groupby(&#x27;dependencia&#x27;)[&#x27;paes_mat&#x27;].mean().sort_values()
+fig, ax = plt.subplots(figsize=(6, 3))
+ax.barh(m.index, m.values, color=&#x27;#264653&#x27;)
+ax.set_xlabel(&#x27;Puntaje PAES Matemática promedio&#x27;)
+ax.set_title(&#x27;Particular pagado saca el promedio más alto&#x27;)
+plt.show()</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="elegir-1" data-orden="0" data-rt="0.001" data-pista="df.groupby(&#x27;quintil&#x27;)[&#x27;postula&#x27;].mean() * 100 y después ax.bar(resultado.index, resultado.values)." data-pkgs="matplotlib"><div class="en"><span class="pill">Ejercicio 1</span><p>Calcula la <b>tasa de postulación por <code>quintil</code></b> (en porcentaje, 0 a 100) y guárdala en <code>resultado</code>. Grafícala como barras verticales con el eje y empezando en 0 y un título que diga la conclusión.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+resultado = 
+fig, ax = plt.subplots(figsize=(6, 3))
+
+plt.show()</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+resultado = df.groupby(&#x27;quintil&#x27;)[&#x27;postula&#x27;].mean() * 100
+fig, ax = plt.subplots(figsize=(6, 3))
+ax.bar(resultado.index, resultado.values)
+ax.set_ylim(0, 100)
+plt.show()</code></pre></div><script type="text/plain" class="solcode">
+import matplotlib.pyplot as plt
+df = pd.read_csv('estudiantes.csv')
+resultado = df.groupby('quintil')['postula'].mean() * 100
+fig, ax = plt.subplots(figsize=(6, 3))
+ax.bar(resultado.index, resultado.values)
+ax.set_ylim(0, 100)
+plt.show()</script></div></div></details><details class="lec" id="matplotlib"><summary><span class="num">2</span><span>matplotlib: figura, ejes y etiquetas</span><i class="chev">›</i></summary><div class="panel"><p>En matplotlib, una <b>figura</b> (<code>fig</code>) es el lienzo y cada <b>eje</b> (<code>ax</code>) es un gráfico dentro de ella. La forma recomendada es crear ambos y dibujar sobre <code>ax</code>:</p>
+<pre><code>fig, ax = plt.subplots(figsize=(7, 4))
+ax.hist(df[&#x27;nem&#x27;], bins=30, color=&#x27;#264653&#x27;, edgecolor=&#x27;white&#x27;)
+ax.set_xlabel(&#x27;NEM&#x27;); ax.set_ylabel(&#x27;Estudiantes&#x27;); ax.set_title(&#x27;...&#x27;)
+ax.axvline(df[&#x27;nem&#x27;].mean(), color=&#x27;#b84a62&#x27;, linestyle=&#x27;--&#x27;, label=&#x27;promedio&#x27;)
+ax.legend()
+plt.show()</code></pre>
+<ul><li><code>ax.plot</code> (líneas), <code>ax.scatter</code> (puntos), <code>ax.bar</code>/<code>barh</code> (barras), <code>ax.hist</code> (histogramas), <code>ax.boxplot</code>.</li><li><code>ax.annotate</code> y <code>ax.text</code> agregan texto donde importa. Una anotación bien puesta vale más que una leyenda.</li><li>Quita lo que no aporta: bordes, grillas pesadas, decimales de más (<code>ax.spines[['top', 'right']].set_visible(False)</code>).</li></ul><div class="ej demo" data-tipo="py" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+fig, ax = plt.subplots(figsize=(7, 3.5))
+ax.hist(df[&#x27;nem&#x27;], bins=30, color=&#x27;#264653&#x27;, edgecolor=&#x27;white&#x27;)
+ax.axvline(df[&#x27;nem&#x27;].mean(), color=&#x27;#b84a62&#x27;, linestyle=&#x27;--&#x27;, label=&#x27;promedio&#x27;)
+ax.set_xlabel(&#x27;NEM&#x27;); ax.set_ylabel(&#x27;Estudiantes&#x27;); ax.legend()
+ax.spines[[&#x27;top&#x27;, &#x27;right&#x27;]].set_visible(False)
+plt.show()</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="matplotlib-1" data-orden="1" data-rt="0.001" data-pista="np.histogram(df[&#x27;nem&#x27;], bins=bordes)" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejercicio 1</span><p>Con <code>np.histogram</code>, cuenta cuántos estudiantes caen en cada tramo de <code>nem</code> con bordes <code>[300, 400, 500, 600, 700, 800, 1000]</code> y guarda los <b>conteos</b> en <code>resultado</code>. Dibuja el histograma con esos mismos bordes.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+bordes = [300, 400, 500, 600, 700, 800, 1000]
+conteos, _ = 
+resultado = conteos
+</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+bordes = [300, 400, 500, 600, 700, 800, 1000]
+conteos, _ = np.histogram(df[&#x27;nem&#x27;], bins=bordes)
+resultado = conteos
+fig, ax = plt.subplots()
+ax.hist(df[&#x27;nem&#x27;], bins=bordes)
+plt.show()</code></pre></div><script type="text/plain" class="solcode">
+import matplotlib.pyplot as plt
+df = pd.read_csv('estudiantes.csv')
+bordes = [300, 400, 500, 600, 700, 800, 1000]
+conteos, _ = np.histogram(df['nem'], bins=bordes)
+resultado = conteos
+fig, ax = plt.subplots()
+ax.hist(df['nem'], bins=bordes)
+plt.show()</script></div></div></details><div class="lvl">Intermedio</div><details class="lec" id="distribuciones"><summary><span class="num">3</span><span>Comparar distribuciones</span><i class="chev">›</i></summary><div class="panel"><p>Comparar solo promedios esconde mucho. Para ver <b>toda la distribución</b> de varios grupos:</p>
+<ul><li><b>Boxplot</b>: mediana, cuartiles y atípicos. Compacto, bueno para muchos grupos.</li><li><b>Histogramas superpuestos</b> con transparencia (<code>alpha=0.5</code>) y <code>density=True</code> si los grupos tienen tamaños distintos.</li><li><b>ECDF</b> (distribución acumulada empírica): para cada valor x, la proporción de datos ≤ x. No depende de elegir anchos de barra, y deja leer directo "qué proporción saca menos de 600".</li></ul>
+<pre><code>x = np.sort(datos); y = np.arange(1, len(x) + 1) / len(x)
+ax.step(x, y, where=&#x27;post&#x27;)</code></pre><div class="ej demo" data-tipo="py" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+d = df.dropna(subset=[&#x27;paes_mat&#x27;])
+fig, ax = plt.subplots(figsize=(6, 3.5))
+for g, s in d.groupby(&#x27;preu&#x27;)[&#x27;paes_mat&#x27;]:
+    x = np.sort(s); ax.step(x, np.arange(1, len(x) + 1) / len(x), where=&#x27;post&#x27;, label=f&#x27;preu = {g}&#x27;)
+ax.set_xlabel(&#x27;PAES Matemática&#x27;); ax.set_ylabel(&#x27;Proporción acumulada&#x27;); ax.legend()
+plt.show()</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="distribuciones-1" data-orden="0" data-rt="0.001" data-pista="(d[&#x27;paes_mat&#x27;] &lt;= 600).groupby(d[&#x27;preu&#x27;]).mean()" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejercicio 1</span><p>Para cada valor de <code>preu</code>, calcula la <b>proporción de estudiantes con <code>paes_mat</code> menor o igual a 600</b> (el valor de la ECDF en 600, sin faltantes). Guarda la Series en <code>resultado</code> y dibuja las dos ECDF.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+d = df.dropna(subset=[&#x27;paes_mat&#x27;])
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+d = df.dropna(subset=[&#x27;paes_mat&#x27;])
+resultado = (d[&#x27;paes_mat&#x27;] &lt;= 600).groupby(d[&#x27;preu&#x27;]).mean()</code></pre></div><script type="text/plain" class="solcode">
+import matplotlib.pyplot as plt
+df = pd.read_csv('estudiantes.csv')
+d = df.dropna(subset=['paes_mat'])
+resultado = (d['paes_mat'] <= 600).groupby(d['preu']).mean()</script></div><div class="ej" data-tipo="py" data-id="distribuciones-2" data-orden="0" data-rt="0.001" data-pista="&#x27;q1&#x27;: g.quantile(.25), &#x27;mediana&#x27;: g.median(), &#x27;q3&#x27;: g.quantile(.75)" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejercicio 2</span><p>Guarda en <code>resultado</code> una tabla con la <b>mediana, el cuartil 1 y el cuartil 3</b> de <code>paes_lec</code> por <code>dependencia</code> (columnas <code>q1</code>, <code>mediana</code>, <code>q3</code>) y dibuja un boxplot por dependencia.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+g = df.groupby(&#x27;dependencia&#x27;)[&#x27;paes_lec&#x27;]
+resultado = pd.DataFrame({
+    
+})</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+g = df.groupby(&#x27;dependencia&#x27;)[&#x27;paes_lec&#x27;]
+resultado = pd.DataFrame({&#x27;q1&#x27;: g.quantile(.25), &#x27;mediana&#x27;: g.median(), &#x27;q3&#x27;: g.quantile(.75)})</code></pre></div><script type="text/plain" class="solcode">
+import matplotlib.pyplot as plt
+df = pd.read_csv('estudiantes.csv')
+g = df.groupby('dependencia')['paes_lec']
+resultado = pd.DataFrame({'q1': g.quantile(.25), 'mediana': g.median(), 'q3': g.quantile(.75)})</script></div></div></details><details class="lec" id="relaciones"><summary><span class="num">4</span><span>Relaciones y series de tiempo</span><i class="chev">›</i></summary><div class="panel"><p>Con miles de puntos, una dispersión se vuelve una mancha. Opciones:</p>
+<ul><li>Transparencia (<code>alpha=0.2</code>) y puntos chicos (<code>s=8</code>).</li><li><code>ax.hexbin</code> o un histograma 2D, que cuentan puntos por celda.</li><li>Agrupar x en tramos y graficar el <b>promedio de y por tramo</b>: muestra la tendencia sin el ruido.</li></ul>
+<p>En series de tiempo, la línea es la reina. Cuidados:</p>
+<ul><li>Usa el mismo intervalo en todo el eje (no saltes meses).</li><li>Si la serie es ruidosa, agrega una <b>media móvil</b>.</li><li>Marca los eventos que explican cambios (un lanzamiento, la pandemia) con <code>ax.axvline</code> y una nota.</li></ul><div class="ej demo" data-tipo="py" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+m = ped.set_index(&#x27;fecha&#x27;).resample(&#x27;MS&#x27;).size()
+fig, ax = plt.subplots(figsize=(7, 3))
+ax.plot(m.index, m.values, color=&#x27;#b3bcc6&#x27;, label=&#x27;mensual&#x27;)
+ax.plot(m.index, m.rolling(3).mean(), color=&#x27;#264653&#x27;, label=&#x27;media móvil 3 meses&#x27;)
+ax.set_ylabel(&#x27;Pedidos&#x27;); ax.legend()
+plt.show()</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="relaciones-1" data-orden="0" data-rt="0.001" data-pista="pd.cut(d[&#x27;horas_estudio&#x27;], bins=range(0, 26, 2), right=False) y groupby(tramo, observed=True)." data-pkgs="matplotlib"><div class="en"><span class="pill">Ejercicio 1</span><p>Agrupa <code>horas_estudio</code> en tramos de 2 horas (<code>pd.cut</code> con bordes <code>range(0, 26, 2)</code>, <code>right=False</code>) y guarda en <code>resultado</code> el <b>promedio de <code>paes_mat</code> por tramo</b>. Grafica los promedios como una línea con puntos.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+d = df.dropna(subset=[&#x27;horas_estudio&#x27;, &#x27;paes_mat&#x27;])
+tramo = 
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+d = df.dropna(subset=[&#x27;horas_estudio&#x27;, &#x27;paes_mat&#x27;])
+tramo = pd.cut(d[&#x27;horas_estudio&#x27;], bins=range(0, 26, 2), right=False)
+resultado = d.groupby(tramo, observed=True)[&#x27;paes_mat&#x27;].mean()</code></pre></div><script type="text/plain" class="solcode">
+import matplotlib.pyplot as plt
+df = pd.read_csv('estudiantes.csv')
+d = df.dropna(subset=['horas_estudio', 'paes_mat'])
+tramo = pd.cut(d['horas_estudio'], bins=range(0, 26, 2), right=False)
+resultado = d.groupby(tramo, observed=True)['paes_mat'].mean()</script></div></div></details><div class="lvl">Avanzado</div><details class="lec" id="honesto"><summary><span class="num">5</span><span>Color, accesibilidad y gráficos honestos</span><i class="chev">›</i></summary><div class="panel"><p>Un gráfico puede ser técnicamente correcto y aun así engañar:</p>
+<ul><li><b>Barras que no parten en cero</b>: una diferencia de 5 % parece del doble. En líneas se puede truncar el eje, si se dice.</li><li><b>Doble eje y</b>: con dos escalas elegidas a gusto se puede inventar cualquier relación.</li><li><b>Áreas y volúmenes</b>: si duplicas el lado de un ícono, su área se cuadruplica.</li></ul>
+<p>Edward Tufte propuso el <b>factor de mentira</b>: el tamaño del efecto que muestra el gráfico dividido por el tamaño del efecto en los datos. Lo honesto es cerca de 1.</p>
+<p>Sobre el color:</p>
+<ul><li>Usa una paleta <b>secuencial</b> para cantidades (claro → oscuro), <b>divergente</b> cuando hay un centro con sentido (por ejemplo, cambio positivo y negativo) y <b>categórica</b> para grupos sin orden.</li><li>Alrededor del 8 % de los hombres tiene alguna dificultad para distinguir colores, sobre todo rojo y verde. Paletas como <code>viridis</code> o <code>cividis</code> funcionan para casi todos, y conviene reforzar con etiquetas o formas, no solo con color.</li></ul><div class="ej demo" data-tipo="py" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+v = [52, 55]
+fig, axs = plt.subplots(1, 2, figsize=(7, 3))
+for ax, lim, t in [(axs[0], (50, 56), &#x27;eje truncado&#x27;), (axs[1], (0, 60), &#x27;eje desde cero&#x27;)]:
+    ax.bar([&#x27;A&#x27;, &#x27;B&#x27;], v, color=[&#x27;#b3bcc6&#x27;, &#x27;#264653&#x27;]); ax.set_ylim(*lim); ax.set_title(t)
+plt.show()</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="honesto-1" data-orden="0" data-rt="0.001" data-pista="visual = ((B − base) − (A − base)) / (A − base)" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejercicio 1</span><p>Dos barras muestran 52 y 55, con el eje y desde 50 hasta 56. En el dibujo, la barra B mide (55 − 50) y la A (52 − 50). Calcula el <b>factor de mentira</b>: (cambio visual relativo) / (cambio real relativo), donde cada cambio relativo es (B − A) / A. Guárdalo en <code>resultado</code>.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">A, B, base = 52, 55, 50
+visual = 
+real = 
+resultado = visual / real</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>A, B, base = 52, 55, 50
+visual = ((B - base) - (A - base)) / (A - base)
+real = (B - A) / A
+resultado = visual / real</code></pre></div><script type="text/plain" class="solcode">
+A, B, base = 52, 55, 50
+visual = ((B - base) - (A - base)) / (A - base)
+real = (B - A) / A
+resultado = visual / real</script></div></div></details><details class="lec" id="multiples"><summary><span class="num">6</span><span>Small multiples y contar una historia</span><i class="chev">›</i></summary><div class="panel"><p>Cuando quieres comparar la misma relación en varios grupos, en vez de un gráfico con diez colores haz <b>varios gráficos chicos con los mismos ejes</b> (<i>small multiples</i>). El ojo compara formas sin leer leyendas.</p>
+<pre><code>fig, axs = plt.subplots(2, 3, figsize=(9, 5), sharex=True, sharey=True)
+for ax, (nombre, g) in zip(axs.flat, df.groupby(&#x27;dependencia&#x27;)): ...</code></pre>
+<p>Para contar una historia con datos (en un informe, una presentación o un dashboard):</p>
+<ol><li>Empieza por la conclusión.</li><li>Un gráfico, una idea. Resalta lo importante con color y deja el resto en gris.</li><li>Da contexto: comparado con qué, desde cuándo, con cuánta incertidumbre.</li><li>Los dashboards interactivos (Plotly, Altair, D3, Power BI, Tableau) sirven para <b>explorar</b>. Para <b>explicar</b>, casi siempre gana un gráfico estático bien pensado.</li></ol><div class="ej demo" data-tipo="py" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+fig, axs = plt.subplots(1, 4, figsize=(10, 2.8), sharey=True)
+for ax, (dep, g) in zip(axs, df.groupby(&#x27;dependencia&#x27;)):
+    t = g.groupby(&#x27;quintil&#x27;)[&#x27;postula&#x27;].mean()
+    ax.plot(t.index, t.values, marker=&#x27;o&#x27;, color=&#x27;#264653&#x27;); ax.set_title(dep, fontsize=9)
+plt.show()</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="multiples-1" data-orden="0" data-rt="0.001" data-pista="pd.pivot_table(df, index=&#x27;region&#x27;, columns=&#x27;sexo&#x27;, values=&#x27;postula&#x27;, aggfunc=&#x27;mean&#x27;)" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejercicio 1</span><p>Prepara la tabla para un small multiple: tasa de postulación con <code>region</code> en las filas y <code>sexo</code> en las columnas. Guárdala en <code>resultado</code> y dibuja un panel por sexo (barras horizontales por región).</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import matplotlib.pyplot as plt
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+resultado = pd.pivot_table(df, index=&#x27;region&#x27;, columns=&#x27;sexo&#x27;, values=&#x27;postula&#x27;, aggfunc=&#x27;mean&#x27;)</code></pre></div><script type="text/plain" class="solcode">
+import matplotlib.pyplot as plt
+df = pd.read_csv('estudiantes.csv')
+resultado = pd.pivot_table(df, index='region', columns='sexo', values='postula', aggfunc='mean')</script></div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">Quieres comparar la PAES promedio de 12 comunas. ¿Qué gráfico eliges?</div><button class="op" data-ok="0">Torta</button><button class="op" data-ok="1">Barras horizontales ordenadas</button><button class="op" data-ok="0">Mapa de calor</button><button class="op" data-ok="0">Línea</button><div class="exp">Las posiciones sobre un eje común se comparan con precisión; ordenar ayuda a leer el ranking.</div></div><div class="q"><div class="p">¿Cuándo está bien que el eje y no empiece en cero?</div><button class="op" data-ok="0">Nunca</button><button class="op" data-ok="1">En gráficos de línea donde importa el cambio, si se indica claramente</button><button class="op" data-ok="0">Siempre en barras</button><button class="op" data-ok="0">Solo con datos negativos</button><div class="exp">En barras el largo es el dato, así que deben partir en cero. En líneas lo que importa es la forma.</div></div><div class="q"><div class="p">Para mostrar un cambio porcentual con valores positivos y negativos, ¿qué paleta?</div><button class="op" data-ok="0">Categórica</button><button class="op" data-ok="0">Secuencial</button><button class="op" data-ok="1">Divergente con el centro en 0</button><button class="op" data-ok="0">Arcoíris</button><div class="exp">La paleta divergente marca dos direcciones desde un centro con significado.</div></div><div class="q"><div class="p">Tienes 5.000 puntos en una dispersión y no se ve nada. ¿Qué haces?</div><button class="op" data-ok="0">Borrar puntos al azar</button><button class="op" data-ok="1">Transparencia, hexbin o promedios por tramo</button><button class="op" data-ok="0">Hacer los puntos más grandes</button><button class="op" data-ok="0">Una torta</button><div class="exp">Así se ve la densidad y la tendencia en lugar de una mancha.</div></div><div class="q"><div class="p">¿Qué conviene poner en el título de un gráfico de un informe?</div><button class="op" data-ok="0">Solo el nombre de las variables</button><button class="op" data-ok="1">La conclusión que el gráfico muestra</button><button class="op" data-ok="0">La fecha</button><button class="op" data-ok="0">Nada</button><div class="exp">Quien lo mira entiende el mensaje en segundos y después lo comprueba en el gráfico.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.</footer>
+</main></body></html>

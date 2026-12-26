@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deep learning · Aprende datos con Julito</title><meta name="description" content="Redes neuronales desde cero con NumPy: neuronas, backpropagation, entrenamiento, regularización y convoluciones.">
+<link rel="stylesheet" href="../assets/estilo.css?v=20261226"><script src="../assets/app.js?v=20261226" defer></script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="../">Aprende datos <span>con Julito</span></a><a class="home" href="../">‹ Inicio</a></div></header>
+<main class="wrap"><section class="hero"><h1>🧠 Deep learning</h1><p>Redes neuronales desde cero con NumPy: neuronas, backpropagation, entrenamiento, regularización y convoluciones.</p></section><p>Una red neuronal es una composición de funciones simples con millones de parámetros, ajustados con descenso de gradiente. Aquí la construyes <b>desde cero</b> con NumPy, para que no quede ninguna caja negra, y después usas la versión de scikit-learn.</p>
+<p>En el trabajo real se usa PyTorch, JAX o TensorFlow, que calculan los gradientes automáticamente y entrenan en GPU. No corren en este navegador, pero lo que hacen por dentro es exactamente lo de esta sección. Se usa <code>digitos.csv</code> (imágenes reales de 8 × 8, ver Búsqueda y recuperación) y algún ejemplo inventado.</p><div class="lvl">Básico</div><details class="lec" id="neurona"><summary><span class="num">1</span><span>La neurona y la función de activación</span><i class="chev">›</i></summary><div class="panel"><p>Una <b>neurona</b> calcula <code>a = f(w · x + b)</code>: un producto punto con pesos w, un sesgo b y una <b>función de activación</b> f.</p>
+<div class="tw"><table><thead><tr><th>activación</th><th>fórmula</th><th>uso</th></tr></thead><tbody><tr><td>sigmoide</td><td>1 / (1 + e⁻ᶻ)</td><td>salida de probabilidad binaria</td></tr><tr><td>tanh</td><td>(eᶻ − e⁻ᶻ)/(eᶻ + e⁻ᶻ)</td><td>capas ocultas, centrada en 0</td></tr><tr><td>ReLU</td><td>max(0, z)</td><td>la más usada en capas ocultas</td></tr><tr><td>softmax</td><td>eᶻⁱ / Σ eᶻʲ</td><td>salida de probabilidad entre varias clases</td></tr></tbody></table></div>
+<p>Sin activaciones no lineales, apilar capas no sirve: una composición de funciones lineales sigue siendo lineal. Con ellas, una red con una capa oculta suficientemente ancha puede aproximar casi cualquier función (teorema de aproximación universal), aunque en la práctica las redes <b>profundas</b> aprenden mejor con menos neuronas.</p>
+<p>Una neurona con sigmoide es exactamente una <b>regresión logística</b>.</p><div class="ej demo" data-tipo="py" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">z = np.linspace(-3, 3, 7)
+print(&#x27;z      &#x27;, z)
+print(&#x27;ReLU   &#x27;, np.maximum(0, z))
+print(&#x27;sigm.  &#x27;, (1 / (1 + np.exp(-z))).round(3))
+e = np.exp(z - z.max()); print(&#x27;softmax&#x27;, (e / e.sum()).round(3))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="neurona-1" data-orden="1" data-rt="0.001" data-pista="e = np.exp(z - z.max()); return e / e.sum()" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 1</span><p>Implementa <code>softmax</code> de forma <b>estable</b> (resta el máximo antes de exponenciar) y guarda en <code>resultado</code> el softmax de <code>[2.0, 1.0, 0.1, 1000.0]</code>. La versión ingenua daría <code>nan</code> por desborde.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">def softmax(z):
+    z = np.asarray(z, float)
+    
+resultado = softmax([2.0, 1.0, 0.1, 1000.0])</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>def softmax(z):
+    z = np.asarray(z, float)
+    e = np.exp(z - z.max())
+    return e / e.sum()
+resultado = softmax([2.0, 1.0, 0.1, 1000.0])</code></pre></div><script type="text/plain" class="solcode">
+def softmax(z):
+    z = np.asarray(z, float)
+    e = np.exp(z - z.max())
+    return e / e.sum()
+resultado = softmax([2.0, 1.0, 0.1, 1000.0])</script></div></div></details><details class="lec" id="backprop"><summary><span class="num">2</span><span>Backpropagation desde cero</span><i class="chev">›</i></summary><div class="panel"><p><b>XOR</b> (1 si las dos entradas son distintas) no se puede separar con una recta, así que una sola neurona no lo aprende. Una capa oculta sí.</p>
+<p>Entrenar tiene dos pasadas:</p>
+<ol><li><b>Hacia adelante</b>: calcular la predicción capa por capa.</li><li><b>Hacia atrás</b> (<i>backpropagation</i>): calcular el gradiente de la pérdida respecto de cada peso, aplicando la <b>regla de la cadena</b> desde la salida hacia la entrada, y actualizar cada peso con descenso de gradiente.</li></ol>
+<p>Con sigmoide en la salida y entropía cruzada como pérdida, el gradiente en la salida queda muy simple: <code>p − y</code>. Para tanh, la derivada es <code>1 − tanh²</code>.</p>
+<pre><code>dz2 = (p - y) / n                      # salida
+dW2 = h.T @ dz2;  db2 = dz2.sum(0)
+dh  = dz2 @ W2.T * (1 - h ** 2)        # regla de la cadena por tanh
+dW1 = X.T @ dh;   db1 = dh.sum(0)</code></pre><div class="ej demo" data-tipo="py" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">rng = np.random.default_rng(1)
+Xs = np.array([[0, 0], [0, 1], [1, 0], [1, 1.0]])
+ys = np.array([[0], [1], [1], [0.0]])
+W1, b1 = rng.normal(0, 1, (2, 4)), np.zeros(4)
+W2, b2 = rng.normal(0, 1, (4, 1)), np.zeros(1)
+sig = lambda z: 1 / (1 + np.exp(-z))
+for _ in range(5000):
+    h = np.tanh(Xs @ W1 + b1)            # capa oculta
+    p = sig(h @ W2 + b2)                 # salida
+    dz2 = (p - ys) / 4
+    dh = dz2 @ W2.T * (1 - h ** 2)
+    W2 -= 1.0 * h.T @ dz2; b2 -= 1.0 * dz2.sum(0)
+    W1 -= 1.0 * Xs.T @ dh; b1 -= 1.0 * dh.sum(0)
+print(p.round(3).ravel())</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="backprop-1" data-orden="1" data-rt="0.001" data-pista="Calcula dh antes de cambiar W2, porque dh usa el W2 de antes." data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 1</span><p>Completa la pasada hacia atrás y las actualizaciones con tasa de aprendizaje 1,0 (como en el texto). Después de las 5.000 iteraciones, guarda en <code>resultado</code> la <b>lista de predicciones redondeadas</b> (<code>p.round().ravel()</code>): debería ser <code>[0, 1, 1, 0]</code>.</p></div><textarea class="code" rows="15" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">rng = np.random.default_rng(1)
+Xs = np.array([[0, 0], [0, 1], [1, 0], [1, 1.0]])
+ys = np.array([[0], [1], [1], [0.0]])
+W1, b1 = rng.normal(0, 1, (2, 4)), np.zeros(4)
+W2, b2 = rng.normal(0, 1, (4, 1)), np.zeros(1)
+sig = lambda z: 1 / (1 + np.exp(-z))
+for _ in range(5000):
+    h = np.tanh(Xs @ W1 + b1)            # capa oculta
+    p = sig(h @ W2 + b2)                 # salida
+    dz2 = (p - ys) / 4
+    # completa: dW2, db2, dh, dW1, db1 y las actualizaciones
+    
+resultado = list(p.round().ravel())</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>rng = np.random.default_rng(1)
+Xs = np.array([[0, 0], [0, 1], [1, 0], [1, 1.0]])
+ys = np.array([[0], [1], [1], [0.0]])
+W1, b1 = rng.normal(0, 1, (2, 4)), np.zeros(4)
+W2, b2 = rng.normal(0, 1, (4, 1)), np.zeros(1)
+sig = lambda z: 1 / (1 + np.exp(-z))
+for _ in range(5000):
+    h = np.tanh(Xs @ W1 + b1)            # capa oculta
+    p = sig(h @ W2 + b2)                 # salida
+    dz2 = (p - ys) / 4
+    dh = dz2 @ W2.T * (1 - h ** 2)
+    W2 -= 1.0 * h.T @ dz2; b2 -= 1.0 * dz2.sum(0)
+    W1 -= 1.0 * Xs.T @ dh; b1 -= 1.0 * dh.sum(0)
+resultado = list(p.round().ravel())</code></pre></div><script type="text/plain" class="solcode">
+rng = np.random.default_rng(1)
+Xs = np.array([[0, 0], [0, 1], [1, 0], [1, 1.0]])
+ys = np.array([[0], [1], [1], [0.0]])
+W1, b1 = rng.normal(0, 1, (2, 4)), np.zeros(4)
+W2, b2 = rng.normal(0, 1, (4, 1)), np.zeros(1)
+sig = lambda z: 1 / (1 + np.exp(-z))
+for _ in range(5000):
+    h = np.tanh(Xs @ W1 + b1)            # capa oculta
+    p = sig(h @ W2 + b2)                 # salida
+    dz2 = (p - ys) / 4
+    dh = dz2 @ W2.T * (1 - h ** 2)
+    W2 -= 1.0 * h.T @ dz2; b2 -= 1.0 * dz2.sum(0)
+    W1 -= 1.0 * Xs.T @ dh; b1 -= 1.0 * dh.sum(0)
+resultado = list(p.round().ravel())</script></div></div></details><div class="lvl">Intermedio</div><details class="lec" id="mlp"><summary><span class="num">3</span><span>Una red para reconocer dígitos</span><i class="chev">›</i></summary><div class="panel"><p>Para problemas reales conviene una librería. <code>MLPClassifier</code> de scikit-learn es una red densa (<i>perceptrón multicapa</i>) entrenada con Adam.</p>
+<pre><code>from sklearn.neural_network import MLPClassifier
+red = MLPClassifier(hidden_layer_sizes=(64,), max_iter=300, random_state=0)</code></pre>
+<p>Mismo protocolo de siempre: se elige la arquitectura y la regularización con <b>validación</b>, y la prueba se mira <b>una vez</b>. Las entradas deben estar en escalas parecidas: aquí se dividen los píxeles por 16 para dejarlos entre 0 y 1.</p>
+<p>Para imágenes más grandes, una red densa trata cada píxel como independiente y no aprovecha que los píxeles vecinos se parecen. Para eso están las convoluciones.</p><div class="ej demo" data-tipo="py" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">d = pd.read_csv(&#x27;digitos.csv&#x27;)
+X = d.drop(columns=&#x27;digito&#x27;).to_numpy(float) / 16
+y = d[&#x27;digito&#x27;].to_numpy()
+from sklearn.model_selection import train_test_split
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.neural_network import MLPClassifier
+red = MLPClassifier(hidden_layer_sizes=(64,), max_iter=300, random_state=0).fit(X_tr, y_tr)
+print(&#x27;entrenamiento:&#x27;, round(red.score(X_tr, y_tr), 3), &#x27; validación:&#x27;, round(red.score(X_va, y_va), 3))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="mlp-1" data-orden="1" data-rt="0.001" data-pista="Guarda la exactitud de validación de cada opción, elige la mejor y solo esa la mides en prueba. Guarda la arquitectura como str(mejor)." data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 1</span><p>Prueba capas ocultas de tamaño <code>(16,)</code>, <code>(64,)</code> y <code>(128, 64)</code> (con <code>max_iter=300, random_state=0</code>), elige la de <b>mejor exactitud en validación</b> y guarda en <code>resultado</code> la lista <code>[arquitectura_elegida, exactitud_en_prueba]</code>, con la arquitectura como tupla.</p></div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">d = pd.read_csv(&#x27;digitos.csv&#x27;)
+X = d.drop(columns=&#x27;digito&#x27;).to_numpy(float) / 16
+y = d[&#x27;digito&#x27;].to_numpy()
+from sklearn.model_selection import train_test_split
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.neural_network import MLPClassifier
+opciones = [(16,), (64,), (128, 64)]
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>d = pd.read_csv(&#x27;digitos.csv&#x27;)
+X = d.drop(columns=&#x27;digito&#x27;).to_numpy(float) / 16
+y = d[&#x27;digito&#x27;].to_numpy()
+from sklearn.model_selection import train_test_split
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.neural_network import MLPClassifier
+opciones = [(16,), (64,), (128, 64)]
+va = {h: MLPClassifier(hidden_layer_sizes=h, max_iter=300, random_state=0).fit(X_tr, y_tr).score(X_va, y_va) for h in opciones}
+mejor = max(va, key=va.get)
+red = MLPClassifier(hidden_layer_sizes=mejor, max_iter=300, random_state=0).fit(X_tr, y_tr)
+resultado = [str(mejor), red.score(X_te, y_te)]</code></pre></div><script type="text/plain" class="solcode">
+d = pd.read_csv('digitos.csv')
+X = d.drop(columns='digito').to_numpy(float) / 16
+y = d['digito'].to_numpy()
+from sklearn.model_selection import train_test_split
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.neural_network import MLPClassifier
+opciones = [(16,), (64,), (128, 64)]
+va = {h: MLPClassifier(hidden_layer_sizes=h, max_iter=300, random_state=0).fit(X_tr, y_tr).score(X_va, y_va) for h in opciones}
+mejor = max(va, key=va.get)
+red = MLPClassifier(hidden_layer_sizes=mejor, max_iter=300, random_state=0).fit(X_tr, y_tr)
+resultado = [str(mejor), red.score(X_te, y_te)]</script></div></div></details><details class="lec" id="entrenar"><summary><span class="num">4</span><span>Entrenar bien: tasa, épocas y regularización</span><i class="chev">›</i></summary><div class="panel"><p>Lo que más decide si una red aprende:</p>
+<ul><li><b>Tasa de aprendizaje</b>: el hiperparámetro más importante. Se prueba en escala logarítmica (1e-4, 1e-3, 1e-2…).</li><li><b>Tamaño de lote</b> (<i>batch</i>): lotes chicos dan gradientes ruidosos y a veces mejor generalización; lotes grandes aprovechan mejor la GPU.</li><li><b>Épocas</b>: cuántas veces se recorren los datos. Las <b>curvas de aprendizaje</b> (pérdida de entrenamiento y validación por época) muestran cuándo empieza el sobreajuste: la de entrenamiento sigue bajando y la de validación sube.</li><li><b>Regularización</b>: <i>early stopping</i> (parar cuando la validación deja de mejorar), <i>weight decay</i> o penalización L2 (<code>alpha</code> en scikit-learn), <i>dropout</i> (apagar neuronas al azar durante el entrenamiento) y <b>aumentar datos</b> (en imágenes: rotar, recortar, cambiar el brillo).</li><li><b>Normalización</b> de capas (<i>batch norm</i>, <i>layer norm</i>) e <b>inicialización</b> cuidadosa de los pesos ayudan a que redes profundas entrenen de forma estable.</li></ul><div class="ej demo" data-tipo="py" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">d = pd.read_csv(&#x27;digitos.csv&#x27;)
+X = d.drop(columns=&#x27;digito&#x27;).to_numpy(float) / 16
+y = d[&#x27;digito&#x27;].to_numpy()
+from sklearn.model_selection import train_test_split
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.neural_network import MLPClassifier
+for a in [1e-4, 1e-2, 1]:
+    red = MLPClassifier(hidden_layer_sizes=(64,), alpha=a, max_iter=300, random_state=0).fit(X_tr, y_tr)
+    print(&#x27;alpha&#x27;, a, &#x27; entrenamiento&#x27;, round(red.score(X_tr, y_tr), 3), &#x27; validación&#x27;, round(red.score(X_va, y_va), 3))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="entrenar-1" data-orden="1" data-rt="0.001" data-pista="[int(curva.argmin()) + 1, curva.min()]" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 1</span><p>Entrena <code>MLPClassifier(hidden_layer_sizes=(64,), max_iter=300, random_state=0)</code> y guarda en <code>resultado</code> la <b>época con menor pérdida</b>: el índice (desde 1) del mínimo de <code>red.loss_curve_</code>, junto con su valor, como lista <code>[epoca, perdida]</code>.</p></div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">d = pd.read_csv(&#x27;digitos.csv&#x27;)
+X = d.drop(columns=&#x27;digito&#x27;).to_numpy(float) / 16
+y = d[&#x27;digito&#x27;].to_numpy()
+from sklearn.model_selection import train_test_split
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.neural_network import MLPClassifier
+red = MLPClassifier(hidden_layer_sizes=(64,), max_iter=300, random_state=0).fit(X_tr, y_tr)
+curva = np.array(red.loss_curve_)
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>d = pd.read_csv(&#x27;digitos.csv&#x27;)
+X = d.drop(columns=&#x27;digito&#x27;).to_numpy(float) / 16
+y = d[&#x27;digito&#x27;].to_numpy()
+from sklearn.model_selection import train_test_split
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.neural_network import MLPClassifier
+red = MLPClassifier(hidden_layer_sizes=(64,), max_iter=300, random_state=0).fit(X_tr, y_tr)
+curva = np.array(red.loss_curve_)
+resultado = [int(curva.argmin()) + 1, curva.min()]</code></pre></div><script type="text/plain" class="solcode">
+d = pd.read_csv('digitos.csv')
+X = d.drop(columns='digito').to_numpy(float) / 16
+y = d['digito'].to_numpy()
+from sklearn.model_selection import train_test_split
+X_resto, X_te, y_resto, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_resto, y_resto, test_size=0.25, random_state=0, stratify=y_resto)
+from sklearn.neural_network import MLPClassifier
+red = MLPClassifier(hidden_layer_sizes=(64,), max_iter=300, random_state=0).fit(X_tr, y_tr)
+curva = np.array(red.loss_curve_)
+resultado = [int(curva.argmin()) + 1, curva.min()]</script></div></div></details><div class="lvl">Avanzado</div><details class="lec" id="convolucion"><summary><span class="num">5</span><span>Convoluciones</span><i class="chev">›</i></summary><div class="panel"><p>Una <b>convolución</b> desliza un filtro pequeño (por ejemplo de 3 × 3) por la imagen y en cada posición calcula la suma de los productos. Un mismo filtro se usa en toda la imagen (<b>pesos compartidos</b>), así que:</p>
+<ul><li>Detecta un patrón (un borde, una esquina) <b>donde sea que aparezca</b>.</li><li>Tiene muy pocos parámetros: un filtro de 3 × 3 son 9 pesos y un sesgo, sea la imagen de 8 × 8 o de 4.000 × 4.000.</li></ul>
+<p>Una <b>red convolucional</b> (CNN) apila capas de filtros: las primeras aprenden bordes, las siguientes formas, las últimas objetos. El <b>pooling</b> (por ejemplo, el máximo de cada bloque de 2 × 2) reduce el tamaño y da algo de tolerancia a desplazamientos.</p>
+<p>Con una imagen de n × n y un filtro de k × k, sin relleno, la salida es de (n − k + 1) × (n − k + 1).</p><div class="ej demo" data-tipo="py" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">d = pd.read_csv(&#x27;digitos.csv&#x27;)
+X = d.drop(columns=&#x27;digito&#x27;).to_numpy(float) / 16
+y = d[&#x27;digito&#x27;].to_numpy()
+img = X[0].reshape(8, 8)
+sobel = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1.0]])
+out = np.array([[(img[i:i+3, j:j+3] * sobel).sum() for j in range(6)] for i in range(6)])
+print(out.round(1))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="convolucion-1" data-orden="1" data-rt="0.001" data-pista="El max pooling 2 × 2 de una matriz de 6 × 6: salida.reshape(3, 2, 3, 2).max(axis=(1, 3)). Puedes devolverlo como DataFrame." data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 1</span><p>Escribe <code>conv2d(img, filtro)</code> (sin relleno, paso 1) y aplica el filtro Sobel vertical del ejemplo a la imagen <code>X[0]</code>. Después aplica <b>max pooling de 2 × 2</b> a la salida de 6 × 6 (quedan 3 × 3). Guarda en <code>resultado</code> la matriz de 3 × 3.</p></div><textarea class="code" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">d = pd.read_csv(&#x27;digitos.csv&#x27;)
+X = d.drop(columns=&#x27;digito&#x27;).to_numpy(float) / 16
+y = d[&#x27;digito&#x27;].to_numpy()
+img = X[0].reshape(8, 8)
+sobel = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1.0]])
+def conv2d(img, f):
+    k = f.shape[0]
+    n = img.shape[0] - k + 1
+    
+salida = conv2d(img, sobel)
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>d = pd.read_csv(&#x27;digitos.csv&#x27;)
+X = d.drop(columns=&#x27;digito&#x27;).to_numpy(float) / 16
+y = d[&#x27;digito&#x27;].to_numpy()
+img = X[0].reshape(8, 8)
+sobel = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1.0]])
+def conv2d(img, f):
+    k = f.shape[0]
+    n = img.shape[0] - k + 1
+    return np.array([[(img[i:i+k, j:j+k] * f).sum() for j in range(n)] for i in range(n)])
+salida = conv2d(img, sobel)
+resultado = pd.DataFrame(salida.reshape(3, 2, 3, 2).max(axis=(1, 3)))</code></pre></div><script type="text/plain" class="solcode">
+d = pd.read_csv('digitos.csv')
+X = d.drop(columns='digito').to_numpy(float) / 16
+y = d['digito'].to_numpy()
+img = X[0].reshape(8, 8)
+sobel = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1.0]])
+def conv2d(img, f):
+    k = f.shape[0]
+    n = img.shape[0] - k + 1
+    return np.array([[(img[i:i+k, j:j+k] * f).sum() for j in range(n)] for i in range(n)])
+salida = conv2d(img, sobel)
+resultado = pd.DataFrame(salida.reshape(3, 2, 3, 2).max(axis=(1, 3)))</script></div><div class="ej" data-tipo="py" data-id="convolucion-2" data-orden="1" data-rt="0.001" data-pista="Cada filtro tiene un peso por posición y canal, más un sesgo." data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 2</span><p>Cuenta parámetros. Una capa convolucional con <b>32 filtros de 3 × 3</b> sobre una imagen de <b>3 canales</b> (color) tiene 32 × (3 × 3 × 3 + 1) parámetros. Una capa densa que conecta una imagen de 32 × 32 × 3 con <b>32 neuronas</b> tiene (32·32·3 + 1) × 32. Guarda en <code>resultado</code> la lista <code>[parametros_conv, parametros_densa]</code>.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">parametros_conv = 
+parametros_densa = 
+resultado = [parametros_conv, parametros_densa]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>parametros_conv = 32 * (3 * 3 * 3 + 1)
+parametros_densa = (32 * 32 * 3 + 1) * 32
+resultado = [parametros_conv, parametros_densa]</code></pre></div><script type="text/plain" class="solcode">
+parametros_conv = 32 * (3 * 3 * 3 + 1)
+parametros_densa = (32 * 32 * 3 + 1) * 32
+resultado = [parametros_conv, parametros_densa]</script></div></div></details><details class="lec" id="arquitecturas"><summary><span class="num">6</span><span>Arquitecturas y transferencia</span><i class="chev">›</i></summary><div class="panel"><ul><li><b>CNN</b> (ResNet, EfficientNet): imágenes. Las <b>conexiones residuales</b> (<code>x + f(x)</code>) permitieron entrenar redes de cientos de capas, porque el gradiente fluye por el atajo.</li><li><b>Redes recurrentes</b> (RNN, LSTM, GRU): secuencias, procesando un elemento a la vez con una memoria. Sufren con secuencias largas y no se paralelizan bien.</li><li><b>Transformers</b>: secuencias, con <b>atención</b> (cada elemento mira a todos los demás). Se paralelizan muy bien y hoy dominan texto, audio y, cada vez más, imágenes. Los ves en detalle en el curso de LLM.</li></ul>
+<p><b>Transferencia de aprendizaje</b>: en vez de entrenar desde cero, tomas una red ya entrenada con millones de ejemplos y ajustas solo las últimas capas con tus datos. Con pocos datos, casi siempre gana. Es la forma normal de trabajar hoy.</p>
+<p>Lo que no cambia con la arquitectura: separar entrenamiento, validación y prueba, cuidar las fugas y revisar los errores por grupo.</p><div class="ej demo" data-tipo="py" data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">for nombre, capas in [(&#x27;densa chica&#x27;, [64, 16, 10]), (&#x27;densa grande&#x27;, [64, 128, 64, 10])]:
+    p = sum((a + 1) * b for a, b in zip(capas, capas[1:]))
+    print(nombre, capas, &#x27;→&#x27;, p, &#x27;parámetros&#x27;)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="arquitecturas-1" data-orden="0" data-rt="0.001" data-pista="Entre una capa de a neuronas y otra de b hay a × b pesos y b sesgos." data-pkgs="scikit-learn"><div class="en"><span class="pill">Ejercicio 1</span><p>Escribe una función que cuente los parámetros (pesos más sesgos) de una red densa a partir de la lista de tamaños de sus capas, y guarda en <code>resultado</code> los parámetros de una red <code>[784, 256, 128, 10]</code> (la clásica para MNIST).</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">def parametros(capas):
+    
+resultado = parametros([784, 256, 128, 10])</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>def parametros(capas):
+    return sum((a + 1) * b for a, b in zip(capas, capas[1:]))
+resultado = parametros([784, 256, 128, 10])</code></pre></div><script type="text/plain" class="solcode">
+def parametros(capas):
+    return sum((a + 1) * b for a, b in zip(capas, capas[1:]))
+resultado = parametros([784, 256, 128, 10])</script></div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">¿Por qué hacen falta activaciones no lineales?</div><button class="op" data-ok="0">Para acelerar</button><button class="op" data-ok="1">Porque sin ellas, muchas capas equivalen a una sola transformación lineal</button><button class="op" data-ok="0">Para reducir parámetros</button><button class="op" data-ok="0">Para normalizar</button><div class="exp">La composición de funciones lineales es lineal.</div></div><div class="q"><div class="p">La pérdida de entrenamiento baja y la de validación empieza a subir. ¿Qué haces?</div><button class="op" data-ok="0">Entrenar más</button><button class="op" data-ok="1">Parar antes (early stopping) o regularizar</button><button class="op" data-ok="0">Subir la tasa de aprendizaje</button><button class="op" data-ok="0">Quitar la validación</button><div class="exp">Es el inicio del sobreajuste.</div></div><div class="q"><div class="p">¿Qué ventaja tiene una convolución frente a una capa densa en imágenes?</div><button class="op" data-ok="0">Más parámetros</button><button class="op" data-ok="1">Pesos compartidos: detecta el mismo patrón en cualquier lugar con pocos parámetros</button><button class="op" data-ok="0">No necesita entrenamiento</button><button class="op" data-ok="0">Funciona sin GPU</button><div class="exp">Además aprovecha que los píxeles vecinos están relacionados.</div></div><div class="q"><div class="p">Tienes 800 fotos etiquetadas. ¿Qué estrategia suele funcionar mejor?</div><button class="op" data-ok="0">Entrenar una CNN desde cero</button><button class="op" data-ok="1">Transferencia: ajustar una red preentrenada</button><button class="op" data-ok="0">Una regresión lineal sobre píxeles</button><button class="op" data-ok="0">No se puede</button><div class="exp">La red preentrenada ya aprendió bordes y formas; tú solo ajustas el final.</div></div><div class="q"><div class="p">¿Qué calcula backpropagation?</div><button class="op" data-ok="0">La predicción</button><button class="op" data-ok="1">Los gradientes de la pérdida respecto de todos los pesos, con la regla de la cadena</button><button class="op" data-ok="0">La tasa de aprendizaje</button><button class="op" data-ok="0">El número de capas</button><div class="exp">El descenso de gradiente usa esos gradientes para actualizar los pesos.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.</footer>
+</main></body></html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Datos a gran escala · Aprende datos con Julito</title><meta name="description" content="Qué cambia cuando los datos no caben en tu computador: procesar por partes, MapReduce, Spark, streaming y bases NoSQL.">
+<link rel="stylesheet" href="../assets/estilo.css?v=20261226"><script src="../assets/app.js?v=20261226" defer></script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="../">Aprende datos <span>con Julito</span></a><a class="home" href="../">‹ Inicio</a></div></header>
+<main class="wrap"><section class="hero"><h1>🏭 Datos a gran escala</h1><p>Qué cambia cuando los datos no caben en tu computador: procesar por partes, MapReduce, Spark, streaming y bases NoSQL.</p></section><p>Hasta aquí todo cabe en memoria. Con cientos de millones de filas, eso deja de ser cierto y cambian las herramientas, pero <b>las ideas son pocas</b>: dividir el trabajo en partes independientes, mover el cálculo hacia los datos y no hacer dos veces lo mismo.</p>
+<p>Aquí practicas esas ideas en Python puro con datos chicos, para que entiendas qué hacen por dentro Hadoop, Spark o Kafka. El código de verdad con esas herramientas se parece mucho.</p><div class="lvl">Básico</div><details class="lec" id="costo"><summary><span class="num">1</span><span>Cuánto cuesta un cálculo</span><i class="chev">›</i></summary><div class="panel"><p>Antes de escalar, mide. Tres preguntas:</p>
+<ol><li><b>¿Cuánta memoria?</b> Un DataFrame de 100 millones de filas y 10 columnas numéricas (8 bytes cada valor) ocupa unos 8 GB. <code>df.memory_usage(deep=True)</code> lo dice. Bajar tipos (<code>int64</code> → <code>int32</code>, texto repetido → <code>category</code>) suele ahorrar la mitad o más.</li><li><b>¿Cuántas operaciones?</b> Recorrer una vez es O(n); comparar todos contra todos es O(n²). Con un millón de filas, n² es un billón: no termina. Ordenar es O(n log n); buscar en un índice o en un diccionario, casi O(1).</li><li><b>¿Dónde están los datos?</b> Leer del disco o de la red es miles de veces más lento que de la memoria. Formatos <b>columnares</b> como Parquet guardan cada columna junta y comprimida: si solo necesitas 3 de 50 columnas, solo lees esas.</li></ol><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+print(&#x27;bytes:&#x27;, df.memory_usage(deep=True).sum())
+d2 = df.astype({&#x27;region&#x27;: &#x27;category&#x27;, &#x27;comuna&#x27;: &#x27;category&#x27;, &#x27;dependencia&#x27;: &#x27;category&#x27;, &#x27;sexo&#x27;: &#x27;category&#x27;})
+print(&#x27;bytes con category:&#x27;, d2.memory_usage(deep=True).sum())</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="costo-1" data-orden="0" data-rt="0.05" data-pista="df.astype({&#x27;region&#x27;: &#x27;category&#x27;, ..., &#x27;quintil&#x27;: &#x27;int8&#x27;, ...})"><div class="en"><span class="pill">Ejercicio 1</span><p>Convierte <code>region</code>, <code>comuna</code>, <code>dependencia</code> y <code>sexo</code> a <code>category</code> y <code>quintil</code>, <code>preu</code> y <code>postula</code> a <code>int8</code>. Guarda en <code>resultado</code> la <b>proporción de memoria que ahorras</b> (1 − nueva / original), con <code>memory_usage(deep=True).sum()</code>.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+antes = df.memory_usage(deep=True).sum()
+d2 = 
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+antes = df.memory_usage(deep=True).sum()
+d2 = df.astype({&#x27;region&#x27;: &#x27;category&#x27;, &#x27;comuna&#x27;: &#x27;category&#x27;, &#x27;dependencia&#x27;: &#x27;category&#x27;, &#x27;sexo&#x27;: &#x27;category&#x27;, &#x27;quintil&#x27;: &#x27;int8&#x27;, &#x27;preu&#x27;: &#x27;int8&#x27;, &#x27;postula&#x27;: &#x27;int8&#x27;})
+resultado = 1 - d2.memory_usage(deep=True).sum() / antes</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+antes = df.memory_usage(deep=True).sum()
+d2 = df.astype({'region': 'category', 'comuna': 'category', 'dependencia': 'category', 'sexo': 'category', 'quintil': 'int8', 'preu': 'int8', 'postula': 'int8'})
+resultado = 1 - d2.memory_usage(deep=True).sum() / antes</script></div></div></details><details class="lec" id="partes"><summary><span class="num">2</span><span>Procesar por partes</span><i class="chev">›</i></summary><div class="panel"><p>Si un archivo no cabe en memoria, léelo <b>por pedazos</b> y combina resultados parciales:</p>
+<pre><code>total = 0
+for parte in pd.read_csv(&#x27;pedidos.csv&#x27;, chunksize=200):
+    total += (parte[&#x27;estado&#x27;] == &#x27;cancelado&#x27;).sum()</code></pre>
+<p>Algunas cuentas se combinan fácil: sumas, conteos, mínimos y máximos. Otras requieren guardar más: para un <b>promedio</b> guarda suma y conteo (no promedies los promedios); para una <b>varianza</b>, suma, suma de cuadrados y conteo. La <b>mediana</b> exacta no se puede combinar así; se usan aproximaciones (cuantiles aproximados, <i>t-digest</i>).</p>
+<p>Esta idea (resultados parciales que se pueden juntar) es la base de todo lo que sigue.</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">total = 0
+for parte in pd.read_csv(&#x27;pedidos.csv&#x27;, chunksize=200):
+    total += (parte[&#x27;estado&#x27;] == &#x27;cancelado&#x27;).sum()
+print(&#x27;cancelados:&#x27;, total)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="partes-1" data-orden="0" data-rt="0.001" data-pista="sumas = sumas.add(g.sum(), fill_value=0) y lo mismo con g.count()."><div class="en"><span class="pill">Ejercicio 1</span><p>Leyendo <code>estudiantes.csv</code> de a 500 filas, calcula el <b>promedio de <code>nem</code> por <code>dependencia</code></b> combinando sumas y conteos parciales. Guarda la Series en <code>resultado</code> (debe coincidir con calcularlo de una vez).</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">sumas = pd.Series(dtype=float)
+conteos = pd.Series(dtype=float)
+for parte in pd.read_csv(&#x27;estudiantes.csv&#x27;, chunksize=500):
+    g = parte.groupby(&#x27;dependencia&#x27;)[&#x27;nem&#x27;]
+    
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>sumas = pd.Series(dtype=float)
+conteos = pd.Series(dtype=float)
+for parte in pd.read_csv(&#x27;estudiantes.csv&#x27;, chunksize=500):
+    g = parte.groupby(&#x27;dependencia&#x27;)[&#x27;nem&#x27;]
+    sumas = sumas.add(g.sum(), fill_value=0)
+    conteos = conteos.add(g.count(), fill_value=0)
+resultado = sumas / conteos</code></pre></div><script type="text/plain" class="solcode">
+sumas = pd.Series(dtype=float)
+conteos = pd.Series(dtype=float)
+for parte in pd.read_csv('estudiantes.csv', chunksize=500):
+    g = parte.groupby('dependencia')['nem']
+    sumas = sumas.add(g.sum(), fill_value=0)
+    conteos = conteos.add(g.count(), fill_value=0)
+resultado = sumas / conteos</script></div></div></details><div class="lvl">Intermedio</div><details class="lec" id="mapreduce"><summary><span class="num">3</span><span>MapReduce</span><i class="chev">›</i></summary><div class="panel"><p><b>MapReduce</b> es una receta para repartir un cálculo entre muchas máquinas:</p>
+<ol><li><b>Map</b>: cada máquina toma su pedazo de datos y emite pares (clave, valor). Por ejemplo, por cada palabra de un texto, (palabra, 1).</li><li><b>Shuffle</b>: el sistema junta todos los pares con la misma clave en la misma máquina.</li><li><b>Reduce</b>: para cada clave, combina sus valores. Por ejemplo, suma los unos.</li></ol>
+<p>El conteo de palabras es el "hola mundo" de MapReduce. Lo importante es que map trabaja con un registro a la vez y reduce con una clave a la vez, así que todo se puede hacer en paralelo. El shuffle (mover datos por la red) suele ser lo más caro, por eso existen los <b>combiners</b>: pre-reducir en cada máquina antes de enviar.</p>
+<p>Hadoop implementó esta idea sobre el sistema de archivos distribuido HDFS, que guarda cada archivo en bloques replicados en varias máquinas.</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from collections import defaultdict
+textos = [&#x27;hola mundo&#x27;, &#x27;hola datos&#x27;, &#x27;datos y mas datos&#x27;]
+pares = [(p, 1) for t in textos for p in t.split()]          # map
+grupos = defaultdict(list)
+for k, v in pares: grupos[k].append(v)                      # shuffle
+print({k: sum(v) for k, v in grupos.items()})                # reduce</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="mapreduce-1" data-orden="0" data-rt="0.001" data-pista="Suma los valores por clave y después ordena. Puedes devolver una Series con las 5 más frecuentes."><div class="en"><span class="pill">Ejercicio 1</span><p>Haz un <b>conteo de palabras</b> al estilo MapReduce sobre <code>resenas.csv</code> (texto en minúsculas, separando por espacios y quitando <code>.,!</code> de los bordes de cada palabra). Guarda en <code>resultado</code> un diccionario con las <b>5 palabras más frecuentes</b> y sus conteos.</p></div><textarea class="code" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from collections import defaultdict
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+pares = []
+for t in r[&#x27;texto&#x27;]:
+    for p in t.lower().split():
+        p = p.strip(&#x27;.,!&#x27;)
+        if p:
+            pares.append((p, 1))
+conteo = defaultdict(int)
+
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from collections import defaultdict
+r = pd.read_csv(&#x27;resenas.csv&#x27;)
+pares = []
+for t in r[&#x27;texto&#x27;]:
+    for p in t.lower().split():
+        p = p.strip(&#x27;.,!&#x27;)
+        if p:
+            pares.append((p, 1))
+conteo = defaultdict(int)
+for k, v in pares:
+    conteo[k] += v
+resultado = pd.Series(conteo).sort_values(ascending=False).head(5)</code></pre></div><script type="text/plain" class="solcode">
+from collections import defaultdict
+r = pd.read_csv('resenas.csv')
+pares = []
+for t in r['texto']:
+    for p in t.lower().split():
+        p = p.strip('.,!')
+        if p:
+            pares.append((p, 1))
+conteo = defaultdict(int)
+for k, v in pares:
+    conteo[k] += v
+resultado = pd.Series(conteo).sort_values(ascending=False).head(5)</script></div></div></details><details class="lec" id="spark"><summary><span class="num">4</span><span>Spark y la evaluación perezosa</span><i class="chev">›</i></summary><div class="panel"><p><b>Spark</b> mejora MapReduce guardando resultados intermedios <b>en memoria</b> y planificando el trabajo completo antes de ejecutarlo.</p>
+<ul><li>Las <b>transformaciones</b> (<code>filter</code>, <code>map</code>, <code>groupBy</code>, <code>join</code>) no hacen nada al llamarlas: solo agregan un paso al plan. Eso es <b>evaluación perezosa</b>.</li><li>Las <b>acciones</b> (<code>count</code>, <code>collect</code>, <code>write</code>) disparan la ejecución del plan entero. Con el plan completo, Spark puede reordenar pasos (filtrar antes de unir) y evitar leer columnas que no se usan.</li><li>Hoy se usa sobre todo con <b>DataFrames de Spark</b> o con <b>Spark SQL</b>, que se escriben casi igual que pandas y SQL:</li></ul>
+<pre><code>df.filter(df.estado == &#x27;entregado&#x27;).groupBy(&#x27;region&#x27;).agg(F.sum(&#x27;monto&#x27;))</code></pre>
+<ul><li>Una operación de "una fila a la vez" (filter, map) es barata. Una que necesita juntar datos por clave (groupBy, join) provoca un <b>shuffle</b> por la red y es la que hay que vigilar.</li></ul><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="18" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">class Perezoso:
+    def __init__(self, datos, pasos=()):
+        self.datos, self.pasos = datos, pasos
+    def filter(self, f): return Perezoso(self.datos, self.pasos + ((&#x27;filter&#x27;, f),))
+    def map(self, f): return Perezoso(self.datos, self.pasos + ((&#x27;map&#x27;, f),))
+    def collect(self):
+        out = []
+        for x in self.datos:
+            ok = True
+            for tipo, f in self.pasos:
+                if tipo == &#x27;filter&#x27; and not f(x): ok = False; break
+                if tipo == &#x27;map&#x27;: x = f(x)
+            if ok: out.append(x)
+        return out
+plan = Perezoso(range(10)).filter(lambda x: x % 2 == 0).map(lambda x: x * 10)
+print(&#x27;todavía no se calculó nada; pasos:&#x27;, len(plan.pasos))
+print(plan.collect())</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="spark-1" data-orden="1" data-rt="0.001" data-pista="Filtra clientes por región y cuenta las filas que salen del merge con pedidos."><div class="en"><span class="pill">Ejercicio 1</span><p>Una consulta en Spark une <code>pedidos</code> con <code>clientes</code> y después se queda solo con la región Metropolitana. ¿Cuántas filas de pedidos entran al join si el filtro se hace <b>antes</b> (filtrando clientes primero) en vez de después? Guarda en <code>resultado</code> la lista <code>[filas_join_sin_empujar, filas_join_empujando]</code>: los pedidos que participan del join en cada caso.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+sin_empujar = len(ped)
+cli_rm = 
+con_empujar = 
+resultado = [sin_empujar, con_empujar]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+sin_empujar = len(ped)
+cli_rm = cli[cli[&#x27;region&#x27;] == &#x27;Metropolitana&#x27;]
+con_empujar = len(ped.merge(cli_rm, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;))
+resultado = [sin_empujar, con_empujar]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv')
+cli = pd.read_csv('clientes.csv')
+sin_empujar = len(ped)
+cli_rm = cli[cli['region'] == 'Metropolitana']
+con_empujar = len(ped.merge(cli_rm, left_on='cliente_id', right_on='id'))
+resultado = [sin_empujar, con_empujar]</script></div></div></details><div class="lvl">Avanzado</div><details class="lec" id="streaming"><summary><span class="num">5</span><span>Datos en flujo (streaming)</span><i class="chev">›</i></summary><div class="panel"><p>En <b>streaming</b> los datos llegan sin parar (clics, sensores, transacciones) y no se pueden guardar todos. Herramientas como Kafka transportan los eventos y Spark Streaming o Flink los procesan. Las técnicas clave:</p>
+<ul><li><b>Estadísticas en línea</b>: actualizar con cada dato sin guardar los anteriores. Promedio: <code>m ← m + (x − m) / n</code>. El algoritmo de Welford hace lo mismo para la varianza.</li><li><b>Ventanas</b>: calcular sobre los últimos 5 minutos, o por bloques de una hora.</li><li><b>Muestreo de reservorio</b>: mantener una muestra al azar de tamaño k de un flujo de largo desconocido. El elemento número i entra con probabilidad k/i, reemplazando a uno al azar.</li><li><b>Estructuras aproximadas</b>: Bloom filters (¿ya vi este elemento?), HyperLogLog (¿cuántos distintos?), Count-Min Sketch (¿cuántas veces?). Usan muy poca memoria a cambio de un error pequeño y conocido.</li></ul><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">m, n = 0.0, 0
+for x in pd.read_csv(&#x27;estudiantes.csv&#x27;)[&#x27;nem&#x27;]:
+    n += 1
+    m += (x - m) / n
+print(&#x27;promedio en línea:&#x27;, round(m, 4))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="streaming-1" data-orden="0" data-rt="0.001" data-pista="Welford: M2 += delta * (x - media), usando la media ya actualizada. Al final, varianza = M2 / (n − 1)."><div class="en"><span class="pill">Ejercicio 1</span><p>Implementa el <b>algoritmo de Welford</b> para la varianza en línea sobre <code>paes_lec</code> (recorriendo los valores uno a uno). Guarda en <code>resultado</code> la <b>varianza muestral</b> final (dividiendo por n − 1).</p></div><textarea class="code" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">x_todos = pd.read_csv(&#x27;estudiantes.csv&#x27;)[&#x27;paes_lec&#x27;]
+n, media, M2 = 0, 0.0, 0.0
+for x in x_todos:
+    n += 1
+    delta = x - media
+    media += delta / n
+    
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>x_todos = pd.read_csv(&#x27;estudiantes.csv&#x27;)[&#x27;paes_lec&#x27;]
+n, media, M2 = 0, 0.0, 0.0
+for x in x_todos:
+    n += 1
+    delta = x - media
+    media += delta / n
+    M2 += delta * (x - media)
+resultado = M2 / (n - 1)</code></pre></div><script type="text/plain" class="solcode">
+x_todos = pd.read_csv('estudiantes.csv')['paes_lec']
+n, media, M2 = 0, 0.0, 0.0
+for x in x_todos:
+    n += 1
+    delta = x - media
+    media += delta / n
+    M2 += delta * (x - media)
+resultado = M2 / (n - 1)</script></div></div></details><details class="lec" id="nosql"><summary><span class="num">6</span><span>Bases NoSQL</span><i class="chev">›</i></summary><div class="panel"><p>Las bases relacionales no son la única opción. Las <b>NoSQL</b> sacrifican algo (uniones, transacciones completas o un esquema fijo) a cambio de escalar o de modelar mejor cierto tipo de datos:</p>
+<div class="tw"><table><thead><tr><th>tipo</th><th>ejemplo</th><th>bueno para</th></tr></thead><tbody><tr><td>clave-valor</td><td>Redis</td><td>cachés, sesiones, contadores rápidos</td></tr><tr><td>documentos</td><td>MongoDB</td><td>objetos con estructura variable (un producto con atributos distintos según categoría)</td></tr><tr><td>columnas anchas</td><td>Cassandra</td><td>escrituras masivas, series de tiempo</td></tr><tr><td>grafos</td><td>Neo4j</td><td>relaciones: redes sociales, recomendaciones, fraude</td></tr></tbody></table></div>
+<p>El <b>teorema CAP</b> dice que, si la red se parte, un sistema distribuido debe elegir entre responder siempre (disponibilidad) o responder solo datos al día (consistencia). Muchas NoSQL eligen disponibilidad con <b>consistencia eventual</b>: tarde o temprano todas las copias coinciden.</p>
+<p>Una base de documentos guarda algo parecido a un JSON. Lo practicas en la sección de Web de datos.</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import json
+cat = json.load(open(&#x27;catalogo.json&#x27;))
+print(json.dumps(cat[&#x27;productos&#x27;][0], ensure_ascii=False, indent=1))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="nosql-1" data-orden="0" data-rt="0.001" data-pista="sum(any(s[&#x27;bodega&#x27;] == &#x27;Santiago&#x27; and s[&#x27;unidades&#x27;] &gt; 20 for s in p[&#x27;stock&#x27;]) for p in cat[&#x27;productos&#x27;])"><div class="en"><span class="pill">Ejercicio 1</span><p>En <code>catalogo.json</code> cada producto es un documento con una lista <code>stock</code> de bodegas. Al estilo de una consulta de MongoDB, cuenta cuántos productos tienen <b>más de 20 unidades en la bodega de Santiago</b>. Guarda el número.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import json
+cat = json.load(open(&#x27;catalogo.json&#x27;))
+resultado = </textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import json
+cat = json.load(open(&#x27;catalogo.json&#x27;))
+resultado = sum(any(s[&#x27;bodega&#x27;] == &#x27;Santiago&#x27; and s[&#x27;unidades&#x27;] &gt; 20 for s in p[&#x27;stock&#x27;]) for p in cat[&#x27;productos&#x27;])</code></pre></div><script type="text/plain" class="solcode">
+import json
+cat = json.load(open('catalogo.json'))
+resultado = sum(any(s['bodega'] == 'Santiago' and s['unidades'] > 20 for s in p['stock']) for p in cat['productos'])</script></div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">¿Por qué no se puede promediar los promedios de cada pedazo de datos?</div><button class="op" data-ok="0">Sí se puede siempre</button><button class="op" data-ok="1">Porque los pedazos pueden tener distinto tamaño; hay que combinar sumas y conteos</button><button class="op" data-ok="0">Porque los promedios son inexactos</button><button class="op" data-ok="0">Porque se pierde la mediana</button><div class="exp">El promedio de promedios solo coincide si todos los pedazos tienen el mismo tamaño.</div></div><div class="q"><div class="p">En MapReduce, ¿qué paso suele ser el más caro?</div><button class="op" data-ok="0">Map</button><button class="op" data-ok="1">El shuffle: mover pares por la red hasta su reducer</button><button class="op" data-ok="0">Reduce</button><button class="op" data-ok="0">Leer el código</button><div class="exp">Por eso se usan combiners y se filtra lo antes posible.</div></div><div class="q"><div class="p">En Spark, llamas a <code>df.filter(...)</code> y no pasa nada. ¿Por qué?</div><button class="op" data-ok="0">Hay un error</button><button class="op" data-ok="1">Las transformaciones son perezosas: se ejecutan con una acción como count o write</button><button class="op" data-ok="0">Spark está caído</button><button class="op" data-ok="0">Faltan datos</button><div class="exp">Spark arma el plan completo y lo optimiza antes de ejecutar.</div></div><div class="q"><div class="p">Quieres contar visitantes distintos de un sitio con millones de visitas por hora usando poca memoria. ¿Qué usas?</div><button class="op" data-ok="0">Guardar todos los ids en una lista</button><button class="op" data-ok="1">HyperLogLog</button><button class="op" data-ok="0">Un promedio móvil</button><button class="op" data-ok="0">Un join</button><div class="exp">HyperLogLog estima cuántos distintos hay con unos pocos kilobytes y un error del orden de 1 %.</div></div><div class="q"><div class="p">Modelas una red de "quién conoce a quién" para recomendar contactos. ¿Qué tipo de base encaja mejor?</div><button class="op" data-ok="0">Clave-valor</button><button class="op" data-ok="1">Grafos</button><button class="op" data-ok="0">Columnas anchas</button><button class="op" data-ok="0">Hoja de cálculo</button><div class="exp">Las consultas de caminos (amigos de amigos) son naturales y rápidas en una base de grafos.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.</footer>
+</main></body></html>

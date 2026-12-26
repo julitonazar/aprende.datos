@@ -4,7 +4,8 @@ const ROOT = document.documentElement.dataset.root || './';
 const SQLJS = 'https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/';
 const PYO = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 const CSVS = ['estudiantes.csv','clientes.csv','productos.csv','pedidos.csv','detalle.csv','empleados.csv',
-  'ab_boton.csv','tutorias.csv','programa_comunas.csv','beca_corte.csv','distancia_u.csv'];
+  'ab_boton.csv','tutorias.csv','programa_comunas.csv','beca_corte.csv','distancia_u.csv',
+  'resenas.csv','tripletas.csv','catalogo.json','digitos.csv'];
 const $ = (s, el=document) => el.querySelector(s), $$ = (s, el=document) => [...el.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY = id => 'ad:ok:' + id;
@@ -59,7 +60,8 @@ function cmpSQL(u, s, orden){
 // ---------- Python ----------
 let pyP = null; const pkgOk = new Set(['pandas']);
 const PYHELP = String.raw`
-import sys, io, json, math, traceback
+import sys, io, os, json, math, base64, traceback
+os.environ['MPLBACKEND'] = 'AGG'
 import pandas as pd, numpy as np
 pd.set_option('display.width', 100); pd.set_option('display.max_columns', 20); pd.set_option('display.max_rows', 40)
 def _exec(code):
@@ -129,18 +131,28 @@ def _cmp(u, s, orden, rt):
     if _eq(x, y, rt): return True, '¡Correcto!'
     if isinstance(y, float) and isinstance(x, float): return False, f'Obtuviste {x:.6g} y se esperaba {y:.6g}.'
     return False, f'Obtuviste {x!r} y se esperaba otro valor.'
+def _figs():
+    m = sys.modules.get('matplotlib.pyplot')
+    if m is None: return []
+    imgs = []
+    for n in m.get_fignums():
+        b = io.BytesIO(); m.figure(n).savefig(b, format='png', dpi=90, bbox_inches='tight')
+        imgs.append(base64.b64encode(b.getvalue()).decode())
+    m.close('all')
+    return imgs
 def _correr(code, var):
     ns, out, err = _exec(code)
+    imgs = _figs()
     if err is None and var and var in ns: out = (out + ('\n' if out else '') + f'{var} =\n' + str(ns[var]))
-    return json.dumps({'out': out[-30000:], 'err': err})
+    return json.dumps({'out': out[-30000:], 'err': err, 'imgs': imgs})
 def _revisar(code, sol, var, orden, rt):
-    ns, out, err = _exec(code)
+    ns, out, err = _exec(code); imgs = _figs()
     if err: return json.dumps({'ok': False, 'msg': 'Tu código tiene un error. Míralo abajo.', 'out': out[-20000:], 'err': err})
     if var not in ns: return json.dumps({'ok': False, 'msg': f'No encontré la variable «{var}». Guarda tu respuesta en ella.', 'out': out[-20000:]})
-    ns2, _, e2 = _exec(sol)
+    ns2, _, e2 = _exec(sol); _figs()
     if e2: return json.dumps({'ok': False, 'msg': 'Hubo un error interno al calcular la respuesta esperada.', 'err': e2})
     ok, msg = _cmp(ns[var], ns2[var], orden, rt)
-    return json.dumps({'ok': ok, 'msg': msg, 'out': out[-20000:]})
+    return json.dumps({'ok': ok, 'msg': msg, 'out': out[-20000:], 'imgs': imgs})
 `;
 function pyEngine(pkgs, status){
   if (!pyP) pyP = (async () => {
@@ -161,10 +173,19 @@ function pyEngine(pkgs, status){
 }
 const pyStr = s => JSON.stringify(s);
 
+function imgs(out, l){ (l || []).forEach(b => { const i = document.createElement('img'); i.src = 'data:image/png;base64,' + b; i.alt = 'Gráfico generado por tu código'; i.className = 'fig'; out.after(i); }); }
+function clearImgs(ej){ $$('img.fig', ej).forEach(i => i.remove()); }
+
 // ---------- Ejercicios ----------
 function lessonDone(lec){
-  const ids = $$('.ej[data-id]', lec).map(e => e.dataset.id);
+  if (!lec) return;
+  const ejs = $$('.ej[data-id]', lec), ids = ejs.map(e => e.dataset.id);
   lec.classList.toggle('hecha', ids.length > 0 && ids.every(done));
+  if (lec.classList.contains('lab')){   // laboratorio: cada paso se abre al resolver el anterior
+    let abierto = true;
+    ejs.forEach(e => { e.classList.toggle('bloq', !abierto); if (!done(e.dataset.id)) abierto = false; });
+    const r = $('.labfin', lec); if (r) r.hidden = !ids.every(done);
+  }
 }
 function setup(ej){
   const ta = $('textarea', ej), out = $('.out', ej), fb = $('.fb', ej), tipo = ej.dataset.tipo;
@@ -183,7 +204,7 @@ function setup(ej){
     if (a === 'pista'){ status('Pista: ' + ej.dataset.pista); return; }
     if (a === 'sol'){ $('.sol', ej).classList.toggle('ver'); return; }
     if (a === 'reset'){ ta.value = ta.defaultValue; out.innerHTML = ''; fb.textContent = ''; return; }
-    busy(true); out.className = 'out'; out.innerHTML = '';
+    busy(true); out.className = 'out'; out.innerHTML = ''; clearImgs(ej);
     try {
       if (tipo === 'sql'){
         status('Ejecutando…');
@@ -199,10 +220,11 @@ function setup(ej){
           const r = JSON.parse(py.globals.get('_revisar')(ta.value, sol, v, orden, rt));
           fb.className = 'fb ' + (r.ok ? 'ok' : 'no'); fb.textContent = r.msg;
           const t = (r.out || '') + (r.err ? '\n' + r.err : ''); if (t.trim()){ out.className = 'out txt'; out.textContent = t; }
+          imgs(out, r.imgs);
           if (r.ok){ localStorage.setItem(KEY(ej.dataset.id), '1'); lessonDone(ej.closest('details.lec')); }
         } else {
           const r = JSON.parse(py.globals.get('_correr')(ta.value, ej.dataset.id ? v : ''));
-          const t = (r.out || '') + (r.err ? '\n' + r.err : ''); out.className = 'out txt'; out.textContent = t.trim() ? t : '(sin salida: usa print() para ver valores)';
+          const t = (r.out || '') + (r.err ? '\n' + r.err : ''); out.className = 'out txt'; out.textContent = t.trim() ? t : ((r.imgs || []).length ? '' : '(sin salida: usa print() para ver valores)'); imgs(out, r.imgs);
           fb.textContent = '';
         }
       }
