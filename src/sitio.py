@@ -5,7 +5,7 @@ Cada sección nueva vive en src/secciones/<carpeta>.py y define SECCION (ver con
 import html, os, re
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-V = '20261229'
+V = '20261229b'
 PIE = ('<footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son '
        '<b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no '
        'describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.'

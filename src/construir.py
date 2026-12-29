@@ -5,3 +5,4 @@ ORDEN = ['labs', 'llm', 'generativos', 'proyecto']
 for nombre in (sys.argv[1:] or ORDEN):
     m = importlib.import_module('secciones.' + nombre)
     m.SECCION.escribir(); print('ok', nombre)
+import subprocess; subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'portada.py')], check=True)
