@@ -8,7 +8,7 @@ Para cada ejemplo (sin Revisar), el código tiene que correr sin error.
 Uso:  python src/verificar.py            # todo el sitio
       python src/verificar.py labs llm   # solo esas carpetas
 """
-import glob, html, json, os, re, sqlite3, sys, time
+import glob, html, json, os, re, signal, sys, sqlite3, time
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = open(os.path.join(RAIZ, 'assets', 'app.js'), encoding='utf-8').read()
@@ -18,6 +18,8 @@ os.chdir(os.path.join(RAIZ, 'datos'))
 import matplotlib; matplotlib.use('Agg')
 G = {}
 exec(PYHELP, G)
+def _alarma(*_): raise TimeoutError
+signal.signal(signal.SIGALRM, _alarma)
 
 EJ = re.compile(r'<div class="ej( demo)?"([^>]*)>(.*?)(?=<div class="ej[ "]|</details>|<h2|<div class="labfin|<div class="q"|$)', re.S)
 def attrs(s): return {k: html.unescape(v) for k, v in re.findall(r'data-([a-z]+)="([^"]*)"', s)}
@@ -73,7 +75,7 @@ def main(carpetas):
             if 'id' in a:
                 if a['id'] in ids: malos.append((nombre, 'id repetido en la página'))
                 ids.add(a['id'])
-            t0 = time.time()
+            t0 = time.time(); signal.alarm(60)
             try:
                 if a.get('tipo') == 'sql':
                     if demo: sql_run(db_txt, ini)
@@ -93,8 +95,11 @@ def main(carpetas):
                         if not r['ok']: malos.append((nombre, 'la solución no pasa: ' + r['msg'] + ' ' + (r.get('err') or '')[-300:]))
                         r2 = json.loads(G['_revisar'](ini, sol, v, orden, rt))
                         if r2['ok']: malos.append((nombre, 'el código inicial ya pasa'))
+            except TimeoutError:
+                malos.append((nombre, 'más de 60 s: ¿ciclo infinito en el código inicial?'))
             except Exception as e:
                 malos.append((nombre, f'excepción: {type(e).__name__}: {e}'))
+            signal.alarm(0)
             dt = time.time() - t0
             if dt > 8: malos.append((nombre, f'lento: {dt:.1f} s'))
     print(f'{n} bloques revisados en {len(paginas)} páginas.')

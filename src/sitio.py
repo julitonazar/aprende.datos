@@ -5,10 +5,11 @@ Cada sección nueva vive en src/secciones/<carpeta>.py y define SECCION (ver con
 import html, os, re
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-V = '20261226'
+V = '20261229'
 PIE = ('<footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son '
        '<b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no '
-       'describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.</footer>')
+       'describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.'
+       '<br><a class="estrella" href="https://github.com/julitonazar/aprende.datos" target="_blank" rel="noopener">⭐ Apóyame con una estrellita en GitHub</a></footer>')
 NIVELES = [('Básico', '🌱'), ('Intermedio', '🌿'), ('Avanzado', '🌳')]
 
 def e(s): return html.escape(s, quote=True)
@@ -133,3 +134,41 @@ class Seccion:
         if not pat.search(h): raise SystemExit(f'No encontré el menú de «{self.titulo}» en la portada.')
         h = pat.sub(lambda m: self.menu(), h, count=1)
         open(p, 'w', encoding='utf-8').write(h)
+
+
+# ---------------------------------------------------------------- teoría
+# Fórmulas: se escriben en LaTeX entre \( \) (en línea) o \[ \] (aparte); el sitio las dibuja con KaTeX.
+# Usa cadenas r'' para no pelear con las barras invertidas.
+def f(tex): return r'\(' + e(tex) + r'\)'
+def F(tex): return r'\[' + e(tex) + r'\]'
+
+def ideas(*items):
+    return '<div class="caja"><b>Ideas clave.</b><ul>' + ''.join(f'<li>{x}</li>' for x in items) + '</ul></div>'
+
+def formula(titulo, tex, nota=''):
+    """Resultado importante en un recuadro."""
+    return f'<div class="formula"><b>{titulo}</b>{F(tex)}' + (f'<p class="nota">{nota}</p>' if nota else '') + '</div>'
+
+def deriv(titulo, cuerpo):
+    """Derivación paso a paso, plegada para no tapar el hilo de la lección."""
+    return f'<details class="deriv"><summary>✍️ {titulo}</summary><div>{cuerpo}</div></details>'
+
+def ojo(s): return f'<div class="ojo"><b>Ojo.</b> {s}</div>'
+
+def receta(titulo, pasos_):
+    return f'<div class="receta"><b>{titulo}</b><ol>' + ''.join(f'<li>{p}</li>' for p in pasos_) + '</ol></div>'
+
+def propuestos(items, titulo='Ejercicios propuestos'):
+    """Problemas de lápiz y papel con pauta plegada. items: lista de (enunciado, pauta)."""
+    return (f'<div class="prop"><h4>✏️ {titulo}</h4><ol>' + ''.join(
+        f'<li>{q}<details class="pauta"><summary>Ver pauta</summary><div>{a}</div></details></li>' for q, a in items) + '</ol></div>')
+
+def check(items):
+    """Autoevaluación rápida: preguntas con respuesta plegada."""
+    return ('<div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol>' + ''.join(
+        f'<li>{q}<details class="pauta"><summary>Respuesta</summary><div>{a}</div></details></li>' for q, a in items) + '</ol></div>')
+
+def control(titulo, enunciado, pauta):
+    """Problema tipo control, con pauta completa."""
+    return (f'<div class="control"><h4>📝 {titulo}</h4>{enunciado}'
+            f'<details class="pauta"><summary>Ver pauta completa</summary><div>{pauta}</div></details></div>')

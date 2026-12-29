@@ -266,7 +266,19 @@ function reloj(r){
   });
 }
 
+// ---------- Fórmulas (KaTeX, solo si la página tiene) ----------
+const KTX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
+function formulas(){
+  if (!/\\\(|\\\[/.test(document.body.textContent)) return;
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = KTX + 'katex.min.css'; document.head.appendChild(l);
+  loadScript(KTX + 'katex.min.js').then(() => loadScript(KTX + 'contrib/auto-render.min.js')).then(() => {
+    renderMathInElement(document.querySelector('main'), {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}],
+      ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option'], throwOnError: false});
+  }).catch(() => {});
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  formulas();
   $$('.reloj').forEach(reloj);
   $$('.ej').forEach(setup); $$('.q').forEach(quiz); progreso();
   $$('details.lec').forEach(lessonDone);

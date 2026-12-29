@@ -85,3 +85,24 @@ img.fig{display:block;max-width:100%;height:auto;margin:8px 0;border:1px solid v
 .lab .ej.bloq+.ej.bloq{display:none}
 .lab .pasos{font-size:14px;color:var(--mut)}
 .labfin{border:1.5px solid var(--ok);background:var(--okbg);border-radius:12px;padding:8px 14px;margin:12px 0}
+
+/* teoría: fórmulas, advertencias, recetas y autoevaluación */
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.formula{border:1.5px solid var(--acc);border-radius:12px;padding:6px 14px;margin:12px 0;background:var(--paper)}
+.formula>b:first-child{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}
+.ojo{border-left:5px solid var(--bad);background:var(--badbg);border-radius:0 12px 12px 0;padding:8px 14px;margin:12px 0}
+.ojo>b:first-child{color:var(--bad)}
+.receta{border-left:5px solid var(--ok);background:var(--okbg);border-radius:0 12px 12px 0;padding:8px 14px;margin:12px 0}
+.receta>b:first-child{color:var(--ok)}
+.deriv{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--paper)}
+.deriv>summary{cursor:pointer;padding:8px 14px;font-weight:700;color:var(--acc)}
+.deriv>div{padding:0 14px 10px}
+.prop{margin:14px 0}.prop h4{margin:16px 0 4px;font-size:15px;color:var(--red)}
+.prop ol>li{margin:8px 0}
+.pauta{border:1px dashed var(--line);border-radius:10px;margin:6px 0;background:var(--bg)}
+.pauta>summary{cursor:pointer;padding:6px 12px;font-size:14px;font-weight:700;color:var(--mut)}
+.pauta>div{padding:0 12px 8px}
+.control{border:2px solid var(--acc);border-radius:14px;padding:6px 14px 10px;margin:16px 0;background:var(--paper)}
+.control>h4{margin:8px 0;color:var(--acc)}
+a.estrella{display:inline-block;margin-top:10px;padding:8px 16px;border:1.5px solid var(--acc);border-radius:999px;font-weight:800;text-decoration:none;color:var(--acc);background:var(--paper)}
+a.estrella:hover{background:var(--acc);color:var(--paper)}
