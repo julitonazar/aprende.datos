@@ -77,8 +77,15 @@ class Lec:
                 f'<i class="chev">›</i></summary><div class="panel">' + ''.join(out) + '</div></details>')
 
 class Seccion:
-    def __init__(self, carpeta, emoji, titulo, subtitulo, descripcion, intro, lecciones, quiz=(), datos='', menu_titulo=None):
+    def __init__(self, carpeta, emoji, titulo, subtitulo, descripcion, intro, lecciones, quiz=(), datos='', menu_titulo=None,
+                 hero=None, quiz_html=''):
         self.__dict__.update(locals()); del self.__dict__['self']
+
+    def ordenar(self):
+        """Ordena las lecciones por nivel (básico → avanzado), respetando el orden dentro de cada nivel."""
+        orden = {n: i for i, (n, _) in enumerate(NIVELES)}
+        self.lecciones.sort(key=lambda l: orden.get(l.nivel, 9))
+        return self
 
     def pagina(self):
         cuerpo = [self.intro]
@@ -90,8 +97,11 @@ class Seccion:
             if l.nivel != nivel:
                 nivel = l.nivel; cuerpo.append(f'<div class="lvl">{nivel}</div>')
             num += 1; cuerpo.append(l.html(num))
-        if self.quiz:
+        if self.quiz_html:
+            cuerpo.append(self.quiz_html)
+        elif self.quiz:
             cuerpo.append('<h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p>')
+        if self.quiz:
             for p, ops, ok, exp in self.quiz:
                 cuerpo.append('<div class="q"><div class="p">' + p + '</div>' + ''.join(
                     f'<button class="op" data-ok="{int(i == ok)}">{o}</button>' for i, o in enumerate(ops)) + f'<div class="exp">{exp}</div></div>')
@@ -101,7 +111,7 @@ class Seccion:
                 f'<link rel="stylesheet" href="../assets/estilo.css?v={V}"><script src="../assets/app.js?v={V}" defer></script></head><body>\n'
                 '<header class="top"><div class="wrap"><a class="brand" href="../">Aprende datos <span>con Julito</span></a>'
                 '<a class="home" href="../">‹ Inicio</a></div></header>\n'
-                f'<main class="wrap"><section class="hero"><h1>{self.emoji} {e(self.titulo)}</h1><p>{self.descripcion}</p></section>'
+                f'<main class="wrap"><section class="hero"><h1>{self.emoji} {e(self.titulo)}</h1><p>{self.hero or self.descripcion}</p></section>'
                 + ''.join(cuerpo) + PIE + '\n</main></body></html>\n')
 
     def menu(self):
@@ -115,8 +125,9 @@ class Seccion:
                             f'<p>{l.resumen} <span class="badge"></span></p></span><span class="go">›</span></a>' for l in ls)
             partes.append(f'<details class="nivel"><summary><b>{ico}</b><span>{nivel} · {len(ls)} '
                           f'{"lección" if len(ls) == 1 else "lecciones"}</span><i class="chev">›</i></summary><div class="panel">{items}</div></details>')
-        if self.quiz:
-            partes.append(f'<a class="item" href="{self.carpeta}/#quiz"><span><h3>Quiz de la sección</h3><p>{len(self.quiz)} preguntas '
+        nq = len(self.quiz) + self.quiz_html.count('<div class="q">')
+        if nq:
+            partes.append(f'<a class="item" href="{self.carpeta}/#quiz"><span><h3>Quiz de la sección</h3><p>{nq} preguntas '
                           'con explicación</p></span><span class="go">›</span></a>')
         palabra = 'laboratorios' if all(l.lab for l in self.lecciones) else 'lecciones'
         return (f'<details class="menu" data-ejs="{",".join(todos)}"><summary><span class="burger">☰</span><span class="mt">'
@@ -126,6 +137,8 @@ class Seccion:
     def escribir(self):
         os.makedirs(os.path.join(RAIZ, self.carpeta), exist_ok=True)
         open(os.path.join(RAIZ, self.carpeta, 'index.html'), 'w', encoding='utf-8').write(self.pagina())
+        if os.environ.get('SOLO_PAGINA'):   # para trabajar en paralelo sin tocar la portada
+            return
         # Reemplaza en la portada el menú de esta sección (el "próximamente" o una versión anterior).
         p = os.path.join(RAIZ, 'index.html'); h = open(p, encoding='utf-8').read()
         titulo = re.escape(f'{self.emoji} {self.menu_titulo or self.titulo}<small>')
@@ -172,3 +185,44 @@ def control(titulo, enunciado, pauta):
     """Problema tipo control, con pauta completa."""
     return (f'<div class="control"><h4>📝 {titulo}</h4>{enunciado}'
             f'<details class="pauta"><summary>Ver pauta completa</summary><div>{pauta}</div></details></div>')
+
+
+# ---------------------------------------------------------------- cursos antiguos
+class LecLegado:
+    """Lección de un curso antiguo, guardada como HTML en src/legado/<carpeta>.json."""
+    lab = False
+    def __init__(self, d):
+        self.id, self.titulo, self.resumen, self.nivel, self.panel = d['id'], d['titulo'], d['resumen'], d['nivel'], d['panel']
+    def ids(self): return re.findall(r'<div class="ej" [^>]*data-id="([^"]+)"', self.panel)
+    def html(self, num):
+        return (f'<details class="lec" id="{self.id}"><summary><span class="num">{num}</span><span>{self.titulo}</span>'
+                f'<i class="chev">›</i></summary><div class="panel">{self.panel}</div></details>')
+
+def legado(carpeta):
+    """Devuelve la Seccion de un curso antiguo para ampliarla: S = legado('deep'); S.lecciones += [...]; S.ordenar()."""
+    import json
+    d = json.load(open(os.path.join(RAIZ, 'src', 'legado', carpeta + '.json'), encoding='utf-8'))
+    return Seccion(d['carpeta'], d['emoji'], d['titulo'], d['subtitulo'], d['descripcion'], d['intro'],
+                   [LecLegado(x) for x in d['lecciones']], datos=d['datos'], menu_titulo=d['menu_titulo'],
+                   hero=d['hero'], quiz_html=d['quiz_html'])
+
+
+# ---------------------------------------------------------------- laboratorios
+def pasos_lab(base, defs, **kw):
+    """Pasos de un laboratorio de Python; cada paso trae resuelto lo anterior, como un cuaderno.
+    defs: dicts con texto (HTML), ini (lo nuevo con ... por completar), sol (lo nuevo resuelto), fin (línea final, igual en ambos),
+    pista, y opcionales orden, rt, var, sigue (False = no arrastrar este paso)."""
+    arrastre, out = '', []
+    for d in defs:
+        b = base.strip('\n') + '\n' + arrastre
+        ini = b + d['ini'].strip('\n') + '\n' + d['fin'].strip('\n')
+        sol = b + d['sol'].strip('\n') + '\n' + d['fin'].strip('\n')
+        opts = {k: d[k] for k in ('orden', 'rt', 'var') if k in d}
+        out.append(Ej(d['texto'], ini, sol, d.get('pista', ''), **{**kw, **opts}))
+        if d.get('sigue', True): arrastre += d['sol'].strip('\n') + '\n'
+    return out
+
+def intro_lab(pregunta, practica, nota=''):
+    return (f'<p><b>La pregunta.</b> {pregunta}</p><p class="pasos"><b>Practicas:</b> {practica}</p>' + (nota and caja(nota))
+            + '<p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno. '
+              'Intenta cada paso sin mirar la solución: así lo puedes subir a tu GitHub como trabajo propio.</p>')
