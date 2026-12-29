@@ -26,7 +26,7 @@ def titulo(b): return re.sub(r'<[^>]+>', '', re.search(r'<span class="mt">(.*?)<
 por_titulo = {titulo(b): b for b in bloques}
 usados, out = set(), []
 for nombre, desc, cursos in CATEGORIAS:
-    out.append(f'<details class="cat"><summary><span class="ct">{nombre}<small>{desc} · {len(cursos)} cursos</small></span>'
+    out.append(f'<details class="cat"><summary><span class="ct">{nombre}<small>{desc} · {len(cursos)} {"curso" if len(cursos) == 1 else "cursos"}</small></span>'
                '<i class="chev">›</i></summary><div class="panel">')
     for t in cursos:
         out.append('<!--m-->' + por_titulo[t] + '<!--/m-->'); usados.add(t)
