@@ -147,5 +147,1017 @@ resultado = max(KNeighborsClassifier(k).fit(X_tr, y_tr).score(X_te, y_te) for k 
 <h3>"Las ventas cayeron 10 % este mes. ¿Cómo lo investigas?"</h3>
 <p>Primero confirmaría que el dato es real (un cambio en la medición, un día con datos incompletos). Después lo separaría: ¿bajó la cantidad de clientes, la frecuencia o el ticket? ¿En qué región, canal o categoría? Lo compararía con el mismo mes del año anterior por estacionalidad, y revisaría qué cambió (precios, un despliegue, la competencia). Terminaría con hipótesis priorizadas y cómo comprobar cada una.</p>
 <h3>"¿Cómo sabrías si un programa de tutorías funcionó si no fue un experimento?"</h3>
-<p>Explicaría el sesgo de selección: quienes eligen ir no son iguales a quienes no van. Buscaría una fuente de variación parecida a un experimento: un puntaje de corte (regresión discontinua), una implementación escalonada por colegio (diferencias en diferencias) o, si no hay, ajustar por los confusores medidos (regresión, matching) diciendo claramente qué no se puede descartar.</p></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">Te piden "el top 3 de productos por ventas" y hay un empate en el tercer lugar. ¿Qué haces?</div><button class="op" data-ok="0">Elijo uno al azar</button><button class="op" data-ok="1">Pregunto qué hacer con los empates y lo resuelvo con RANK, DENSE_RANK o un desempate explícito</button><button class="op" data-ok="0">Uso LIMIT 3 y ya</button><button class="op" data-ok="0">Muestro todos los productos</button><div class="exp">Aclarar los casos borde es parte de lo que se evalúa. Después, la función de ventana correcta implementa lo acordado.</div></div><div class="q"><div class="p">Un experimento A/B se detuvo apenas el valor p bajó de 0,05. ¿Qué problema tiene?</div><button class="op" data-ok="0">Ninguno</button><button class="op" data-ok="1">Mirar varias veces y parar al primer "significativo" infla los falsos positivos</button><button class="op" data-ok="0">Le falta potencia</button><button class="op" data-ok="0">Debía usar chi-cuadrado</button><div class="exp">Hay que fijar el tamaño de muestra antes, o usar métodos diseñados para mirar varias veces (pruebas secuenciales).</div></div><div class="q"><div class="p">¿Qué diferencia hay entre <code>WHERE</code> y <code>HAVING</code>?</div><button class="op" data-ok="0">Ninguna</button><button class="op" data-ok="1">WHERE filtra filas antes de agrupar; HAVING filtra grupos después</button><button class="op" data-ok="0">HAVING es más rápido</button><button class="op" data-ok="0">WHERE solo sirve con números</button><div class="exp">Pregunta de calentamiento muy frecuente.</div></div><div class="q"><div class="p">¿Qué es la fuga de datos?</div><button class="op" data-ok="0">Perder filas al unir tablas</button><button class="op" data-ok="1">Que el modelo use información que no tendría al predecir de verdad, inflando la evaluación</button><button class="op" data-ok="0">Que haya valores faltantes</button><button class="op" data-ok="0">Que el modelo sea lento</button><div class="exp">Ejemplos: escalar con todos los datos, usar variables posteriores al resultado o repetir personas entre entrenamiento y prueba.</div></div><div class="q"><div class="p">¿Qué es un valor p, en una frase?</div><button class="op" data-ok="0">La probabilidad de que la hipótesis nula sea cierta</button><button class="op" data-ok="1">La probabilidad de ver un resultado así de extremo o más si la nula fuera cierta</button><button class="op" data-ok="0">La probabilidad de equivocarse</button><button class="op" data-ok="0">El tamaño del efecto</button><div class="exp">Decirlo bien y rápido da mucha confianza al entrevistador.</div></div><div class="q"><div class="p">Un modelo predice muy bien quién va a dejar la universidad. ¿Sirve para saber qué política aplicar?</div><button class="op" data-ok="0">Sí, basta con mirar las variables importantes</button><button class="op" data-ok="1">No necesariamente: predecir no es lo mismo que saber qué pasaría si intervenimos</button><button class="op" data-ok="0">Sí, si el AUC es alto</button><button class="op" data-ok="0">No, los modelos no sirven para políticas</button><div class="exp">Para decidir intervenciones hace falta inferencia causal. El modelo sí sirve para focalizar a quién llegar.</div></div><div class="q"><div class="p">¿Cuándo usarías la mediana en vez de la media?</div><button class="op" data-ok="0">Nunca</button><button class="op" data-ok="1">Cuando hay valores extremos o la distribución es muy asimétrica, como ingresos o gastos</button><button class="op" data-ok="0">Siempre</button><button class="op" data-ok="0">Con datos categóricos</button><div class="exp">La mediana es robusta a valores extremos. Lo ideal es mostrar ambas si difieren mucho.</div></div><div class="q"><div class="p">Quieres saber si el gasto promedio difiere entre 5 regiones. ¿Qué cuidas?</div><button class="op" data-ok="0">Nada especial</button><button class="op" data-ok="1">Corregir por pruebas múltiples si comparas pares, o usar una prueba global primero</button><button class="op" data-ok="0">Usar solo dos regiones</button><button class="op" data-ok="0">Usar la media de todas</button><div class="exp">Con 10 pares de regiones, algún "significativo" puede aparecer por azar.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.<br><a class="estrella" href="https://github.com/julitonazar/aprende.datos" target="_blank" rel="noopener">⭐ Apóyame con una estrellita en GitHub</a></footer>
+<p>Explicaría el sesgo de selección: quienes eligen ir no son iguales a quienes no van. Buscaría una fuente de variación parecida a un experimento: un puntaje de corte (regresión discontinua), una implementación escalonada por colegio (diferencias en diferencias) o, si no hay, ajustar por los confusores medidos (regresión, matching) diciendo claramente qué no se puede descartar.</p></div></details><details class="lec" id="sim7"><summary><span class="num">7</span><span>Simulacro 7: caso de producto y métricas (35 minutos)</span><i class="chev">›</i></summary><div class="panel"><div class="reloj" data-min="35"><button>⏱ Empezar reloj de 35 minutos</button> <span></span></div><p>En las entrevistas de científico de datos de producto, la mitad del puntaje está en <b>cómo estructuras</b> la pregunta. Este simulacro mezcla una descomposición de ingresos en SQL, su lectura en Python y una trampa estadística muy común: el error estándar de una métrica que es un cociente.</p><div class="caja"><b>Ideas clave.</b><ul><li>Toda métrica de negocio se puede descomponer en factores: ingreso = compradores × pedidos por comprador × ticket. Con logaritmos, el crecimiento se reparte exacto entre los factores.</li><li>Si el experimento asigna <b>usuarios</b> pero la métrica se mide por <b>pedido</b> (ticket promedio, clics por sesión), los pedidos de un mismo usuario no son independientes: el error estándar "de libro" se queda corto. Se usa el <b>método delta</b>.</li><li>Antes de calcular, define: período comparable, qué cuenta como compra, y cuál es la métrica principal y cuáles son de resguardo (guardrails).</li></ul></div><div class="receta"><b>Estructura para un caso de métricas</b><ol><li><b>Aclarar</b> el objetivo y el período (¿enero a noviembre contra el mismo período del año anterior?).</li><li><b>Descomponer</b> la métrica en factores y ver cuál se movió.</li><li><b>Segmentar</b> (región, canal, cohorte) para localizar el cambio.</li><li><b>Descartar</b> problemas de medición (un cambio en el registro, días faltantes).</li><li><b>Proponer</b> hipótesis y cómo probar cada una (un experimento, un análisis de cohortes).</li></ol></div><div class="formula"><b>Descomposición logarítmica del crecimiento</b>\[\ln\frac{I_1}{I_0} = \ln\frac{C_1}{C_0} + \ln\frac{F_1}{F_0} + \ln\frac{T_1}{T_0},\qquad I = C\cdot F\cdot T\]<p class="nota">\(C\): compradores; \(F\): pedidos por comprador; \(T\): ticket. Cada término dividido por \(\ln(I_1/I_0)\) es la fracción del crecimiento que explica ese factor; las fracciones suman 1.</p></div><div class="formula"><b>Método delta para una métrica de razón</b>\[R=\frac{\bar Y}{\bar N},\qquad \operatorname{Var}(\hat R)\approx\frac{1}{n\,\bar N^{2}}\Big(s_Y^2 - 2R\,s_{YN} + R^2 s_N^2\Big)\]<p class="nota">\(Y_i\) y \(N_i\): numerador y denominador del usuario \(i\) (gasto y pedidos); \(s^2\) y \(s_{YN}\): varianzas y covarianza entre usuarios. La unidad de análisis es la de asignación.</p></div><details class="deriv"><summary>✍️ De dónde sale el método delta</summary><div><p>Con \(g(a,b)=a/b\) y la expansión de Taylor de primer orden en torno a las medias \((\mu_Y,\mu_N)\):</p>\[g(\bar Y,\bar N)\approx \frac{\mu_Y}{\mu_N} + \frac{1}{\mu_N}(\bar Y-\mu_Y) - \frac{\mu_Y}{\mu_N^2}(\bar N-\mu_N).\]<p>La varianza de una combinación lineal es \(\frac{1}{\mu_N^2}\big[\operatorname{Var}\bar Y - 2R\operatorname{Cov}(\bar Y,\bar N) + R^2\operatorname{Var}\bar N\big]\), y como los usuarios son independientes, \(\operatorname{Var}\bar Y=\sigma_Y^2/n\), etc. El error "ingenuo" trata los \(\sum N_i\) pedidos como independientes: ignora que los pedidos de un mismo usuario se parecen (mismo estilo de compra) y subestima la varianza.</p></div></details><div class="ej" data-tipo="sql" data-id="sim7-1" data-orden="1" data-rt="0.001" data-pista="Filtra fecha &gt;= &#x27;2025-01-01&#x27; y strftime(&#x27;%m&#x27;, fecha) &lt;= &#x27;11&#x27; (texto de dos dígitos, así que compara bien). frecuencia = 1.0 * COUNT(*) / COUNT(DISTINCT cliente_id)."><div class="en"><span class="pill">Ejercicio 1</span><p>Ingreso de enero a noviembre de 2025 y de 2026 (pedidos no cancelados) descompuesto en factores. Para cada <code>periodo</code> (año como texto) da <code>compradores</code> (clientes distintos), <code>frecuencia</code> (pedidos por comprador, 3 decimales), <code>ticket</code> (promedio por pedido, entero) e <code>ingreso</code>, en orden.</p></div><textarea class="code" rows="17" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+    GROUP BY p.id, p.cliente_id, p.fecha
+), per AS (
+    SELECT strftime(&#x27;%Y&#x27;, fecha) AS periodo, *
+    FROM compras
+    WHERE ...
+)
+SELECT periodo, ...
+FROM per
+GROUP BY periodo
+ORDER BY periodo;</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+    GROUP BY p.id, p.cliente_id, p.fecha
+), per AS (
+    SELECT strftime(&#x27;%Y&#x27;, fecha) AS periodo, *
+    FROM compras
+    WHERE fecha &gt;= &#x27;2025-01-01&#x27; AND strftime(&#x27;%m&#x27;, fecha) &lt;= &#x27;11&#x27;
+)
+SELECT periodo, COUNT(DISTINCT cliente_id) AS compradores,
+       ROUND(1.0 * COUNT(*) / COUNT(DISTINCT cliente_id), 3) AS frecuencia,
+       ROUND(AVG(monto)) AS ticket, SUM(monto) AS ingreso
+FROM per
+GROUP BY periodo
+ORDER BY periodo;</code></pre></div><script type="text/plain" class="solcode">
+WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado <> 'cancelado'
+    GROUP BY p.id, p.cliente_id, p.fecha
+), per AS (
+    SELECT strftime('%Y', fecha) AS periodo, *
+    FROM compras
+    WHERE fecha >= '2025-01-01' AND strftime('%m', fecha) <= '11'
+)
+SELECT periodo, COUNT(DISTINCT cliente_id) AS compradores,
+       ROUND(1.0 * COUNT(*) / COUNT(DISTINCT cliente_id), 3) AS frecuencia,
+       ROUND(AVG(monto)) AS ticket, SUM(monto) AS ingreso
+FROM per
+GROUP BY periodo
+ORDER BY periodo;</script></div><div class="ej" data-tipo="py" data-id="sim7-2" data-orden="1" data-rt="0.005" data-pista="Cada fracción es ln(x₁/x₀) / ln(I₁/I₀)."><div class="en"><span class="pill">Ejercicio 2</span><p>Con esos números, ¿qué fracción del crecimiento del ingreso explica cada factor? Calcula las tres fracciones de la descomposición logarítmica (compradores, frecuencia, ticket) y guarda la lista. Deben sumar 1.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">C = [139, 228]
+Fr = [2.403, 3.544]
+T = [50606, 51385]
+I = [16902540, 41519220]
+total = np.log(I[1] / I[0])
+fracciones = ...
+resultado = fracciones</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>C = [139, 228]
+Fr = [2.403, 3.544]
+T = [50606, 51385]
+I = [16902540, 41519220]
+total = np.log(I[1] / I[0])
+fracciones = [np.log(C[1] / C[0]) / total, np.log(Fr[1] / Fr[0]) / total, np.log(T[1] / T[0]) / total]
+resultado = fracciones</code></pre></div><script type="text/plain" class="solcode">
+C = [139, 228]
+Fr = [2.403, 3.544]
+T = [50606, 51385]
+I = [16902540, 41519220]
+total = np.log(I[1] / I[0])
+fracciones = [np.log(C[1] / C[0]) / total, np.log(Fr[1] / Fr[0]) / total, np.log(T[1] / T[0]) / total]
+resultado = fracciones</script></div><p>Un 55 % del crecimiento viene de tener más compradores, un 43 % de que cada uno compra más seguido y casi nada del ticket. En la entrevista, eso cambia la conversación: no es un tema de precios sino de captación y recompra. (Las fracciones suman casi 1 y no exacto porque la frecuencia y el ticket están redondeados.)</p><div class="ej" data-tipo="py" data-id="sim7-3" data-orden="1" data-rt="0.001" data-pista="se_delta = sqrt((s²_Y − 2R·s_YN + R²·s²_N) / (n · N̄²))."><div class="en"><span class="pill">Ejercicio 3</span><p>Un experimento asigna <b>usuarios</b> al azar y la métrica es <b>ingreso por pedido</b>. Con los datos simulados de un grupo, calcula el error estándar ingenuo (desviación de los tickets dividida por la raíz del número de pedidos) y el del método delta a nivel de usuario. Guarda <code>[R, se_ingenuo, se_delta]</code>.</p></div><textarea class="code" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">rng = np.random.default_rng(7)
+n = 2000                                    # usuarios del grupo
+pedidos = rng.poisson(rng.gamma(2.0, 1.0, n)) + 1          # pedidos por usuario (al menos 1)
+estilo = rng.lognormal(10.5, 0.5, n)                       # ticket típico de cada usuario
+u = np.repeat(np.arange(n), pedidos)                       # a qué usuario pertenece cada pedido
+ticket = rng.lognormal(np.log(estilo[u]), 0.3)             # monto de cada pedido
+Y = np.bincount(u, weights=ticket)                         # gasto total por usuario
+N = pedidos.astype(float)
+R = Y.sum() / N.sum()                                      # métrica: ingreso por pedido
+se_ingenuo = ...
+s2Y, s2N, sYN = Y.var(ddof=1), N.var(ddof=1), np.cov(Y, N)[0, 1]
+se_delta = ...
+resultado = [R, se_ingenuo, se_delta]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>rng = np.random.default_rng(7)
+n = 2000                                    # usuarios del grupo
+pedidos = rng.poisson(rng.gamma(2.0, 1.0, n)) + 1          # pedidos por usuario (al menos 1)
+estilo = rng.lognormal(10.5, 0.5, n)                       # ticket típico de cada usuario
+u = np.repeat(np.arange(n), pedidos)                       # a qué usuario pertenece cada pedido
+ticket = rng.lognormal(np.log(estilo[u]), 0.3)             # monto de cada pedido
+Y = np.bincount(u, weights=ticket)                         # gasto total por usuario
+N = pedidos.astype(float)
+R = Y.sum() / N.sum()                                      # métrica: ingreso por pedido
+se_ingenuo = ticket.std(ddof=1) / np.sqrt(len(ticket))
+s2Y, s2N, sYN = Y.var(ddof=1), N.var(ddof=1), np.cov(Y, N)[0, 1]
+se_delta = np.sqrt((s2Y - 2 * R * sYN + R**2 * s2N) / (n * N.mean()**2))
+resultado = [R, se_ingenuo, se_delta]</code></pre></div><script type="text/plain" class="solcode">
+rng = np.random.default_rng(7)
+n = 2000                                    # usuarios del grupo
+pedidos = rng.poisson(rng.gamma(2.0, 1.0, n)) + 1          # pedidos por usuario (al menos 1)
+estilo = rng.lognormal(10.5, 0.5, n)                       # ticket típico de cada usuario
+u = np.repeat(np.arange(n), pedidos)                       # a qué usuario pertenece cada pedido
+ticket = rng.lognormal(np.log(estilo[u]), 0.3)             # monto de cada pedido
+Y = np.bincount(u, weights=ticket)                         # gasto total por usuario
+N = pedidos.astype(float)
+R = Y.sum() / N.sum()                                      # métrica: ingreso por pedido
+se_ingenuo = ticket.std(ddof=1) / np.sqrt(len(ticket))
+s2Y, s2N, sYN = Y.var(ddof=1), N.var(ddof=1), np.cov(Y, N)[0, 1]
+se_delta = np.sqrt((s2Y - 2 * R * sYN + R**2 * s2N) / (n * N.mean()**2))
+resultado = [R, se_ingenuo, se_delta]</script></div><p>El error estándar correcto (unos 660 pesos) es casi 1,8 veces el ingenuo (unos 370). Un "intervalo del 95 %" armado con el ingenuo en realidad cubre el valor verdadero cerca del 73 % de las veces: en un experimento, eso se traduce en declarar ganadores que no lo son. La razón es que los pedidos de un mismo usuario se parecen (el mismo estilo de compra) y no son 5.888 observaciones independientes sino 2.000. Alternativas equivalentes: bootstrap remuestreando <b>usuarios</b> (no pedidos) o una regresión con errores agrupados por usuario.</p><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>"El número de sesiones en la aplicación subió 10 %, pero las compras no se movieron." ¿Cómo lo investigas?<details class="pauta"><summary>Ver pauta</summary><div>Primero, medición: ¿cambió cómo se cuenta una sesión (una actualización que corta sesiones en dos)? Luego descompón compras = sesiones × conversión por sesión: si la conversión cayó en la misma proporción, las sesiones nuevas son de baja intención (por ejemplo, notificaciones que abren la app). Segmenta por fuente de tráfico, dispositivo y usuarios nuevos o antiguos. Si las sesiones extra vienen de una campaña, compárala con un grupo de control.</div></details></li><li>Propón una métrica principal y dos de resguardo para un experimento que muestra productos recomendados en el carrito.<details class="pauta"><summary>Ver pauta</summary><div>Principal: ingreso por usuario (no por pedido, para no premiar menos pedidos más grandes), en la ventana del experimento. Resguardo: tasa de conversión (que no baje porque el carrito distrae), tasa de devoluciones y tiempo de carga de la página. Unidad de asignación: usuario; error estándar a nivel de usuario.</div></details></li><li>Un experimento sube la conversión 2 % pero baja el ticket 3 %. ¿Lo lanzas?<details class="pauta"><summary>Ver pauta</summary><div>Depende de la métrica que importa: el ingreso por usuario cambia aproximadamente \((1{,}02)(0{,}97)-1\approx -1\,\%\), así que en ingreso empeora, salvo que los nuevos compradores tengan valor futuro (recompra) que el experimento no alcanza a medir. Revisaría intervalos de las dos métricas, si el efecto es heterogéneo (quizás funciona en un segmento) y el margen, no solo el ingreso.</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Por qué conviene descomponer con logaritmos y no con diferencias?<details class="pauta"><summary>Respuesta</summary><div>Porque el logaritmo convierte el producto en suma: las contribuciones suman exacto el crecimiento total, sin un término de interacción.</div></details></li><li>¿Cuál es la unidad de análisis para el error estándar de un experimento?<details class="pauta"><summary>Respuesta</summary><div>La unidad de asignación (por lo general el usuario), aunque la métrica se mida por pedido o por sesión.</div></details></li><li>¿Qué pasa si usas el error estándar ingenuo en una métrica de razón?<details class="pauta"><summary>Respuesta</summary><div>Lo subestimas: los intervalos quedan demasiado angostos y declaras efectos que no existen más seguido que el 5 % nominal.</div></details></li></ol></div></div></details><details class="lec" id="sim8"><summary><span class="num">8</span><span>Simulacro 8: SQL avanzado con ventanas (35 minutos)</span><i class="chev">›</i></summary><div class="panel"><div class="reloj" data-min="35"><button>⏱ Empezar reloj de 35 minutos</button> <span></span></div><p>Cuatro preguntas del tipo que separa a quien sabe ventanas de quien las memorizó. Antes de escribir, di en voz alta cómo vas a tratar los empates y los pedidos cancelados.</p><div class="caja"><b>Ideas clave.</b><ul><li><b>Islas y huecos:</b> en una secuencia de períodos con actividad, <code>periodo − ROW_NUMBER()</code> es constante dentro de cada tramo consecutivo. Agrupar por esa diferencia da las rachas.</li><li><b>Mediana sin MEDIAN:</b> numera dentro del grupo y quédate con la fila del medio (o las dos del medio si hay un número par).</li><li><b>Empates:</b> ROW_NUMBER los rompe arbitrariamente, RANK salta puestos y DENSE_RANK no. "Los 2 más vendidos" con empates es una pregunta para aclarar, no para adivinar.</li></ul></div><details class="deriv"><summary>✍️ Por qué funciona el truco de las islas</summary><div><p>Sea \(m_1&lt;m_2&lt;\dots&lt;m_k\) la lista ordenada de meses con compra de un cliente y \(r_j=j\) su número de fila. Si \(m_{j+1}=m_j+1\) (meses seguidos), entonces \(m_{j+1}-r_{j+1} = m_j+1-(j+1) = m_j - r_j\): la diferencia no cambia. Si hay un hueco, \(m_{j+1}\ge m_j+2\) y la diferencia sube al menos en 1. Por lo tanto la diferencia es constante exactamente dentro de cada racha y distinta entre rachas: es una etiqueta de grupo.</p></div></details><div class="ej" data-tipo="sql" data-id="sim8-1" data-orden="1" data-rt="0.001" data-pista="g: mes_n − ROW_NUMBER() OVER (PARTITION BY cliente_id ORDER BY mes_n) AS grupo; cuenta filas por (cliente, grupo) y toma el máximo por cliente."><div class="en"><span class="pill">Ejercicio 1</span><p><b>Rachas.</b> Para cada cliente, la racha más larga de <b>meses consecutivos</b> con al menos un pedido no cancelado. Muestra los 5 clientes con la racha más larga: <code>cliente_id</code> y <code>racha</code>, desempatando por <code>cliente_id</code> menor.</p></div><textarea class="code" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+    GROUP BY p.id, p.cliente_id, p.fecha
+), m AS (
+    SELECT DISTINCT cliente_id,
+           CAST(strftime(&#x27;%Y&#x27;, fecha) AS INTEGER) * 12 + CAST(strftime(&#x27;%m&#x27;, fecha) AS INTEGER) AS mes_n
+    FROM compras
+)
+-- completa</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+    GROUP BY p.id, p.cliente_id, p.fecha
+), m AS (
+    SELECT DISTINCT cliente_id,
+           CAST(strftime(&#x27;%Y&#x27;, fecha) AS INTEGER) * 12 + CAST(strftime(&#x27;%m&#x27;, fecha) AS INTEGER) AS mes_n
+    FROM compras
+), g AS (
+    SELECT cliente_id, mes_n - ROW_NUMBER() OVER (PARTITION BY cliente_id ORDER BY mes_n) AS grupo
+    FROM m
+), r AS (
+    SELECT cliente_id, grupo, COUNT(*) AS largo FROM g GROUP BY cliente_id, grupo
+)
+SELECT cliente_id, MAX(largo) AS racha
+FROM r
+GROUP BY cliente_id
+ORDER BY racha DESC, cliente_id
+LIMIT 5;</code></pre></div><script type="text/plain" class="solcode">
+WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado <> 'cancelado'
+    GROUP BY p.id, p.cliente_id, p.fecha
+), m AS (
+    SELECT DISTINCT cliente_id,
+           CAST(strftime('%Y', fecha) AS INTEGER) * 12 + CAST(strftime('%m', fecha) AS INTEGER) AS mes_n
+    FROM compras
+), g AS (
+    SELECT cliente_id, mes_n - ROW_NUMBER() OVER (PARTITION BY cliente_id ORDER BY mes_n) AS grupo
+    FROM m
+), r AS (
+    SELECT cliente_id, grupo, COUNT(*) AS largo FROM g GROUP BY cliente_id, grupo
+)
+SELECT cliente_id, MAX(largo) AS racha
+FROM r
+GROUP BY cliente_id
+ORDER BY racha DESC, cliente_id
+LIMIT 5;</script></div><div class="ej" data-tipo="sql" data-id="sim8-2" data-orden="1" data-rt="0.001" data-pista="Con división entera, (n + 1) / 2 y (n + 2) / 2 son la misma fila si n es impar y las dos del medio si es par: promédialas."><div class="en"><span class="pill">Ejercicio 2</span><p><b>Mediana del ticket por región</b> (pedidos no cancelados, región del cliente), solo regiones con al menos 30 pedidos. SQLite no tiene <code>MEDIAN</code>. Columnas <code>region</code> y <code>mediana</code>, de mayor a menor mediana.</p></div><textarea class="code" rows="19" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+    GROUP BY p.id, p.cliente_id, p.fecha
+), t AS (
+    SELECT c.region, cp.monto,
+           ROW_NUMBER() OVER (PARTITION BY c.region ORDER BY cp.monto) AS rn,
+           COUNT(*) OVER (PARTITION BY c.region) AS n
+    FROM compras cp JOIN clientes c ON c.id = cp.cliente_id
+)
+SELECT region, ... AS mediana
+FROM t
+WHERE ...
+GROUP BY region
+ORDER BY mediana DESC;</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+    GROUP BY p.id, p.cliente_id, p.fecha
+), t AS (
+    SELECT c.region, cp.monto,
+           ROW_NUMBER() OVER (PARTITION BY c.region ORDER BY cp.monto) AS rn,
+           COUNT(*) OVER (PARTITION BY c.region) AS n
+    FROM compras cp JOIN clientes c ON c.id = cp.cliente_id
+)
+SELECT region, AVG(monto) AS mediana
+FROM t
+WHERE n &gt;= 30 AND rn IN ((n + 1) / 2, (n + 2) / 2)
+GROUP BY region
+ORDER BY mediana DESC;</code></pre></div><script type="text/plain" class="solcode">
+WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado <> 'cancelado'
+    GROUP BY p.id, p.cliente_id, p.fecha
+), t AS (
+    SELECT c.region, cp.monto,
+           ROW_NUMBER() OVER (PARTITION BY c.region ORDER BY cp.monto) AS rn,
+           COUNT(*) OVER (PARTITION BY c.region) AS n
+    FROM compras cp JOIN clientes c ON c.id = cp.cliente_id
+)
+SELECT region, AVG(monto) AS mediana
+FROM t
+WHERE n >= 30 AND rn IN ((n + 1) / 2, (n + 2) / 2)
+GROUP BY region
+ORDER BY mediana DESC;</script></div><p>Compara con el promedio: en la Región Metropolitana el ticket promedio es unos 50 mil pesos y la mediana unos 37 mil. La distribución tiene cola a la derecha (pocos pedidos grandes); para un informe, la mediana describe mejor el pedido "típico".</p><div class="ej" data-tipo="sql" data-id="sim8-3" data-orden="1" data-rt="0.001" data-pista="Cambia ROW_NUMBER por DENSE_RANK. Mira Deportes: hay dos empates."><div class="en"><span class="pill">Ejercicio 3</span><p><b>Los 2 productos más vendidos de cada categoría en 2026</b> (unidades, pedidos no cancelados), <b>con empates</b>: si dos productos empatan, los dos van, y el puesto siguiente es el 2 (no el 3). Columnas <code>categoria</code>, <code>nombre</code>, <code>unidades</code>, <code>puesto</code>, ordenadas por categoría, puesto y nombre.</p></div><textarea class="code" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH u AS (
+    SELECT pr.categoria, pr.nombre, SUM(d.cantidad) AS unidades
+    FROM pedidos p JOIN detalle d ON d.pedido_id = p.id JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27; AND p.fecha &gt;= &#x27;2026-01-01&#x27;
+    GROUP BY pr.id, pr.categoria, pr.nombre
+), r AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY categoria ORDER BY unidades DESC) AS puesto FROM u
+)
+SELECT categoria, nombre, unidades, puesto FROM r WHERE puesto &lt;= 2 ORDER BY categoria, puesto, nombre;</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH u AS (
+    SELECT pr.categoria, pr.nombre, SUM(d.cantidad) AS unidades
+    FROM pedidos p JOIN detalle d ON d.pedido_id = p.id JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27; AND p.fecha &gt;= &#x27;2026-01-01&#x27;
+    GROUP BY pr.id, pr.categoria, pr.nombre
+), r AS (
+    SELECT *, DENSE_RANK() OVER (PARTITION BY categoria ORDER BY unidades DESC) AS puesto FROM u
+)
+SELECT categoria, nombre, unidades, puesto FROM r WHERE puesto &lt;= 2 ORDER BY categoria, puesto, nombre;</code></pre></div><script type="text/plain" class="solcode">
+WITH u AS (
+    SELECT pr.categoria, pr.nombre, SUM(d.cantidad) AS unidades
+    FROM pedidos p JOIN detalle d ON d.pedido_id = p.id JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado <> 'cancelado' AND p.fecha >= '2026-01-01'
+    GROUP BY pr.id, pr.categoria, pr.nombre
+), r AS (
+    SELECT *, DENSE_RANK() OVER (PARTITION BY categoria ORDER BY unidades DESC) AS puesto FROM u
+)
+SELECT categoria, nombre, unidades, puesto FROM r WHERE puesto <= 2 ORDER BY categoria, puesto, nombre;</script></div><div class="ej" data-tipo="sql" data-id="sim8-4" data-orden="0" data-rt="0.001" data-pista="LEAD(fecha) OVER (PARTITION BY cliente_id ORDER BY fecha, pedido_id); AVG ignora los NULL de quienes no volvieron."><div class="en"><span class="pill">Ejercicio 4</span><p><b>Tiempo hasta la segunda compra.</b> Entre los clientes con al menos un pedido no cancelado, da <code>clientes</code>, <code>con_segunda</code> (cuántos hicieron una segunda compra válida) y <code>dias_promedio</code> (días promedio entre la primera y la segunda, 1 decimal). Desempata pedidos del mismo día por <code>pedido_id</code>.</p></div><textarea class="code" rows="17" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+    GROUP BY p.id, p.cliente_id, p.fecha
+), s AS (
+    SELECT cliente_id, fecha,
+           ... AS siguiente,
+           ROW_NUMBER() OVER (PARTITION BY cliente_id ORDER BY fecha, pedido_id) AS rn
+    FROM compras
+)
+SELECT COUNT(*) AS clientes, ... AS con_segunda, ... AS dias_promedio
+FROM s
+WHERE rn = 1;</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+    GROUP BY p.id, p.cliente_id, p.fecha
+), s AS (
+    SELECT cliente_id, fecha,
+           LEAD(fecha) OVER (PARTITION BY cliente_id ORDER BY fecha, pedido_id) AS siguiente,
+           ROW_NUMBER() OVER (PARTITION BY cliente_id ORDER BY fecha, pedido_id) AS rn
+    FROM compras
+)
+SELECT COUNT(*) AS clientes, SUM(siguiente IS NOT NULL) AS con_segunda,
+       ROUND(AVG(julianday(siguiente) - julianday(fecha)), 1) AS dias_promedio
+FROM s
+WHERE rn = 1;</code></pre></div><script type="text/plain" class="solcode">
+WITH compras AS (
+    SELECT p.id AS pedido_id, p.cliente_id, p.fecha, SUM(d.cantidad * pr.precio) AS monto
+    FROM pedidos p
+    JOIN detalle d ON d.pedido_id = p.id
+    JOIN productos pr ON pr.id = d.producto_id
+    WHERE p.estado <> 'cancelado'
+    GROUP BY p.id, p.cliente_id, p.fecha
+), s AS (
+    SELECT cliente_id, fecha,
+           LEAD(fecha) OVER (PARTITION BY cliente_id ORDER BY fecha, pedido_id) AS siguiente,
+           ROW_NUMBER() OVER (PARTITION BY cliente_id ORDER BY fecha, pedido_id) AS rn
+    FROM compras
+)
+SELECT COUNT(*) AS clientes, SUM(siguiente IS NOT NULL) AS con_segunda,
+       ROUND(AVG(julianday(siguiente) - julianday(fecha)), 1) AS dias_promedio
+FROM s
+WHERE rn = 1;</script></div><p>Ojo con interpretar ese promedio: solo incluye a quienes <b>ya</b> volvieron. Los clientes recientes que todavía no vuelven (pero volverán) quedan fuera, y eso sesga el promedio hacia tiempos cortos. Es censura, igual que en el análisis de cohortes; la herramienta correcta es una curva de supervivencia (Kaplan–Meier).</p><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>¿Cómo cambiarías la consulta de rachas para que cuente <b>semanas</b> consecutivas en vez de meses?<details class="pauta"><summary>Ver pauta</summary><div>Reemplaza mes_n por un número de semana continuo, por ejemplo <code>CAST((julianday(fecha) - julianday('2024-01-01')) / 7 AS INTEGER)</code> (que no se reinicia cada año, a diferencia de <code>strftime('%W')</code>). El resto queda igual.</div></details></li><li>Te piden el percentil 90 del ticket por región. Adapta la consulta de la mediana.<details class="pauta"><summary>Ver pauta</summary><div>Con <code>rn</code> y <code>n</code>, toma la fila <code>rn = CAST(0.9 * n + 0.9999 AS INTEGER)</code> (el techo de \(0{,}9n\), definición del percentil "más cercano por arriba"), o interpola entre \(\lfloor 0{,}9(n-1)\rfloor+1\) y la siguiente. Hay varias definiciones; en la entrevista, di cuál usas.</div></details></li><li>En "los 3 clientes que más gastaron por región", ¿qué responderías si hay empate en el tercer lugar?<details class="pauta"><summary>Ver pauta</summary><div>Preguntar qué prefiere el negocio. ROW_NUMBER con un desempate explícito (por ejemplo, el id o la fecha de registro) da exactamente 3; RANK o DENSE_RANK incluyen a todos los empatados y pueden dar 4 o más. Lo importante es que el resultado no dependa de un orden arbitrario de la base.</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Por qué mes − ROW_NUMBER() identifica rachas?<details class="pauta"><summary>Respuesta</summary><div>Porque dentro de meses consecutivos ambos suben de a 1 y la diferencia no cambia; un hueco la hace saltar.</div></details></li><li>¿Qué diferencia hay entre RANK y DENSE_RANK con un empate en el primer lugar?<details class="pauta"><summary>Respuesta</summary><div>RANK da 1, 1, 3; DENSE_RANK da 1, 1, 2.</div></details></li><li>¿Qué sesgo tiene el promedio de días hasta la segunda compra?<details class="pauta"><summary>Respuesta</summary><div>Excluye a quienes todavía no vuelven (censura): tiende a subestimar el tiempo.</div></details></li></ol></div></div></details><details class="lec" id="sim9"><summary><span class="num">9</span><span>Simulacro 9: probabilidad (30 minutos)</span><i class="chev">›</i></summary><div class="panel"><div class="reloj" data-min="30"><button>⏱ Empezar reloj de 30 minutos</button> <span></span></div><p>Tres problemas de probabilidad como los de una entrevista de científico de datos o cuantitativa. Primero resuélvelos en papel, después comprueba con código (en la entrevista te pedirán las dos cosas: la cuenta y una simulación que la confirme).</p><div class="caja"><b>Ideas clave.</b><ul><li>Con una prevalencia baja, una prueba muy buena igual da mayoría de falsos positivos. En forma de <b>chances</b>, Bayes es multiplicar: chances posteriores = chances previas × razón de verosimilitud.</li><li>Esperanzas de "cuánto falta para..." se descomponen en etapas: si cada etapa es geométrica, la esperanza total es la suma de las esperanzas de las etapas.</li><li>En una cadena de Markov con estados absorbentes, la <b>matriz fundamental</b> \((I-Q)^{-1}\) da cuántas veces se visita cada estado antes de absorber.</li></ul></div><div class="formula"><b>Bayes en chances</b>\[\underbrace{\frac{P(F\mid +)}{P(\bar F\mid +)}}_{\text{chances posteriores}} = \underbrace{\frac{P(F)}{P(\bar F)}}_{\text{previas}}\times \underbrace{\frac{P(+\mid F)}{P(+\mid \bar F)}}_{\text{razón de verosimilitud}}\]<p class="nota">Con dos pruebas condicionalmente independientes, se multiplica por las dos razones.</p></div><div class="formula"><b>Coleccionista de cupones</b>\[\mathbb E[T_n] = \sum_{i=0}^{n-1}\frac{n}{n-i} = n\,H_n \approx n\ln n + 0{,}5772\,n + \tfrac12\]<p class="nota">Tras tener \(i\) distintos, cada intento trae uno nuevo con probabilidad \((n-i)/n\): la espera es geométrica con media \(n/(n-i)\).</p></div><details class="deriv"><summary>✍️ Matriz fundamental de una cadena absorbente</summary><div><p>Ordena los estados en transitorios y absorbentes, con \(Q\) las probabilidades entre transitorios. La probabilidad de estar en \(j\) tras \(k\) pasos partiendo de \(i\) (sin haber absorbido) es \((Q^k)_{ij}\). El número esperado de visitas es</p>\[N_{ij}=\sum_{k\ge0}(Q^k)_{ij} = \big[(I-Q)^{-1}\big]_{ij},\]<p>la serie geométrica de matrices, que converge porque desde todo estado transitorio se puede absorber (el radio espectral de \(Q\) es menor que 1). El tiempo esperado hasta la absorción es la suma de cada fila: \(t = N\mathbf 1\). Si cada mes activo deja un margen \(m\), el valor de vida del cliente desde \(i\) es \(m\,N_{i,\text{activo}}\) (sin descontar).</p></div></details><div class="ej" data-tipo="py" data-id="sim9-1" data-orden="1" data-rt="0.001" data-pista="Chances posteriores = chances previas × razón; probabilidad = ch / (1 + ch)."><div class="en"><span class="pill">Ejercicio 1</span><p><b>Alertas de fraude.</b> El 0,5 % de las compras es fraude. Un sistema alerta en el 95 % de los fraudes y en el 2 % de las compras legítimas. (a) Si salta una alerta, ¿cuál es la probabilidad de fraude? (b) Un segundo sistema, con las mismas tasas e independiente del primero dado el tipo de compra, también alerta. ¿Y ahora? Guarda <code>[p_una, p_dos]</code>.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">prev, sens, fpr = 0.005, 0.95, 0.02
+def posterior(chances_previas, razon):
+    ...
+chances0 = prev / (1 - prev)
+razon = sens / fpr
+resultado = [posterior(chances0, razon), posterior(chances0, razon**2)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>prev, sens, fpr = 0.005, 0.95, 0.02
+def posterior(chances_previas, razon):
+    ch = chances_previas * razon
+    return ch / (1 + ch)
+chances0 = prev / (1 - prev)
+razon = sens / fpr
+resultado = [posterior(chances0, razon), posterior(chances0, razon**2)]</code></pre></div><script type="text/plain" class="solcode">
+prev, sens, fpr = 0.005, 0.95, 0.02
+def posterior(chances_previas, razon):
+    ch = chances_previas * razon
+    return ch / (1 + ch)
+chances0 = prev / (1 - prev)
+razon = sens / fpr
+resultado = [posterior(chances0, razon), posterior(chances0, razon**2)]</script></div><p>Con una alerta, solo uno de cada cinco casos marcados es fraude (19 %): por eso las alertas van a revisión humana y no a bloqueo automático. Con dos alertas independientes sube a 92 %. En la entrevista, pregunta si las dos alertas son de verdad independientes: si usan las mismas variables, la segunda aporta mucho menos.</p><div class="ej" data-tipo="py" data-id="sim9-2" data-orden="1" data-rt="0.001" data-pista="exacto = n · Σ 1/i. En el ciclo: agrega rng.integers(n) a vistos, suma 1 a k y corta (break) cuando len(vistos) == n."><div class="en"><span class="pill">Ejercicio 2</span><p><b>Coleccionista.</b> Cada pedido trae uno de los 36 productos al azar (todos igual de probables). ¿Cuántos pedidos se esperan hasta haber visto los 36? Calcula \(nH_n\) exacto y compruébalo con 2.000 simulaciones (<code>rng = np.random.default_rng(0)</code>; en cada simulación, sortea de a un pedido con <code>rng.integers(36)</code> hasta completar). Guarda <code>[exacto, simulado]</code>.</p></div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">n = 36
+exacto = ...
+rng = np.random.default_rng(0)
+largos = []
+for _ in range(2000):
+    vistos, k = set(), 0
+    for _ in range(10_000):          # tope de seguridad
+        ...
+    largos.append(k)
+resultado = [exacto, np.mean(largos)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>n = 36
+exacto = n * sum(1 / i for i in range(1, n + 1))
+rng = np.random.default_rng(0)
+largos = []
+for _ in range(2000):
+    vistos, k = set(), 0
+    for _ in range(10_000):          # tope de seguridad
+        vistos.add(int(rng.integers(n)))
+        k += 1
+        if len(vistos) == n:
+            break
+    largos.append(k)
+resultado = [exacto, np.mean(largos)]</code></pre></div><script type="text/plain" class="solcode">
+n = 36
+exacto = n * sum(1 / i for i in range(1, n + 1))
+rng = np.random.default_rng(0)
+largos = []
+for _ in range(2000):
+    vistos, k = set(), 0
+    for _ in range(10_000):          # tope de seguridad
+        vistos.add(int(rng.integers(n)))
+        k += 1
+        if len(vistos) == n:
+            break
+    largos.append(k)
+resultado = [exacto, np.mean(largos)]</script></div><div class="ej" data-tipo="py" data-id="sim9-3" data-orden="1" data-rt="0.001" data-pista="N = inv(I − Q); la vida es la suma de la fila de nuevo; los meses activos, la entrada (nuevo, activo). Desde en riesgo: p = 0,3 + 0,3·p, así que p = 0,3/0,7."><div class="en"><span class="pill">Ejercicio 3</span><p><b>Vida de un cliente.</b> Cada mes un cliente está nuevo, activo, en riesgo o perdido (absorbente), con las transiciones de la matriz. Calcula la matriz fundamental y guarda <code>[meses esperados hasta perderse partiendo de nuevo, meses activos esperados partiendo de nuevo, probabilidad de que un cliente en riesgo vuelva alguna vez a activo]</code>. Para lo último, piensa en una cadena donde "activo" también es absorbente.</p></div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">estados = [&#x27;nuevo&#x27;, &#x27;activo&#x27;, &#x27;en riesgo&#x27;]            # transitorios; &#x27;perdido&#x27; es absorbente
+Q = np.array([[0.0, 0.5, 0.3],      # desde nuevo:     a activo 0,5; a en riesgo 0,3; (perdido 0,2)
+              [0.0, 0.7, 0.2],      # desde activo:    sigue activo 0,7; en riesgo 0,2; (perdido 0,1)
+              [0.0, 0.3, 0.3]])     # desde en riesgo: vuelve a activo 0,3; sigue 0,3; (perdido 0,4)
+N = ...
+vida = ...
+meses_activo = ...
+# cadena auxiliar: desde en riesgo, se absorbe en activo (prob. 0,3) o en perdido (0,4); se queda con 0,3
+p_vuelve = ...
+resultado = [vida, meses_activo, p_vuelve]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>estados = [&#x27;nuevo&#x27;, &#x27;activo&#x27;, &#x27;en riesgo&#x27;]            # transitorios; &#x27;perdido&#x27; es absorbente
+Q = np.array([[0.0, 0.5, 0.3],      # desde nuevo:     a activo 0,5; a en riesgo 0,3; (perdido 0,2)
+              [0.0, 0.7, 0.2],      # desde activo:    sigue activo 0,7; en riesgo 0,2; (perdido 0,1)
+              [0.0, 0.3, 0.3]])     # desde en riesgo: vuelve a activo 0,3; sigue 0,3; (perdido 0,4)
+N = np.linalg.inv(np.eye(3) - Q)
+vida = N[0].sum()
+meses_activo = N[0, 1]
+# cadena auxiliar: desde en riesgo, se absorbe en activo (prob. 0,3) o en perdido (0,4); se queda con 0,3
+p_vuelve = 0.3 / (1 - 0.3)
+resultado = [vida, meses_activo, p_vuelve]</code></pre></div><script type="text/plain" class="solcode">
+estados = ['nuevo', 'activo', 'en riesgo']            # transitorios; 'perdido' es absorbente
+Q = np.array([[0.0, 0.5, 0.3],      # desde nuevo:     a activo 0,5; a en riesgo 0,3; (perdido 0,2)
+              [0.0, 0.7, 0.2],      # desde activo:    sigue activo 0,7; en riesgo 0,2; (perdido 0,1)
+              [0.0, 0.3, 0.3]])     # desde en riesgo: vuelve a activo 0,3; sigue 0,3; (perdido 0,4)
+N = np.linalg.inv(np.eye(3) - Q)
+vida = N[0].sum()
+meses_activo = N[0, 1]
+# cadena auxiliar: desde en riesgo, se absorbe en activo (prob. 0,3) o en perdido (0,4); se queda con 0,3
+p_vuelve = 0.3 / (1 - 0.3)
+resultado = [vida, meses_activo, p_vuelve]</script></div><p>Un cliente nuevo dura en promedio 5,2 meses antes de perderse, y de esos está unos 2,9 meses activo. Si cada mes activo deja 8.000 pesos de margen, su valor de vida esperado es unos 23.500 pesos: ese es el techo razonable para lo que cuesta captarlo. Y de cada 7 clientes en riesgo, 3 vuelven a estar activos alguna vez: una campaña para ese segmento tiene un piso de 43 % de "éxito" sin hacer nada, que hay que descontar al medir su efecto.</p><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Lanzas una moneda justa hasta obtener dos caras seguidas. ¿Cuántos lanzamientos esperas?<details class="pauta"><summary>Ver pauta</summary><div>Estados: 0 caras seguidas (\(e_0\)), 1 cara (\(e_1\)). \(e_0 = 1+\tfrac12 e_1+\tfrac12 e_0\), \(e_1 = 1+\tfrac12\cdot 0+\tfrac12 e_0\). Resolviendo: \(e_0=6\). (Para cara-sello, en cambio, son 4: los patrones que se traslapan consigo mismos tardan más.)</div></details></li><li>Dos variables independientes uniformes en [0, 1]. ¿Cuál es \(P(X+Y&gt;1{,}5)\) y \(\mathbb E[\max(X,Y)]\)?<details class="pauta"><summary>Ver pauta</summary><div>La región \(x+y&gt;1{,}5\) es un triángulo de catetos 0,5: área \(0{,}125\). \(P(\max\le t)=t^2\), densidad \(2t\) y \(\mathbb E[\max]=\int_0^1 2t^2\,dt = 2/3\).</div></details></li><li>Un test A/B tiene 20 métricas y ninguna tiene efecto real. Si pruebas cada una al 5 %, ¿cuál es la probabilidad de al menos un "significativo"? ¿Qué corrección propones?<details class="pauta"><summary>Ver pauta</summary><div>\(1-0{,}95^{20}\approx 0{,}64\). Declarar una métrica principal antes del experimento; para las secundarias, Bonferroni (\(\alpha/20\)) o Benjamini–Hochberg si se tolera una tasa de falsos descubrimientos.</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Por qué con prevalencia baja una prueba buena da muchos falsos positivos?<details class="pauta"><summary>Respuesta</summary><div>Porque los legítimos son tantos que un 2 % de ellos supera al 95 % de los pocos fraudes.</div></details></li><li>¿Qué representa la entrada (i, j) de la matriz fundamental?<details class="pauta"><summary>Respuesta</summary><div>El número esperado de visitas al estado transitorio j partiendo de i antes de la absorción.</div></details></li><li>¿Cuántos intentos se esperan para el último cupón cuando falta uno de n?<details class="pauta"><summary>Respuesta</summary><div>\(n\): la espera es geométrica con probabilidad \(1/n\).</div></details></li></ol></div></div></details><details class="lec lab" id="lab-entrevista"><summary><span class="num">10</span><span>Prueba técnica para llevar a casa: ¿qué clientes volverán a comprar?</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> Una empresa te manda su prueba técnica: <i>"Tenemos presupuesto para contactar al 30 % de nuestros clientes con una campaña. Construye un modelo que diga a quiénes, estima cuánto mejor es que nuestra regla actual (contactar a los que compraron más recientemente) y entréganos el código y tus conclusiones."</i> Es el formato más común después de la entrevista de SQL, y lo que más se evalúa es que la validación sea honesta.</p><p class="pasos"><b>Practicas:</b> variables calculadas a una fecha de corte (sin mirar el futuro), etiqueta en una ventana posterior, validación temporal con varios cortes, línea base, regularización elegida en validación, precisión entre los primeros k y una evaluación final única.</p><div class="caja"><b>El error que reprueba la prueba:</b> calcular las variables con toda la historia y separar al azar. Entonces el modelo "ve" compras posteriores al corte y el número es fantasía. Aquí cada fila es (cliente, fecha de corte): variables con lo anterior al corte, etiqueta con los 90 días siguientes.</div><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno. Intenta cada paso sin mirar la solución: así lo puedes subir a tu GitHub como trabajo propio.</p><div class="ej" data-tipo="py" data-id="lab-entrevista-1" data-orden="1" data-rt="0.001" data-pista="futuro: compras con fecha &gt;= corte y &lt; corte + 90 días. recencia = (corte − ultima).dt.days. vuelve = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 1 de 6</span><p><b>Paso 1. La tabla a una fecha de corte.</b> Completa <code>tabla(corte)</code>: para cada cliente con compras <b>antes</b> del corte, <code>recencia</code> (días desde la última compra), <code>frecuencia</code> (pedidos), <code>monto</code> (gasto total), <code>antiguedad</code> (días desde la primera compra), <code>recientes</code> (pedidos en los 90 días previos) y la etiqueta <code>vuelve</code> (1 si compra en los 90 días desde el corte, incluido el día del corte). Para el corte <code>2025-06-01</code>, guarda <code>[clientes, tasa de vuelve, recencia media]</code>.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = ...
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = ...
+    t[&#x27;antiguedad&#x27;] = ...
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = ...
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+resultado = [len(t0), t0[&#x27;vuelve&#x27;].mean(), t0[&#x27;recencia&#x27;].mean()]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = compras[(compras[&#x27;fecha&#x27;] &gt;= corte) &amp; (compras[&#x27;fecha&#x27;] &lt; corte + pd.Timedelta(days=H))]
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = (corte - t[&#x27;ultima&#x27;]).dt.days
+    t[&#x27;antiguedad&#x27;] = (corte - t[&#x27;primera&#x27;]).dt.days
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+resultado = [len(t0), t0[&#x27;vuelve&#x27;].mean(), t0[&#x27;recencia&#x27;].mean()]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+m = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+        .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+m = m[m['estado'] != 'cancelado']
+compras = (m.assign(monto=m['cantidad'] * m['precio'])
+            .groupby(['pedido_id', 'cliente_id', 'fecha'], as_index=False)['monto'].sum())
+X_COLS = ['recencia', 'frecuencia', 'monto', 'antiguedad', 'recientes']
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras['fecha'] < corte]
+    futuro = compras[(compras['fecha'] >= corte) & (compras['fecha'] < corte + pd.Timedelta(days=H))]
+    t = pasado.groupby('cliente_id').agg(ultima=('fecha', 'max'), primera=('fecha', 'min'),
+                                        frecuencia=('pedido_id', 'count'), monto=('monto', 'sum'))
+    t['recencia'] = (corte - t['ultima']).dt.days
+    t['antiguedad'] = (corte - t['primera']).dt.days
+    t['recientes'] = pasado[pasado['fecha'] >= corte - pd.Timedelta(days=90)].groupby('cliente_id').size().reindex(t.index, fill_value=0)
+    t['vuelve'] = t.index.isin(futuro['cliente_id']).astype(int)
+    t['corte'] = corte
+    return t.drop(columns=['ultima', 'primera']).reset_index()
+t0 = tabla('2025-06-01')
+resultado = [len(t0), t0['vuelve'].mean(), t0['recencia'].mean()]</script></div><div class="ej" data-tipo="py" data-id="lab-entrevista-2" data-orden="1" data-rt="0.001" data-pista="pd.concat([tabla(c) for c in [...]], ignore_index=True) para el entrenamiento; tabla(&#x27;2025-12-01&#x27;) y tabla(&#x27;2026-08-01&#x27;)." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 2 de 6</span><p><b>Paso 2. Separación temporal.</b> Entrenamiento: los cortes <code>2025-03-01</code>, <code>2025-06-01</code> y <code>2025-09-01</code> apilados (la ventana de etiqueta del último termina el 30 de noviembre, antes del corte de validación). Validación: <code>2025-12-01</code>. Prueba: <code>2026-08-01</code> (su ventana termina antes del fin de los datos). Guarda <code>[filas de entrenamiento, de validación, de prueba, tasa de vuelve en prueba]</code>.</p><p>¿Por qué no al azar? Porque un mismo cliente aparece en varios cortes, y porque en producción el modelo siempre predice el futuro con datos del pasado: la validación debe imitar eso.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = compras[(compras[&#x27;fecha&#x27;] &gt;= corte) &amp; (compras[&#x27;fecha&#x27;] &lt; corte + pd.Timedelta(days=H))]
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = (corte - t[&#x27;ultima&#x27;]).dt.days
+    t[&#x27;antiguedad&#x27;] = (corte - t[&#x27;primera&#x27;]).dt.days
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+tr = ...
+va = ...
+te = ...
+resultado = [len(tr), len(va), len(te), te[&#x27;vuelve&#x27;].mean()]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = compras[(compras[&#x27;fecha&#x27;] &gt;= corte) &amp; (compras[&#x27;fecha&#x27;] &lt; corte + pd.Timedelta(days=H))]
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = (corte - t[&#x27;ultima&#x27;]).dt.days
+    t[&#x27;antiguedad&#x27;] = (corte - t[&#x27;primera&#x27;]).dt.days
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+tr = pd.concat([tabla(c) for c in [&#x27;2025-03-01&#x27;, &#x27;2025-06-01&#x27;, &#x27;2025-09-01&#x27;]], ignore_index=True)
+va = tabla(&#x27;2025-12-01&#x27;)
+te = tabla(&#x27;2026-08-01&#x27;)
+resultado = [len(tr), len(va), len(te), te[&#x27;vuelve&#x27;].mean()]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+m = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+        .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+m = m[m['estado'] != 'cancelado']
+compras = (m.assign(monto=m['cantidad'] * m['precio'])
+            .groupby(['pedido_id', 'cliente_id', 'fecha'], as_index=False)['monto'].sum())
+X_COLS = ['recencia', 'frecuencia', 'monto', 'antiguedad', 'recientes']
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras['fecha'] < corte]
+    futuro = compras[(compras['fecha'] >= corte) & (compras['fecha'] < corte + pd.Timedelta(days=H))]
+    t = pasado.groupby('cliente_id').agg(ultima=('fecha', 'max'), primera=('fecha', 'min'),
+                                        frecuencia=('pedido_id', 'count'), monto=('monto', 'sum'))
+    t['recencia'] = (corte - t['ultima']).dt.days
+    t['antiguedad'] = (corte - t['primera']).dt.days
+    t['recientes'] = pasado[pasado['fecha'] >= corte - pd.Timedelta(days=90)].groupby('cliente_id').size().reindex(t.index, fill_value=0)
+    t['vuelve'] = t.index.isin(futuro['cliente_id']).astype(int)
+    t['corte'] = corte
+    return t.drop(columns=['ultima', 'primera']).reset_index()
+t0 = tabla('2025-06-01')
+tr = pd.concat([tabla(c) for c in ['2025-03-01', '2025-06-01', '2025-09-01']], ignore_index=True)
+va = tabla('2025-12-01')
+te = tabla('2026-08-01')
+resultado = [len(tr), len(va), len(te), te['vuelve'].mean()]</script></div><div class="ej" data-tipo="py" data-id="lab-entrevista-3" data-orden="1" data-rt="0.001" data-pista="np.asarray(y)[orden[:k]].mean(); el AUC de la regla es roc_auc_score(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 3 de 6</span><p><b>Paso 3. La regla actual.</b> La empresa contacta a quienes compraron más recientemente: su puntaje es <code>−recencia</code>. Calcula en <b>validación</b> su AUC y su <b>precisión entre el 30 % mejor puntuado</b> (fracción de los contactados que efectivamente vuelve; ordena de mayor a menor puntaje con <code>kind='stable'</code> y toma los primeros \(\lceil 0{,}3n\rceil\)). Guarda <code>[auc_regla, precision_regla, tasa_base]</code>; la tasa base es la precisión de contactar al azar.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = compras[(compras[&#x27;fecha&#x27;] &gt;= corte) &amp; (compras[&#x27;fecha&#x27;] &lt; corte + pd.Timedelta(days=H))]
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = (corte - t[&#x27;ultima&#x27;]).dt.days
+    t[&#x27;antiguedad&#x27;] = (corte - t[&#x27;primera&#x27;]).dt.days
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+tr = pd.concat([tabla(c) for c in [&#x27;2025-03-01&#x27;, &#x27;2025-06-01&#x27;, &#x27;2025-09-01&#x27;]], ignore_index=True)
+va = tabla(&#x27;2025-12-01&#x27;)
+te = tabla(&#x27;2026-08-01&#x27;)
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind=&#x27;stable&#x27;)
+    return ...
+auc_regla = ...
+prec_regla = ...
+resultado = [auc_regla, prec_regla, va[&#x27;vuelve&#x27;].mean()]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = compras[(compras[&#x27;fecha&#x27;] &gt;= corte) &amp; (compras[&#x27;fecha&#x27;] &lt; corte + pd.Timedelta(days=H))]
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = (corte - t[&#x27;ultima&#x27;]).dt.days
+    t[&#x27;antiguedad&#x27;] = (corte - t[&#x27;primera&#x27;]).dt.days
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+tr = pd.concat([tabla(c) for c in [&#x27;2025-03-01&#x27;, &#x27;2025-06-01&#x27;, &#x27;2025-09-01&#x27;]], ignore_index=True)
+va = tabla(&#x27;2025-12-01&#x27;)
+te = tabla(&#x27;2026-08-01&#x27;)
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind=&#x27;stable&#x27;)
+    return np.asarray(y)[orden[:k]].mean()
+auc_regla = roc_auc_score(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+prec_regla = precision_top(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+resultado = [auc_regla, prec_regla, va[&#x27;vuelve&#x27;].mean()]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+m = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+        .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+m = m[m['estado'] != 'cancelado']
+compras = (m.assign(monto=m['cantidad'] * m['precio'])
+            .groupby(['pedido_id', 'cliente_id', 'fecha'], as_index=False)['monto'].sum())
+X_COLS = ['recencia', 'frecuencia', 'monto', 'antiguedad', 'recientes']
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras['fecha'] < corte]
+    futuro = compras[(compras['fecha'] >= corte) & (compras['fecha'] < corte + pd.Timedelta(days=H))]
+    t = pasado.groupby('cliente_id').agg(ultima=('fecha', 'max'), primera=('fecha', 'min'),
+                                        frecuencia=('pedido_id', 'count'), monto=('monto', 'sum'))
+    t['recencia'] = (corte - t['ultima']).dt.days
+    t['antiguedad'] = (corte - t['primera']).dt.days
+    t['recientes'] = pasado[pasado['fecha'] >= corte - pd.Timedelta(days=90)].groupby('cliente_id').size().reindex(t.index, fill_value=0)
+    t['vuelve'] = t.index.isin(futuro['cliente_id']).astype(int)
+    t['corte'] = corte
+    return t.drop(columns=['ultima', 'primera']).reset_index()
+t0 = tabla('2025-06-01')
+tr = pd.concat([tabla(c) for c in ['2025-03-01', '2025-06-01', '2025-09-01']], ignore_index=True)
+va = tabla('2025-12-01')
+te = tabla('2026-08-01')
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind='stable')
+    return np.asarray(y)[orden[:k]].mean()
+auc_regla = roc_auc_score(va['vuelve'], -va['recencia'])
+prec_regla = precision_top(va['vuelve'], -va['recencia'])
+resultado = [auc_regla, prec_regla, va['vuelve'].mean()]</script></div><div class="ej" data-tipo="py" data-id="lab-entrevista-4" data-orden="1" data-rt="0.001" data-pista="mod = modelo(C).fit(tr[X_COLS], tr[&#x27;vuelve&#x27;]) y roc_auc_score(va[&#x27;vuelve&#x27;], mod.predict_proba(va[X_COLS])[:, 1])." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 4 de 6</span><p><b>Paso 4. Un modelo y su regularización.</b> Pipeline: <code>log1p</code> a las variables (todas son conteos o montos asimétricos), estandarizar y regresión logística. Prueba <code>C</code> en 0,01, 0,1, 1 y 10, entrenando con <code>tr</code> y midiendo AUC en <code>va</code>. Guarda la lista de AUC en ese orden.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = compras[(compras[&#x27;fecha&#x27;] &gt;= corte) &amp; (compras[&#x27;fecha&#x27;] &lt; corte + pd.Timedelta(days=H))]
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = (corte - t[&#x27;ultima&#x27;]).dt.days
+    t[&#x27;antiguedad&#x27;] = (corte - t[&#x27;primera&#x27;]).dt.days
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+tr = pd.concat([tabla(c) for c in [&#x27;2025-03-01&#x27;, &#x27;2025-06-01&#x27;, &#x27;2025-09-01&#x27;]], ignore_index=True)
+va = tabla(&#x27;2025-12-01&#x27;)
+te = tabla(&#x27;2026-08-01&#x27;)
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind=&#x27;stable&#x27;)
+    return np.asarray(y)[orden[:k]].mean()
+auc_regla = roc_auc_score(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+prec_regla = precision_top(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.linear_model import LogisticRegression
+def modelo(C):
+    return make_pipeline(FunctionTransformer(np.log1p), StandardScaler(), LogisticRegression(C=C, max_iter=1000))
+Cs = [0.01, 0.1, 1, 10]
+aucs = []
+for C in Cs:
+    ...
+resultado = aucs</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = compras[(compras[&#x27;fecha&#x27;] &gt;= corte) &amp; (compras[&#x27;fecha&#x27;] &lt; corte + pd.Timedelta(days=H))]
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = (corte - t[&#x27;ultima&#x27;]).dt.days
+    t[&#x27;antiguedad&#x27;] = (corte - t[&#x27;primera&#x27;]).dt.days
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+tr = pd.concat([tabla(c) for c in [&#x27;2025-03-01&#x27;, &#x27;2025-06-01&#x27;, &#x27;2025-09-01&#x27;]], ignore_index=True)
+va = tabla(&#x27;2025-12-01&#x27;)
+te = tabla(&#x27;2026-08-01&#x27;)
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind=&#x27;stable&#x27;)
+    return np.asarray(y)[orden[:k]].mean()
+auc_regla = roc_auc_score(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+prec_regla = precision_top(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.linear_model import LogisticRegression
+def modelo(C):
+    return make_pipeline(FunctionTransformer(np.log1p), StandardScaler(), LogisticRegression(C=C, max_iter=1000))
+Cs = [0.01, 0.1, 1, 10]
+aucs = []
+for C in Cs:
+    mod = modelo(C).fit(tr[X_COLS], tr[&#x27;vuelve&#x27;])
+    aucs.append(roc_auc_score(va[&#x27;vuelve&#x27;], mod.predict_proba(va[X_COLS])[:, 1]))
+resultado = aucs</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+m = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+        .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+m = m[m['estado'] != 'cancelado']
+compras = (m.assign(monto=m['cantidad'] * m['precio'])
+            .groupby(['pedido_id', 'cliente_id', 'fecha'], as_index=False)['monto'].sum())
+X_COLS = ['recencia', 'frecuencia', 'monto', 'antiguedad', 'recientes']
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras['fecha'] < corte]
+    futuro = compras[(compras['fecha'] >= corte) & (compras['fecha'] < corte + pd.Timedelta(days=H))]
+    t = pasado.groupby('cliente_id').agg(ultima=('fecha', 'max'), primera=('fecha', 'min'),
+                                        frecuencia=('pedido_id', 'count'), monto=('monto', 'sum'))
+    t['recencia'] = (corte - t['ultima']).dt.days
+    t['antiguedad'] = (corte - t['primera']).dt.days
+    t['recientes'] = pasado[pasado['fecha'] >= corte - pd.Timedelta(days=90)].groupby('cliente_id').size().reindex(t.index, fill_value=0)
+    t['vuelve'] = t.index.isin(futuro['cliente_id']).astype(int)
+    t['corte'] = corte
+    return t.drop(columns=['ultima', 'primera']).reset_index()
+t0 = tabla('2025-06-01')
+tr = pd.concat([tabla(c) for c in ['2025-03-01', '2025-06-01', '2025-09-01']], ignore_index=True)
+va = tabla('2025-12-01')
+te = tabla('2026-08-01')
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind='stable')
+    return np.asarray(y)[orden[:k]].mean()
+auc_regla = roc_auc_score(va['vuelve'], -va['recencia'])
+prec_regla = precision_top(va['vuelve'], -va['recencia'])
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.linear_model import LogisticRegression
+def modelo(C):
+    return make_pipeline(FunctionTransformer(np.log1p), StandardScaler(), LogisticRegression(C=C, max_iter=1000))
+Cs = [0.01, 0.1, 1, 10]
+aucs = []
+for C in Cs:
+    mod = modelo(C).fit(tr[X_COLS], tr['vuelve'])
+    aucs.append(roc_auc_score(va['vuelve'], mod.predict_proba(va[X_COLS])[:, 1]))
+resultado = aucs</script></div><div class="ej" data-tipo="py" data-id="lab-entrevista-5" data-orden="1" data-rt="0.001" data-pista="C_elegido = Cs[int(np.argmax(aucs))]; precision_top con predict_proba(va[X_COLS])[:, 1]." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 5 de 6</span><p><b>Paso 5. ¿Sirve para la decisión?</b> Con el <code>C</code> de mejor AUC en validación, calcula la precisión entre el 30 % mejor puntuado en validación y compárala con la de la regla. Guarda <code>[C_elegido, precision_modelo, precision_regla]</code>. Con 152 clientes en validación (46 contactados), una diferencia de unos pocos puntos puede ser ruido: anótalo para tus conclusiones.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = compras[(compras[&#x27;fecha&#x27;] &gt;= corte) &amp; (compras[&#x27;fecha&#x27;] &lt; corte + pd.Timedelta(days=H))]
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = (corte - t[&#x27;ultima&#x27;]).dt.days
+    t[&#x27;antiguedad&#x27;] = (corte - t[&#x27;primera&#x27;]).dt.days
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+tr = pd.concat([tabla(c) for c in [&#x27;2025-03-01&#x27;, &#x27;2025-06-01&#x27;, &#x27;2025-09-01&#x27;]], ignore_index=True)
+va = tabla(&#x27;2025-12-01&#x27;)
+te = tabla(&#x27;2026-08-01&#x27;)
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind=&#x27;stable&#x27;)
+    return np.asarray(y)[orden[:k]].mean()
+auc_regla = roc_auc_score(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+prec_regla = precision_top(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.linear_model import LogisticRegression
+def modelo(C):
+    return make_pipeline(FunctionTransformer(np.log1p), StandardScaler(), LogisticRegression(C=C, max_iter=1000))
+Cs = [0.01, 0.1, 1, 10]
+aucs = []
+for C in Cs:
+    mod = modelo(C).fit(tr[X_COLS], tr[&#x27;vuelve&#x27;])
+    aucs.append(roc_auc_score(va[&#x27;vuelve&#x27;], mod.predict_proba(va[X_COLS])[:, 1]))
+C_elegido = ...
+mod = modelo(C_elegido).fit(tr[X_COLS], tr[&#x27;vuelve&#x27;])
+prec_modelo = ...
+resultado = [C_elegido, prec_modelo, prec_regla]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = compras[(compras[&#x27;fecha&#x27;] &gt;= corte) &amp; (compras[&#x27;fecha&#x27;] &lt; corte + pd.Timedelta(days=H))]
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = (corte - t[&#x27;ultima&#x27;]).dt.days
+    t[&#x27;antiguedad&#x27;] = (corte - t[&#x27;primera&#x27;]).dt.days
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+tr = pd.concat([tabla(c) for c in [&#x27;2025-03-01&#x27;, &#x27;2025-06-01&#x27;, &#x27;2025-09-01&#x27;]], ignore_index=True)
+va = tabla(&#x27;2025-12-01&#x27;)
+te = tabla(&#x27;2026-08-01&#x27;)
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind=&#x27;stable&#x27;)
+    return np.asarray(y)[orden[:k]].mean()
+auc_regla = roc_auc_score(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+prec_regla = precision_top(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.linear_model import LogisticRegression
+def modelo(C):
+    return make_pipeline(FunctionTransformer(np.log1p), StandardScaler(), LogisticRegression(C=C, max_iter=1000))
+Cs = [0.01, 0.1, 1, 10]
+aucs = []
+for C in Cs:
+    mod = modelo(C).fit(tr[X_COLS], tr[&#x27;vuelve&#x27;])
+    aucs.append(roc_auc_score(va[&#x27;vuelve&#x27;], mod.predict_proba(va[X_COLS])[:, 1]))
+C_elegido = Cs[int(np.argmax(aucs))]
+mod = modelo(C_elegido).fit(tr[X_COLS], tr[&#x27;vuelve&#x27;])
+prec_modelo = precision_top(va[&#x27;vuelve&#x27;], mod.predict_proba(va[X_COLS])[:, 1])
+resultado = [C_elegido, prec_modelo, prec_regla]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+m = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+        .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+m = m[m['estado'] != 'cancelado']
+compras = (m.assign(monto=m['cantidad'] * m['precio'])
+            .groupby(['pedido_id', 'cliente_id', 'fecha'], as_index=False)['monto'].sum())
+X_COLS = ['recencia', 'frecuencia', 'monto', 'antiguedad', 'recientes']
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras['fecha'] < corte]
+    futuro = compras[(compras['fecha'] >= corte) & (compras['fecha'] < corte + pd.Timedelta(days=H))]
+    t = pasado.groupby('cliente_id').agg(ultima=('fecha', 'max'), primera=('fecha', 'min'),
+                                        frecuencia=('pedido_id', 'count'), monto=('monto', 'sum'))
+    t['recencia'] = (corte - t['ultima']).dt.days
+    t['antiguedad'] = (corte - t['primera']).dt.days
+    t['recientes'] = pasado[pasado['fecha'] >= corte - pd.Timedelta(days=90)].groupby('cliente_id').size().reindex(t.index, fill_value=0)
+    t['vuelve'] = t.index.isin(futuro['cliente_id']).astype(int)
+    t['corte'] = corte
+    return t.drop(columns=['ultima', 'primera']).reset_index()
+t0 = tabla('2025-06-01')
+tr = pd.concat([tabla(c) for c in ['2025-03-01', '2025-06-01', '2025-09-01']], ignore_index=True)
+va = tabla('2025-12-01')
+te = tabla('2026-08-01')
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind='stable')
+    return np.asarray(y)[orden[:k]].mean()
+auc_regla = roc_auc_score(va['vuelve'], -va['recencia'])
+prec_regla = precision_top(va['vuelve'], -va['recencia'])
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.linear_model import LogisticRegression
+def modelo(C):
+    return make_pipeline(FunctionTransformer(np.log1p), StandardScaler(), LogisticRegression(C=C, max_iter=1000))
+Cs = [0.01, 0.1, 1, 10]
+aucs = []
+for C in Cs:
+    mod = modelo(C).fit(tr[X_COLS], tr['vuelve'])
+    aucs.append(roc_auc_score(va['vuelve'], mod.predict_proba(va[X_COLS])[:, 1]))
+C_elegido = Cs[int(np.argmax(aucs))]
+mod = modelo(C_elegido).fit(tr[X_COLS], tr['vuelve'])
+prec_modelo = precision_top(va['vuelve'], mod.predict_proba(va[X_COLS])[:, 1])
+resultado = [C_elegido, prec_modelo, prec_regla]</script></div><div class="ej" data-tipo="py" data-id="lab-entrevista-6" data-orden="1" data-rt="0.001" data-pista="trva = pd.concat([tr, va], ignore_index=True); final = modelo(C_elegido).fit(trva[X_COLS], trva[&#x27;vuelve&#x27;])." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 6 de 6</span><p><b>Paso 6. Evaluación final, una sola vez.</b> Reentrena con entrenamiento + validación (las mismas decisiones) y evalúa en la <b>prueba</b> (corte 2026-08-01): AUC y precisión del 30 % para el modelo y para la regla. Guarda <code>[auc_modelo, auc_regla, precision_modelo, precision_regla]</code>. Estos son los números de tu informe.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = compras[(compras[&#x27;fecha&#x27;] &gt;= corte) &amp; (compras[&#x27;fecha&#x27;] &lt; corte + pd.Timedelta(days=H))]
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = (corte - t[&#x27;ultima&#x27;]).dt.days
+    t[&#x27;antiguedad&#x27;] = (corte - t[&#x27;primera&#x27;]).dt.days
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+tr = pd.concat([tabla(c) for c in [&#x27;2025-03-01&#x27;, &#x27;2025-06-01&#x27;, &#x27;2025-09-01&#x27;]], ignore_index=True)
+va = tabla(&#x27;2025-12-01&#x27;)
+te = tabla(&#x27;2026-08-01&#x27;)
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind=&#x27;stable&#x27;)
+    return np.asarray(y)[orden[:k]].mean()
+auc_regla = roc_auc_score(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+prec_regla = precision_top(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.linear_model import LogisticRegression
+def modelo(C):
+    return make_pipeline(FunctionTransformer(np.log1p), StandardScaler(), LogisticRegression(C=C, max_iter=1000))
+Cs = [0.01, 0.1, 1, 10]
+aucs = []
+for C in Cs:
+    mod = modelo(C).fit(tr[X_COLS], tr[&#x27;vuelve&#x27;])
+    aucs.append(roc_auc_score(va[&#x27;vuelve&#x27;], mod.predict_proba(va[X_COLS])[:, 1]))
+C_elegido = Cs[int(np.argmax(aucs))]
+mod = modelo(C_elegido).fit(tr[X_COLS], tr[&#x27;vuelve&#x27;])
+prec_modelo = precision_top(va[&#x27;vuelve&#x27;], mod.predict_proba(va[X_COLS])[:, 1])
+final = modelo(C_elegido).fit(..., ...)
+p_te = final.predict_proba(te[X_COLS])[:, 1]
+resultado = [roc_auc_score(te[&#x27;vuelve&#x27;], p_te), roc_auc_score(te[&#x27;vuelve&#x27;], -te[&#x27;recencia&#x27;]), precision_top(te[&#x27;vuelve&#x27;], p_te), precision_top(te[&#x27;vuelve&#x27;], -te[&#x27;recencia&#x27;])]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+m = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+        .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+m = m[m[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+compras = (m.assign(monto=m[&#x27;cantidad&#x27;] * m[&#x27;precio&#x27;])
+            .groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum())
+X_COLS = [&#x27;recencia&#x27;, &#x27;frecuencia&#x27;, &#x27;monto&#x27;, &#x27;antiguedad&#x27;, &#x27;recientes&#x27;]
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras[&#x27;fecha&#x27;] &lt; corte]
+    futuro = compras[(compras[&#x27;fecha&#x27;] &gt;= corte) &amp; (compras[&#x27;fecha&#x27;] &lt; corte + pd.Timedelta(days=H))]
+    t = pasado.groupby(&#x27;cliente_id&#x27;).agg(ultima=(&#x27;fecha&#x27;, &#x27;max&#x27;), primera=(&#x27;fecha&#x27;, &#x27;min&#x27;),
+                                        frecuencia=(&#x27;pedido_id&#x27;, &#x27;count&#x27;), monto=(&#x27;monto&#x27;, &#x27;sum&#x27;))
+    t[&#x27;recencia&#x27;] = (corte - t[&#x27;ultima&#x27;]).dt.days
+    t[&#x27;antiguedad&#x27;] = (corte - t[&#x27;primera&#x27;]).dt.days
+    t[&#x27;recientes&#x27;] = pasado[pasado[&#x27;fecha&#x27;] &gt;= corte - pd.Timedelta(days=90)].groupby(&#x27;cliente_id&#x27;).size().reindex(t.index, fill_value=0)
+    t[&#x27;vuelve&#x27;] = t.index.isin(futuro[&#x27;cliente_id&#x27;]).astype(int)
+    t[&#x27;corte&#x27;] = corte
+    return t.drop(columns=[&#x27;ultima&#x27;, &#x27;primera&#x27;]).reset_index()
+t0 = tabla(&#x27;2025-06-01&#x27;)
+tr = pd.concat([tabla(c) for c in [&#x27;2025-03-01&#x27;, &#x27;2025-06-01&#x27;, &#x27;2025-09-01&#x27;]], ignore_index=True)
+va = tabla(&#x27;2025-12-01&#x27;)
+te = tabla(&#x27;2026-08-01&#x27;)
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind=&#x27;stable&#x27;)
+    return np.asarray(y)[orden[:k]].mean()
+auc_regla = roc_auc_score(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+prec_regla = precision_top(va[&#x27;vuelve&#x27;], -va[&#x27;recencia&#x27;])
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.linear_model import LogisticRegression
+def modelo(C):
+    return make_pipeline(FunctionTransformer(np.log1p), StandardScaler(), LogisticRegression(C=C, max_iter=1000))
+Cs = [0.01, 0.1, 1, 10]
+aucs = []
+for C in Cs:
+    mod = modelo(C).fit(tr[X_COLS], tr[&#x27;vuelve&#x27;])
+    aucs.append(roc_auc_score(va[&#x27;vuelve&#x27;], mod.predict_proba(va[X_COLS])[:, 1]))
+C_elegido = Cs[int(np.argmax(aucs))]
+mod = modelo(C_elegido).fit(tr[X_COLS], tr[&#x27;vuelve&#x27;])
+prec_modelo = precision_top(va[&#x27;vuelve&#x27;], mod.predict_proba(va[X_COLS])[:, 1])
+trva = pd.concat([tr, va], ignore_index=True)
+final = modelo(C_elegido).fit(trva[X_COLS], trva[&#x27;vuelve&#x27;])
+p_te = final.predict_proba(te[X_COLS])[:, 1]
+resultado = [roc_auc_score(te[&#x27;vuelve&#x27;], p_te), roc_auc_score(te[&#x27;vuelve&#x27;], -te[&#x27;recencia&#x27;]), precision_top(te[&#x27;vuelve&#x27;], p_te), precision_top(te[&#x27;vuelve&#x27;], -te[&#x27;recencia&#x27;])]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+m = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+        .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+m = m[m['estado'] != 'cancelado']
+compras = (m.assign(monto=m['cantidad'] * m['precio'])
+            .groupby(['pedido_id', 'cliente_id', 'fecha'], as_index=False)['monto'].sum())
+X_COLS = ['recencia', 'frecuencia', 'monto', 'antiguedad', 'recientes']
+def tabla(corte, H=90):
+    corte = pd.Timestamp(corte)
+    pasado = compras[compras['fecha'] < corte]
+    futuro = compras[(compras['fecha'] >= corte) & (compras['fecha'] < corte + pd.Timedelta(days=H))]
+    t = pasado.groupby('cliente_id').agg(ultima=('fecha', 'max'), primera=('fecha', 'min'),
+                                        frecuencia=('pedido_id', 'count'), monto=('monto', 'sum'))
+    t['recencia'] = (corte - t['ultima']).dt.days
+    t['antiguedad'] = (corte - t['primera']).dt.days
+    t['recientes'] = pasado[pasado['fecha'] >= corte - pd.Timedelta(days=90)].groupby('cliente_id').size().reindex(t.index, fill_value=0)
+    t['vuelve'] = t.index.isin(futuro['cliente_id']).astype(int)
+    t['corte'] = corte
+    return t.drop(columns=['ultima', 'primera']).reset_index()
+t0 = tabla('2025-06-01')
+tr = pd.concat([tabla(c) for c in ['2025-03-01', '2025-06-01', '2025-09-01']], ignore_index=True)
+va = tabla('2025-12-01')
+te = tabla('2026-08-01')
+from sklearn.metrics import roc_auc_score
+def precision_top(y, puntaje, q=0.3):
+    k = int(np.ceil(q * len(y)))
+    orden = np.argsort(-np.asarray(puntaje, float), kind='stable')
+    return np.asarray(y)[orden[:k]].mean()
+auc_regla = roc_auc_score(va['vuelve'], -va['recencia'])
+prec_regla = precision_top(va['vuelve'], -va['recencia'])
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.linear_model import LogisticRegression
+def modelo(C):
+    return make_pipeline(FunctionTransformer(np.log1p), StandardScaler(), LogisticRegression(C=C, max_iter=1000))
+Cs = [0.01, 0.1, 1, 10]
+aucs = []
+for C in Cs:
+    mod = modelo(C).fit(tr[X_COLS], tr['vuelve'])
+    aucs.append(roc_auc_score(va['vuelve'], mod.predict_proba(va[X_COLS])[:, 1]))
+C_elegido = Cs[int(np.argmax(aucs))]
+mod = modelo(C_elegido).fit(tr[X_COLS], tr['vuelve'])
+prec_modelo = precision_top(va['vuelve'], mod.predict_proba(va[X_COLS])[:, 1])
+trva = pd.concat([tr, va], ignore_index=True)
+final = modelo(C_elegido).fit(trva[X_COLS], trva['vuelve'])
+p_te = final.predict_proba(te[X_COLS])[:, 1]
+resultado = [roc_auc_score(te['vuelve'], p_te), roc_auc_score(te['vuelve'], -te['recencia']), precision_top(te['vuelve'], p_te), precision_top(te['vuelve'], -te['recencia'])]</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> Tus conclusiones para la empresa: la regla actual ya es buena (AUC 0,67) porque la recencia es la variable que más informa; el modelo, con regularización fuerte (C = 0,01, elegida en validación), mejora el AUC a 0,73 en la prueba y, entre los 73 clientes que se contactarían, acierta 55 contra 47 de la regla (75 % contra 64 %, con una tasa base de 49 %). Di también lo que no sabes: la prueba tiene 243 clientes, así que esa diferencia de 8 clientes tiene bastante incertidumbre (un bootstrap de clientes daría su intervalo), y "vuelve" no es lo mismo que "vuelve gracias a la campaña": para medir el efecto de contactar hay que hacer un experimento con un grupo de control. Sube a tu GitHub el cuaderno con estas seis etapas y un README con estas conclusiones.</div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">Te piden "el top 3 de productos por ventas" y hay un empate en el tercer lugar. ¿Qué haces?</div><button class="op" data-ok="0">Elijo uno al azar</button><button class="op" data-ok="1">Pregunto qué hacer con los empates y lo resuelvo con RANK, DENSE_RANK o un desempate explícito</button><button class="op" data-ok="0">Uso LIMIT 3 y ya</button><button class="op" data-ok="0">Muestro todos los productos</button><div class="exp">Aclarar los casos borde es parte de lo que se evalúa. Después, la función de ventana correcta implementa lo acordado.</div></div><div class="q"><div class="p">Un experimento A/B se detuvo apenas el valor p bajó de 0,05. ¿Qué problema tiene?</div><button class="op" data-ok="0">Ninguno</button><button class="op" data-ok="1">Mirar varias veces y parar al primer "significativo" infla los falsos positivos</button><button class="op" data-ok="0">Le falta potencia</button><button class="op" data-ok="0">Debía usar chi-cuadrado</button><div class="exp">Hay que fijar el tamaño de muestra antes, o usar métodos diseñados para mirar varias veces (pruebas secuenciales).</div></div><div class="q"><div class="p">¿Qué diferencia hay entre <code>WHERE</code> y <code>HAVING</code>?</div><button class="op" data-ok="0">Ninguna</button><button class="op" data-ok="1">WHERE filtra filas antes de agrupar; HAVING filtra grupos después</button><button class="op" data-ok="0">HAVING es más rápido</button><button class="op" data-ok="0">WHERE solo sirve con números</button><div class="exp">Pregunta de calentamiento muy frecuente.</div></div><div class="q"><div class="p">¿Qué es la fuga de datos?</div><button class="op" data-ok="0">Perder filas al unir tablas</button><button class="op" data-ok="1">Que el modelo use información que no tendría al predecir de verdad, inflando la evaluación</button><button class="op" data-ok="0">Que haya valores faltantes</button><button class="op" data-ok="0">Que el modelo sea lento</button><div class="exp">Ejemplos: escalar con todos los datos, usar variables posteriores al resultado o repetir personas entre entrenamiento y prueba.</div></div><div class="q"><div class="p">¿Qué es un valor p, en una frase?</div><button class="op" data-ok="0">La probabilidad de que la hipótesis nula sea cierta</button><button class="op" data-ok="1">La probabilidad de ver un resultado así de extremo o más si la nula fuera cierta</button><button class="op" data-ok="0">La probabilidad de equivocarse</button><button class="op" data-ok="0">El tamaño del efecto</button><div class="exp">Decirlo bien y rápido da mucha confianza al entrevistador.</div></div><div class="q"><div class="p">Un modelo predice muy bien quién va a dejar la universidad. ¿Sirve para saber qué política aplicar?</div><button class="op" data-ok="0">Sí, basta con mirar las variables importantes</button><button class="op" data-ok="1">No necesariamente: predecir no es lo mismo que saber qué pasaría si intervenimos</button><button class="op" data-ok="0">Sí, si el AUC es alto</button><button class="op" data-ok="0">No, los modelos no sirven para políticas</button><div class="exp">Para decidir intervenciones hace falta inferencia causal. El modelo sí sirve para focalizar a quién llegar.</div></div><div class="q"><div class="p">¿Cuándo usarías la mediana en vez de la media?</div><button class="op" data-ok="0">Nunca</button><button class="op" data-ok="1">Cuando hay valores extremos o la distribución es muy asimétrica, como ingresos o gastos</button><button class="op" data-ok="0">Siempre</button><button class="op" data-ok="0">Con datos categóricos</button><div class="exp">La mediana es robusta a valores extremos. Lo ideal es mostrar ambas si difieren mucho.</div></div><div class="q"><div class="p">Quieres saber si el gasto promedio difiere entre 5 regiones. ¿Qué cuidas?</div><button class="op" data-ok="0">Nada especial</button><button class="op" data-ok="1">Corregir por pruebas múltiples si comparas pares, o usar una prueba global primero</button><button class="op" data-ok="0">Usar solo dos regiones</button><button class="op" data-ok="0">Usar la media de todas</button><div class="exp">Con 10 pares de regiones, algún "significativo" puede aparecer por azar.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.<br><a class="estrella" href="https://github.com/julitonazar/aprende.datos" target="_blank" rel="noopener">⭐ Apóyame con una estrellita en GitHub</a></footer>
 </main></body></html>

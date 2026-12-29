@@ -624,6 +624,167 @@ lc = Lec('controles-gen', 'Problemas tipo control', 'Problemas integradores con 
         '<li>' + f(r'D^* = 0{,}3/0{,}4 = 0{,}75') + ': ahí hay tres veces más datos reales que generados, así que el discriminador apuesta 75 % a "real". El generador debería poner más masa ahí.</li></ol>'),
 ])
 
+# ============================================================ Laboratorio: comparar tres modelos generativos
+from sitio import pasos_lab, intro_lab
+
+BASE_GEN = """from scipy.special import logsumexp
+dig = pd.read_csv('digitos.csv')
+X = (dig.drop(columns='digito').to_numpy() >= 8).astype(int)    # 1.797 imágenes de 8×8, binarizadas
+etiqueta = dig['digito'].to_numpy()
+D = X.shape[1]
+"""
+lab_gen = Lec('lab-generativos', 'Laboratorio: ¿qué modelo describe mejor los dígitos?', 'Píxeles independientes, mezcla de Bernoullis con EM y un autorregresivo, comparados en bits por dimensión de prueba',
+              'Avanzado', [
+    intro_lab('Tienes 1.797 dígitos manuscritos de 8×8 píxeles en blanco y negro. ¿Qué modelo de ' + f('p(x)') + ' los describe mejor: uno que trata cada píxel por separado, una mezcla (cada dígito es "un tipo de trazo" más ruido) o uno autorregresivo (cada píxel depende de los anteriores)? '
+              'La vara es la log-verosimilitud en datos que ningún modelo vio, medida en <b>bits por dimensión</b>.',
+              'separación entrenamiento/validación/prueba, suavizado, log-sum-exp, EM para una mezcla de Bernoullis, elección del número de componentes y de la regularización en validación, y una comparación final única en prueba.',
+              'Los modelos se ajustan con entrenamiento, sus perillas (suavizado, número de componentes, regularización) se eligen con <b>validación</b> y la <b>prueba</b> se mira una vez, al final. '
+              'La verosimilitud en entrenamiento siempre mejora con un modelo más grande: por eso no sirve para elegir. Revisa las lecciones de <a href="#em">EM</a> y <a href="#autorregresivos">modelos autorregresivos</a> si algo no se entiende.'),
+    *pasos_lab(BASE_GEN, [
+        dict(texto='<p><b>Paso 1. Separar y la línea base.</b> Permuta las filas con <code>rng = np.random.default_rng(0)</code> y separa: las primeras 1.100 para entrenamiento, las siguientes 350 para validación y el resto para prueba. '
+                   'Ajusta el modelo de <b>píxeles independientes</b> con suavizado ' + f(r'\theta_d = (\text{unos}_d + a)/(n + 2a)') + ' y calcula los bits por dimensión en validación para ' + f(r'a\in\{0{,}1;\ 0{,}5;\ 1;\ 2\}') + '. Guarda la lista.</p>',
+             ini="""rng = np.random.default_rng(0)
+idx = rng.permutation(len(X))
+tr, va, te = ...
+y_tr = etiqueta[idx[:1100]]
+def bpd_indep(theta, Z):
+    return ...
+def ajustar_indep(Z, a):
+    return (Z.sum(axis=0) + a) / (len(Z) + 2 * a)
+bpd_a = [bpd_indep(ajustar_indep(tr, a), va) for a in [0.1, 0.5, 1, 2]]
+""",
+             sol="""rng = np.random.default_rng(0)
+idx = rng.permutation(len(X))
+tr, va, te = X[idx[:1100]], X[idx[1100:1450]], X[idx[1450:]]
+y_tr = etiqueta[idx[:1100]]
+def bpd_indep(theta, Z):
+    return -(Z @ np.log2(theta) + (1 - Z) @ np.log2(1 - theta)).mean() / D
+def ajustar_indep(Z, a):
+    return (Z.sum(axis=0) + a) / (len(Z) + 2 * a)
+bpd_a = [bpd_indep(ajustar_indep(tr, a), va) for a in [0.1, 0.5, 1, 2]]
+""",
+             fin='resultado = bpd_a',
+             pista='tr, va, te = X[idx[:1100]], X[idx[1100:1450]], X[idx[1450:]]. bpd = −promedio(Z·log2 θ + (1 − Z)·log2(1 − θ)) / D.', orden=True),
+        dict(texto='<p><b>Paso 2. La log-verosimilitud de una mezcla, sin desbordes.</b> Una mezcla de Bernoullis es ' + f(r'p(x)=\sum_k\pi_k\prod_d\mu_{kd}^{x_d}(1-\mu_{kd})^{1-x_d}') + '. Cada producto de 64 probabilidades es diminuto: '
+                   'hay que trabajar en logaritmos y sumar con <b>log-sum-exp</b>, ' + f(r'\log\sum_k e^{L_k} = m + \log\sum_k e^{L_k-m}') + ' con ' + f(r'm=\max_k L_k') + '. '
+                   'Completa <code>loglik_mezcla</code> (devuelve el log de ' + f('p(x)') + ' de cada fila y la matriz ' + f(r'L_{ik}=\log\pi_k+\log p(x_i\mid k)') + '). Pruébala con una mezcla "supervisada": un componente por dígito, '
+                   'con ' + f(r'\pi_k') + ' la frecuencia del dígito y ' + f(r'\mu_k') + ' su promedio de píxeles suavizado (' + f('a=1') + '). Guarda sus bits por dimensión en validación.</p>',
+             ini="""def loglik_mezcla(Z, pi, mu):
+    L = ...
+    return logsumexp(L, axis=1), L
+pi_sup = np.array([(y_tr == k).mean() for k in range(10)])
+mu_sup = np.array([ajustar_indep(tr[y_tr == k], 1.0) for k in range(10)])
+def bpd_mezcla(Z, pi, mu):
+    return -loglik_mezcla(Z, pi, mu)[0].mean() / np.log(2) / D
+""",
+             sol="""def loglik_mezcla(Z, pi, mu):
+    L = Z @ np.log(mu).T + (1 - Z) @ np.log(1 - mu).T + np.log(pi)
+    return logsumexp(L, axis=1), L
+pi_sup = np.array([(y_tr == k).mean() for k in range(10)])
+mu_sup = np.array([ajustar_indep(tr[y_tr == k], 1.0) for k in range(10)])
+def bpd_mezcla(Z, pi, mu):
+    return -loglik_mezcla(Z, pi, mu)[0].mean() / np.log(2) / D
+""",
+             fin='resultado = bpd_mezcla(va, pi_sup, mu_sup)',
+             pista='L = Z @ np.log(mu).T + (1 − Z) @ np.log(1 − mu).T + np.log(pi): una fila por imagen, una columna por componente.'),
+        dict(texto='<p><b>Paso 3. EM sin etiquetas.</b> Ahora la mezcla se aprende sola. Parte con responsabilidades al azar (<code>np.random.default_rng(semilla).dirichlet(np.ones(K), n)</code>) y repite 50 veces: '
+                   '<b>paso M</b> ' + f(r'N_k=\sum_i\gamma_{ik}') + ', ' + f(r'\pi_k=N_k/n') + ', ' + f(r'\mu_k = (\sum_i\gamma_{ik}x_i + a)/(N_k+2a)') + ' con ' + f('a=1') + '; <b>paso E</b> ' + f(r'\gamma_{ik}=\exp(L_{ik}-\log p(x_i))') + '. '
+                   'Con ' + f('K=10') + ' y semilla 0, guarda <code>[bpd en entrenamiento, bpd en validación]</code>. ¿Le gana a la mezcla supervisada?</p>',
+             ini="""def em(Z, K, iters=50, semilla=0, a=1.0):
+    gamma = np.random.default_rng(semilla).dirichlet(np.ones(K), len(Z))
+    for _ in range(iters):
+        Nk = gamma.sum(axis=0)
+        pi = ...
+        mu = ...
+        logp, L = loglik_mezcla(Z, pi, mu)
+        gamma = ...
+    return pi, mu
+pi10, mu10 = em(tr, 10)
+""",
+             sol="""def em(Z, K, iters=50, semilla=0, a=1.0):
+    gamma = np.random.default_rng(semilla).dirichlet(np.ones(K), len(Z))
+    for _ in range(iters):
+        Nk = gamma.sum(axis=0)
+        pi = Nk / len(Z)
+        mu = (gamma.T @ Z + a) / (Nk[:, None] + 2 * a)
+        logp, L = loglik_mezcla(Z, pi, mu)
+        gamma = np.exp(L - logp[:, None])
+    return pi, mu
+pi10, mu10 = em(tr, 10)
+""",
+             fin='resultado = [bpd_mezcla(tr, pi10, mu10), bpd_mezcla(va, pi10, mu10)]',
+             pista='mu = (gamma.T @ Z + a) / (Nk[:, None] + 2 * a); gamma = np.exp(L − logp[:, None]) normaliza cada fila en el espacio de logaritmos.', orden=True),
+        dict(texto='<p><b>Paso 4. ¿Cuántos componentes?</b> Ajusta EM con ' + f(r'K\in\{2, 5, 10, 20, 40\}') + ' y guarda los bits por dimensión en <b>validación</b> en ese orden. Deja en <code>K_mejor</code> el de menor valor. '
+                   'Mira también el de entrenamiento (con un <code>print</code>): ¿qué pasa con la brecha entre los dos a medida que crece ' + f('K') + '?</p>',
+             ini="""Ks = [2, 5, 10, 20, 40]
+mezclas = {}
+bpd_K = []
+for K in Ks:
+    ...
+K_mejor = Ks[int(np.argmin(bpd_K))]
+""",
+             sol="""Ks = [2, 5, 10, 20, 40]
+mezclas = {}
+bpd_K = []
+for K in Ks:
+    mezclas[K] = em(tr, K)
+    bpd_K.append(bpd_mezcla(va, *mezclas[K]))
+K_mejor = Ks[int(np.argmin(bpd_K))]
+""",
+             fin='resultado = bpd_K',
+             pista='mezclas[K] = em(tr, K) y bpd_K.append(bpd_mezcla(va, *mezclas[K])).', orden=True),
+        dict(texto='<p><b>Paso 5. El autorregresivo y su regularización.</b> Para cada píxel ' + f('d') + ', una regresión logística con los ' + f('d') + ' píxeles anteriores (orden de lectura); si en entrenamiento el píxel es constante (o ' + f('d=0') + '), su frecuencia suavizada. '
+                   'Completa <code>bpd_ar</code> y evalúa en validación con ' + f(r'C\in\{0{,}01;\ 0{,}1;\ 1;\ 10\}') + ' (<code>max_iter=200</code>). Guarda la lista y deja en <code>C_mejor</code> el mejor.</p>',
+             ini="""from sklearn.linear_model import LogisticRegression
+def bpd_ar(entreno, Z, C):
+    log2p = np.zeros(len(Z))
+    for d in range(D):
+        y = entreno[:, d]
+        if d == 0 or y.min() == y.max():
+            p1 = np.full(len(Z), (y.sum() + 1) / (len(y) + 2))
+        else:
+            m = LogisticRegression(C=C, max_iter=200).fit(entreno[:, :d], y)
+            p1 = ...
+        log2p += ...
+    return -log2p.mean() / D
+Cs = [0.01, 0.1, 1, 10]
+bpd_C = [bpd_ar(tr, va, C) for C in Cs]
+C_mejor = Cs[int(np.argmin(bpd_C))]
+""",
+             sol="""from sklearn.linear_model import LogisticRegression
+def bpd_ar(entreno, Z, C):
+    log2p = np.zeros(len(Z))
+    for d in range(D):
+        y = entreno[:, d]
+        if d == 0 or y.min() == y.max():
+            p1 = np.full(len(Z), (y.sum() + 1) / (len(y) + 2))
+        else:
+            m = LogisticRegression(C=C, max_iter=200).fit(entreno[:, :d], y)
+            p1 = m.predict_proba(Z[:, :d])[:, 1]
+        log2p += np.where(Z[:, d] == 1, np.log2(p1), np.log2(1 - p1))
+    return -log2p.mean() / D
+Cs = [0.01, 0.1, 1, 10]
+bpd_C = [bpd_ar(tr, va, C) for C in Cs]
+C_mejor = Cs[int(np.argmin(bpd_C))]
+""",
+             fin='resultado = bpd_C',
+             pista='p1 = m.predict_proba(Z[:, :d])[:, 1]; log2p += np.where(Z[:, d] == 1, np.log2(p1), np.log2(1 − p1)).', orden=True),
+        dict(texto='<p><b>Paso 6. La comparación final, una sola vez.</b> Con las perillas elegidas en validación (el ' + f('a') + ' de menor bpd en el paso 1, ' + f(r'K_{\text{mejor}}') + ' y ' + f(r'C_{\text{mejor}}') + '), calcula los bits por dimensión en <b>prueba</b> de los tres modelos ajustados con entrenamiento. '
+                   'Guarda <code>[independiente, mezcla, autorregresivo]</code>.</p>',
+             ini="""a_mejor = [0.1, 0.5, 1, 2][int(np.argmin(bpd_a))]
+bpd_te = [..., ..., ...]
+""",
+             sol="""a_mejor = [0.1, 0.5, 1, 2][int(np.argmin(bpd_a))]
+bpd_te = [bpd_indep(ajustar_indep(tr, a_mejor), te), bpd_mezcla(te, *mezclas[K_mejor]), bpd_ar(tr, te, C_mejor)]
+""",
+             fin='resultado = bpd_te',
+             pista='bpd_indep(ajustar_indep(tr, a_mejor), te), bpd_mezcla(te, *mezclas[K_mejor]) y bpd_ar(tr, te, C_mejor).', orden=True),
+    ], pkgs='scikit-learn,scipy'),
+], lab=True, fin='Tu informe: en prueba, el modelo de píxeles independientes necesita 0,57 bits por píxel, la mezcla de 40 componentes 0,42 y el autorregresivo 0,41: modelar la forma del dígito ahorra cerca de un 28 %. '
+                  'Detalles para comentar: el suavizado casi no importa con 1.100 imágenes (las cuatro opciones difieren en la cuarta cifra); EM sin etiquetas (10 componentes, 0,445 en validación) superó a la mezcla armada con las etiquetas (0,450), porque los "tipos de trazo" no coinciden uno a uno con los dígitos; '
+                  'la mezcla mejora poco desde 20 componentes mientras la brecha con entrenamiento crece (señal de que empieza a memorizar); y en el autorregresivo, una regularización demasiado fuerte (C = 0,01) es peor que la mezcla. '
+                  'La diferencia final entre mezcla y autorregresivo (0,012 bits por píxel) es chica: con otra semilla de separación podría cambiar el orden, así que repetir con varias separaciones sería el siguiente paso.')
+
 SECCION = Seccion(
     'generativos', '✨', 'Modelos generativos', 'Mezclas, autorregresivos, autoencoders, GAN y difusión',
     'Cómo aprender una distribución de datos y generar ejemplos nuevos: máxima verosimilitud, EM, modelos autorregresivos, VAE, flujos, GAN, difusión y cómo evaluarlos, con las derivaciones.',
@@ -631,7 +792,7 @@ SECCION = Seccion(
     'sobre datos chicos (dígitos de 8×8 y simulaciones) donde se ve cada idea sin necesitar una GPU.</p>'
     + caja('<b>Antes de empezar.</b> Conviene tener fresco probabilidad (esperanzas, gaussianas multivariadas, Jensen), máxima verosimilitud y descenso de gradiente. '
            'Cada lección trae teoría con derivaciones, ejercicios que se corrigen solos, propuestos con pauta y un check; al final hay problemas tipo control.'),
-    [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, lc],
+    [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, lc, lab_gen],
     quiz=[
         ('Maximizar la verosimilitud equivale a minimizar…', ['KL(modelo ‖ datos)', 'KL(datos ‖ modelo)', 'La distancia de Wasserstein', 'El error cuadrático'], 1, 'La entropía de los datos no depende de θ, así que maximizar E[log p_θ] es minimizar KL(datos‖modelo).'),
         ('En EM, ¿qué garantiza el paso E?', ['Que la cota inferior iguala a la log-verosimilitud', 'Que se llega al máximo global', 'Que las varianzas no se anulen', 'Que los componentes se separen'], 0, 'Con q igual a la posterior, la KL a la posterior es cero y la ELBO toca a log p.'),

@@ -239,5 +239,875 @@ apellido = cli[&#x27;nombre&#x27;].str.split(&#x27; &#x27;).str[1]
 resultado = apellido.value_counts().head(5)</code></pre></div><script type="text/plain" class="solcode">
 cli = pd.read_csv('clientes.csv')
 apellido = cli['nombre'].str.split(' ').str[1]
-resultado = apellido.value_counts().head(5)</script></div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">¿Qué devuelve <code>df[["nem"]]</code> con dobles corchetes?</div><button class="op" data-ok="0">Una Series</button><button class="op" data-ok="1">Un DataFrame de una columna</button><button class="op" data-ok="0">Una lista</button><button class="op" data-ok="0">Un error</button><div class="exp">Con una lista adentro, pandas devuelve un DataFrame. <code>df["nem"]</code> con corchetes simples devuelve una Series.</div></div><div class="q"><div class="p">Quieres filas con quintil 1 <b>y</b> preu igual a 1. ¿Cuál funciona?</div><button class="op" data-ok="0">df[df.quintil == 1 and df.preu == 1]</button><button class="op" data-ok="1">df[(df.quintil == 1) &amp; (df.preu == 1)]</button><button class="op" data-ok="0">df[df.quintil == 1 &amp; df.preu == 1]</button><button class="op" data-ok="0">df.where(quintil=1, preu=1)</button><div class="exp">Con máscaras se usa <code>&amp;</code>, y cada condición entre paréntesis, porque <code>&amp;</code> se evalúa antes que <code>==</code>.</div></div><div class="q"><div class="p"><code>df.groupby("comuna")["nem"].transform("mean")</code> devuelve…</div><button class="op" data-ok="0">Una fila por comuna</button><button class="op" data-ok="1">Una Series del mismo largo que df, con la media de la comuna de cada fila</button><button class="op" data-ok="0">Solo la media total</button><button class="op" data-ok="0">Un DataFrame con dos columnas</button><div class="exp">transform mantiene el largo original. Para una fila por comuna se usa <code>mean()</code> sin transform.</div></div><div class="q"><div class="p">Unes pedidos con clientes y la tabla resultante tiene <b>más</b> filas que pedidos. ¿Qué pasó lo más probable?</div><button class="op" data-ok="0">Es normal en un left join</button><button class="op" data-ok="1">La tabla de clientes tiene ids repetidos</button><button class="op" data-ok="0">pandas agrega filas vacías</button><button class="op" data-ok="0">Faltaban clientes</button><div class="exp">Si la llave de la derecha se repite, cada pedido se duplica. <code>validate="many_to_one"</code> detecta esto al tiro.</div></div><div class="q"><div class="p">¿Qué hace <code>pd.qcut(x, 4)</code>?</div><button class="op" data-ok="0">Cuatro tramos de igual ancho</button><button class="op" data-ok="1">Cuatro tramos con la misma cantidad de datos</button><button class="op" data-ok="0">Corta en 4 los valores mayores</button><button class="op" data-ok="0">Redondea a 4 decimales</button><div class="exp">qcut usa cuantiles. Para cortes de igual ancho o elegidos por ti se usa <code>pd.cut</code>.</div></div><div class="q"><div class="p">¿Por qué conviene evitar <code>df.apply(f, axis=1)</code> cuando se puede?</div><button class="op" data-ok="0">Da resultados distintos</button><button class="op" data-ok="1">Es fila por fila en Python y mucho más lento que operar con columnas</button><button class="op" data-ok="0">No acepta funciones</button><button class="op" data-ok="0">Borra el índice</button><div class="exp">Las operaciones vectorizadas corren en código compilado. apply por filas es un ciclo de Python escondido.</div></div><div class="q"><div class="p">Vas a entrenar un modelo. ¿Con qué datos calculas la mediana para rellenar faltantes?</div><button class="op" data-ok="0">Con todos los datos</button><button class="op" data-ok="1">Solo con los de entrenamiento</button><button class="op" data-ok="0">Solo con los de prueba</button><button class="op" data-ok="0">Da lo mismo</button><div class="exp">Si usas los datos de prueba, el modelo "ve" información que en la vida real no tendría y la evaluación queda optimista. Esto se llama fuga de datos.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.<br><a class="estrella" href="https://github.com/julitonazar/aprende.datos" target="_blank" rel="noopener">⭐ Apóyame con una estrellita en GitHub</a></footer>
+resultado = apellido.value_counts().head(5)</script></div></div></details><details class="lec" id="rendimiento"><summary><span class="num">14</span><span>Rendimiento: vectorizar en vez de recorrer</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>En pandas cada operación sobre una columna entera corre en código compilado (C), elemento a elemento en nanosegundos. Un ciclo de Python, o un <code>apply</code> fila a fila, paga en cada elemento el costo del intérprete: microsegundos.</li><li>La regla: expresa el cálculo como operaciones sobre columnas completas (<b>vectorizar</b>): aritmética, comparaciones, <code>np.where</code>/<code>np.select</code>, <code>groupby</code> con funciones incorporadas, <code>shift</code>, <code>cumsum</code>.</li><li>Lo que más se paga no es un ciclo lento sino uno <b>cuadrático</b>: agregar filas a una tabla dentro de un ciclo copia todo lo anterior en cada vuelta.</li></ul></div><div class="formula"><b>Un modelo simple del tiempo</b>\[T_{\text{ciclo}}(n) \approx n\,t_{py}, \qquad T_{\text{vec}}(n) \approx t_0 + n\,t_c, \qquad \frac{T_{\text{ciclo}}}{T_{\text{vec}}} \xrightarrow[n\to\infty]{} \frac{t_{py}}{t_c}\]<p class="nota">\(t_{py}\): costo por elemento en Python (del orden de 0,1 a 1 μs); \(t_c\): en código compilado (del orden de 1 ns); \(t_0\): costo fijo de llamar a la operación. Con tablas grandes la razón suele ser de 50 a 500 veces.</p></div><details class="deriv"><summary>✍️ El costo de crecer una tabla dentro de un ciclo</summary><div><p>Si en cada vuelta haces <code>df = pd.concat([df, bloque])</code> con bloques de \(m\) filas, la vuelta \(i\) copia las \((i-1)m\) filas acumuladas más el bloque nuevo: \(im\) filas. Tras \(k\) vueltas:</p>\[\sum_{i=1}^{k} i\,m = m\,\frac{k(k+1)}{2} = \Theta(k^2 m),\]<p>contra \(km\) filas copiadas si guardas los bloques en una lista y haces un solo <code>pd.concat(lista)</code> al final. Con \(k=1000\) bloques es unas 500 veces más trabajo. Lo mismo pasa con <code>df.loc[len(df)] = fila</code>.</p></div></details><div class="tw"><table><thead><tr><th>en vez de</th><th>usa</th><th>por qué</th></tr></thead><tbody><tr><td><code>df.apply(lambda r: ..., axis=1)</code></td><td>aritmética de columnas, <code>np.where</code>, <code>np.select</code></td><td>apply por filas es un ciclo de Python disfrazado</td></tr><tr><td><code>for g, d in df.groupby(...): ...</code></td><td><code>groupby(...).agg(&#x27;sum&#x27;)</code>, <code>transform</code></td><td>las funciones incorporadas están compiladas</td></tr><tr><td><code>g.apply(lambda d: d[&#x27;x&#x27;].sum() / d[&#x27;y&#x27;].sum())</code></td><td>dos sumas con <code>agg</code> y una división</td><td>cociente de sumas, sin función de Python por grupo</td></tr><tr><td>un ciclo que mira la fila anterior</td><td><code>shift</code>, <code>diff</code>, <code>cumsum</code></td><td>son funciones de ventana vectorizadas</td></tr><tr><td><code>df = pd.concat([df, nuevo])</code> en un ciclo</td><td>lista de bloques y un <code>pd.concat</code> al final</td><td>evita el costo cuadrático</td></tr></tbody></table></div><div class="receta"><b>El truco de cumsum para marcar grupos consecutivos</b><ol><li>Ordena por entidad y tiempo.</li><li>Crea una columna booleana que vale <code>True</code> donde <b>empieza</b> un grupo nuevo (primera fila de la entidad, o un salto mayor que un umbral).</li><li>Su <code>cumsum()</code> asigna un número distinto a cada grupo: cada <code>True</code> suma 1 y las filas siguientes heredan el número.</li><li>Con ese número agrupas como quieras (duración, tamaño, monto de cada racha o sesión).</li></ol></div><div class="ojo"><b>Ojo.</b> Antes de optimizar, <b>mide</b>: <code>%timeit</code> en un cuaderno, o <code>time.perf_counter()</code>. Muchas veces el cuello de botella es leer el archivo, no el cálculo.</div><div class="ojo"><b>Ojo.</b> <code>np.where</code> anidado se vuelve ilegible con más de dos casos. <code>np.select(condiciones, valores, default)</code> evalúa las condiciones en orden: la primera que se cumple gana, como un <code>CASE WHEN</code>.</div><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Compara un apply por filas con la misma cuenta vectorizada. En tu navegador las diferencias se notan aún más.</div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+import time
+t0 = time.perf_counter()
+a = df.apply(lambda r: r[&#x27;nem&#x27;] * 0.5 + r[&#x27;paes_lec&#x27;] * 0.5, axis=1)
+t1 = time.perf_counter()
+b = df[&#x27;nem&#x27;] * 0.5 + df[&#x27;paes_lec&#x27;] * 0.5
+t2 = time.perf_counter()
+print(f&#x27;apply por filas: {1000 * (t1 - t0):.1f} ms   vectorizado: {1000 * (t2 - t1):.2f} ms   iguales: {np.allclose(a, b)}&#x27;)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="rendimiento-1" data-orden="0" data-rt="0.001" data-pista="np.select([df[&#x27;paes_mat&#x27;] &gt;= 700, df[&#x27;paes_mat&#x27;] &gt;= 500, df[&#x27;paes_mat&#x27;] &lt; 500], [&#x27;alto&#x27;, &#x27;medio&#x27;, &#x27;bajo&#x27;], default=&#x27;sin dato&#x27;). Un NaN no cumple ninguna comparación, así que cae en el default."><div class="en"><span class="pill">Ejercicio 1</span><p>Clasifica cada estudiante según <code>paes_mat</code>: <code>'alto'</code> si es 700 o más, <code>'medio'</code> si está entre 500 y 699, <code>'bajo'</code> si es menos de 500 y <code>'sin dato'</code> si falta. Hazlo con <code>np.select</code> (sin <code>apply</code>) y guarda los conteos de cada tramo con <code>value_counts()</code>.</p></div><textarea class="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+tramo = np.select(..., ..., default=...)
+resultado = pd.Series(tramo).value_counts()</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+tramo = np.select([df[&#x27;paes_mat&#x27;] &gt;= 700, df[&#x27;paes_mat&#x27;] &gt;= 500, df[&#x27;paes_mat&#x27;] &lt; 500],
+                  [&#x27;alto&#x27;, &#x27;medio&#x27;, &#x27;bajo&#x27;], default=&#x27;sin dato&#x27;)
+resultado = pd.Series(tramo).value_counts()</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+tramo = np.select([df['paes_mat'] >= 700, df['paes_mat'] >= 500, df['paes_mat'] < 500],
+                  ['alto', 'medio', 'bajo'], default='sin dato')
+resultado = pd.Series(tramo).value_counts()</script></div><div class="ej" data-tipo="py" data-id="rendimiento-2" data-orden="1" data-rt="0.001" data-pista="nueva = dias.isna() | (dias &gt; 60): el primer pedido de cada cliente tiene diff NaN."><div class="en"><span class="pill">Ejercicio 2</span><p><b>Rachas de compra.</b> Para cada cliente, ordena sus pedidos (de cualquier estado) por fecha. Una racha nueva empieza en su primer pedido o cuando pasan <b>más de 60 días</b> desde el pedido anterior. Sin ciclos: usa <code>groupby(...).diff()</code> y la receta de <code>cumsum</code>. Guarda <code>[total_de_rachas, maximo_de_rachas_de_un_cliente]</code>.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+ped = ped.sort_values([&#x27;cliente_id&#x27;, &#x27;fecha&#x27;])
+dias = ped.groupby(&#x27;cliente_id&#x27;)[&#x27;fecha&#x27;].diff().dt.days
+nueva = ...
+ped[&#x27;racha&#x27;] = nueva.groupby(ped[&#x27;cliente_id&#x27;]).cumsum()
+por_cliente = ped.groupby(&#x27;cliente_id&#x27;)[&#x27;racha&#x27;].max()
+resultado = [int(por_cliente.sum()), int(por_cliente.max())]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+ped = ped.sort_values([&#x27;cliente_id&#x27;, &#x27;fecha&#x27;])
+dias = ped.groupby(&#x27;cliente_id&#x27;)[&#x27;fecha&#x27;].diff().dt.days
+nueva = dias.isna() | (dias &gt; 60)
+ped[&#x27;racha&#x27;] = nueva.groupby(ped[&#x27;cliente_id&#x27;]).cumsum()
+por_cliente = ped.groupby(&#x27;cliente_id&#x27;)[&#x27;racha&#x27;].max()
+resultado = [int(por_cliente.sum()), int(por_cliente.max())]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+ped = ped.sort_values(['cliente_id', 'fecha'])
+dias = ped.groupby('cliente_id')['fecha'].diff().dt.days
+nueva = dias.isna() | (dias > 60)
+ped['racha'] = nueva.groupby(ped['cliente_id']).cumsum()
+por_cliente = ped.groupby('cliente_id')['racha'].max()
+resultado = [int(por_cliente.sum()), int(por_cliente.max())]</script></div><div class="ej" data-tipo="py" data-id="rendimiento-3" data-orden="0" data-rt="0.001" data-pista="por_pedido[&#x27;monto&#x27;] / por_pedido.groupby(&#x27;cliente_id&#x27;)[&#x27;monto&#x27;].transform(&#x27;sum&#x27;)"><div class="en"><span class="pill">Ejercicio 3</span><p>Para cada pedido no cancelado, calcula qué fracción del gasto total de su cliente representa (<code>monto / total del cliente</code>), <b>sin</b> agrupar en un ciclo ni unir de vuelta: con <code>transform</code>. Guarda la fracción promedio entre los pedidos de clientes con al menos 5 pedidos válidos.</p></div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+por_pedido = v.groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;], as_index=False)[&#x27;monto&#x27;].sum()
+por_pedido[&#x27;fraccion&#x27;] = ...
+por_pedido[&#x27;n&#x27;] = por_pedido.groupby(&#x27;cliente_id&#x27;)[&#x27;pedido_id&#x27;].transform(&#x27;size&#x27;)
+resultado = por_pedido.loc[por_pedido[&#x27;n&#x27;] &gt;= 5, &#x27;fraccion&#x27;].mean()</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+por_pedido = v.groupby([&#x27;pedido_id&#x27;, &#x27;cliente_id&#x27;], as_index=False)[&#x27;monto&#x27;].sum()
+por_pedido[&#x27;fraccion&#x27;] = por_pedido[&#x27;monto&#x27;] / por_pedido.groupby(&#x27;cliente_id&#x27;)[&#x27;monto&#x27;].transform(&#x27;sum&#x27;)
+por_pedido[&#x27;n&#x27;] = por_pedido.groupby(&#x27;cliente_id&#x27;)[&#x27;pedido_id&#x27;].transform(&#x27;size&#x27;)
+resultado = por_pedido.loc[por_pedido[&#x27;n&#x27;] &gt;= 5, &#x27;fraccion&#x27;].mean()</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+v = lineas[lineas['estado'] != 'cancelado']
+por_pedido = v.groupby(['pedido_id', 'cliente_id'], as_index=False)['monto'].sum()
+por_pedido['fraccion'] = por_pedido['monto'] / por_pedido.groupby('cliente_id')['monto'].transform('sum')
+por_pedido['n'] = por_pedido.groupby('cliente_id')['pedido_id'].transform('size')
+resultado = por_pedido.loc[por_pedido['n'] >= 5, 'fraccion'].mean()</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Un ciclo de Python procesa una fila en 2 μs y la versión vectorizada tiene un costo fijo de 50 μs más 5 ns por fila. ¿Desde cuántas filas conviene vectorizar? ¿Cuánto tarda cada una con 10 millones de filas?<details class="pauta"><summary>Ver pauta</summary><div>Conviene cuando \(n\cdot 2 &gt; 50 + 0{,}005n\), o sea \(n &gt; 50/1{,}995\approx 25\) filas. Con \(10^7\): ciclo 20 s; vectorizado \(50\,\mu s + 0{,}05\,s\approx 0{,}05\) s, unas 400 veces más rápido.</div></details></li><li>Un script lee 365 archivos diarios de 10.000 filas y hace <code>df = pd.concat([df, nuevo])</code> en cada vuelta. ¿Cuántas filas copia en total? ¿Y con una lista y un solo concat?<details class="pauta"><summary>Ver pauta</summary><div>\(10^4\cdot\frac{365\cdot 366}{2}\approx 6{,}7\cdot10^8\) filas contra \(3{,}65\cdot 10^6\): unas 183 veces más.</div></details></li><li>Explica qué hace <code>(s != s.shift()).cumsum()</code> sobre una serie de estados como <code>A A B B B A</code> y para qué sirve.<details class="pauta"><summary>Ver pauta</summary><div>Marca <code>True</code> donde el valor cambia respecto del anterior (la primera fila también, porque compara contra NaN), y el cumsum numera los tramos consecutivos: 1 1 2 2 2 3. Sirve para medir duraciones de estados seguidos (rachas, sesiones, períodos sin stock).</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Por qué <code>apply(axis=1)</code> es lento?<details class="pauta"><summary>Respuesta</summary><div>Porque llama a una función de Python por cada fila: paga el costo del intérprete n veces.</div></details></li><li>¿Qué tiene de malo concatenar dentro de un ciclo?<details class="pauta"><summary>Respuesta</summary><div>Que cada vuelta copia todo lo acumulado: el costo total crece con el cuadrado del número de vueltas.</div></details></li><li>¿Cómo numeras grupos de filas consecutivas sin un ciclo?<details class="pauta"><summary>Respuesta</summary><div>Marcando con True el inicio de cada grupo y haciendo cumsum (dentro de cada entidad si hace falta).</div></details></li></ol></div></div></details><details class="lec" id="memoria"><summary><span class="num">15</span><span>Tipos de datos y memoria</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>Una columna de texto (<code>object</code>) guarda un puntero de 8 bytes por fila a un objeto de Python aparte. Si el texto se repite mucho (región, comuna, estado), <code>category</code> guarda cada valor una sola vez y un código entero por fila.</li><li>Los enteros chicos caben en <code>int8</code> (−128 a 127) o <code>int16</code> (hasta 32.767): un octavo o un cuarto de <code>int64</code>.</li><li>Un solo faltante convierte una columna de enteros en <code>float64</code>. Los tipos <b>anulables</b> (<code>Int64</code>, <code>boolean</code>, <code>string</code>) guardan el faltante sin cambiar de tipo.</li></ul></div><div class="formula"><b>Memoria aproximada de una columna de texto</b>\[M_{\text{object}} \approx n\,(8 + \bar s), \qquad M_{\text{category}} \approx n\,b + K\,(8 + \bar s), \qquad \frac{M_{\text{category}}}{M_{\text{object}}} \approx \frac{b}{8+\bar s} + \frac{K}{n}\]<p class="nota">\(n\): filas; \(\bar s\): bytes de cada objeto de texto (en CPython, unos 40 bytes fijos más el largo); \(K\): valores distintos; \(b\): bytes del código (1 si \(K\le 127\), 2 hasta 32.767).</p></div><details class="deriv"><summary>✍️ Cuándo conviene category</summary><div><p>De la razón anterior, \(category\) ahorra si \(\frac{b}{8+\bar s} + \frac{K}{n} &lt; 1\). El primer término es chico (con textos cortos, \(1/50\)), así que lo que manda es \(K/n\): conviene cuando hay <b>muchas filas por valor distinto</b>. Con \(n=3000\) estudiantes, \(K=11\) regiones y textos de unos 50 bytes, la razón es \(1/58 + 11/3000\approx 0{,}02\): se ahorra cerca de un 98 %. Con una columna de correos (un valor por fila, \(K=n\)), la razón supera 1: empeora.</p><p>Además del espacio, las operaciones (<code>groupby</code>, comparaciones, <code>value_counts</code>) trabajan sobre los códigos enteros y son más rápidas.</p></div></details><div class="tw"><table><thead><tr><th>tipo</th><th>bytes por valor</th><th>rango o precisión</th><th>faltante</th></tr></thead><tbody><tr><td><code>int8</code> / <code>int16</code> / <code>int32</code> / <code>int64</code></td><td>1 / 2 / 4 / 8</td><td>\(\pm 2^{7}, 2^{15}, 2^{31}, 2^{63}\)</td><td>no admite (pasa a float64)</td></tr><tr><td><code>Int8</code> … <code>Int64</code> (anulables)</td><td>igual + 1 bit de máscara</td><td>el mismo</td><td><code>pd.NA</code></td></tr><tr><td><code>float32</code></td><td>4</td><td>unos 7 dígitos significativos</td><td><code>NaN</code></td></tr><tr><td><code>float64</code></td><td>8</td><td>unos 16 dígitos; enteros exactos hasta \(2^{53}\)</td><td><code>NaN</code></td></tr><tr><td><code>category</code></td><td>código de 1 a 4 + los valores una vez</td><td>conjunto fijo de valores</td><td><code>NaN</code> (código −1)</td></tr><tr><td><code>bool</code> / <code>boolean</code></td><td>1</td><td>verdadero o falso</td><td>no admite / <code>pd.NA</code></td></tr></tbody></table></div><div class="ojo"><b>Ojo.</b> <b>Identificadores que se vuelven decimales.</b> Si una columna de ids tiene un faltante, pandas la lee como <code>float64</code>: el cliente 82 pasa a ser <code>82.0</code>. Al convertirlo a texto para unir con otra tabla, <code>'82.0'</code> no calza con <code>'82'</code> y el join pierde filas sin avisar.</div><div class="ojo"><b>Ojo.</b> <b>float32 y plata.</b> <code>float32</code> solo representa exactos los enteros hasta \(2^{24}=16.777.216\): un monto de 20 millones de pesos ya no es exacto. Para montos usa enteros (pesos) o <code>float64</code>.</div><div class="ojo"><b>Ojo.</b> Una <code>category</code> recuerda <b>todas</b> sus categorías, aunque filtres la tabla. Un <code>groupby</code> sobre ella puede devolver grupos vacíos; usa <code>observed=True</code> para ver solo los presentes.</div><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Memoria real de cada columna antes y después de pasar región y comuna a category. Prueba también con email (un valor por fila).</div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+antes = cli.memory_usage(deep=True)
+cli2 = cli.astype({&#x27;region&#x27;: &#x27;category&#x27;, &#x27;comuna&#x27;: &#x27;category&#x27;})
+despues = cli2.memory_usage(deep=True)
+print(pd.DataFrame({&#x27;antes (bytes)&#x27;: antes, &#x27;después (bytes)&#x27;: despues}))
+print(&#x27;valores distintos:&#x27;, cli[&#x27;region&#x27;].nunique(), &#x27;regiones,&#x27;, cli[&#x27;comuna&#x27;].nunique(), &#x27;comunas, en&#x27;, len(cli), &#x27;filas&#x27;)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="memoria-1" data-orden="1" data-rt="0.001" data-pista=".astype(&#x27;category&#x27;). Con menos de 128 categorías, el código es int8 (1 byte)."><div class="en"><span class="pill">Ejercicio 1</span><p>Pasa <code>region</code> y <code>comuna</code> de <code>clientes.csv</code> a <code>category</code>. Guarda <code>[categorías de region, categorías de comuna, bytes por código de comuna]</code>; el último es <code>.cat.codes.dtype.itemsize</code>. Con la fórmula, ¿qué fracción de la memoria original esperas para <code>region</code>?</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+cli[&#x27;region&#x27;] = ...
+cli[&#x27;comuna&#x27;] = ...
+resultado = [len(cli[&#x27;region&#x27;].cat.categories), len(cli[&#x27;comuna&#x27;].cat.categories), cli[&#x27;comuna&#x27;].cat.codes.dtype.itemsize]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+cli[&#x27;region&#x27;] = cli[&#x27;region&#x27;].astype(&#x27;category&#x27;)
+cli[&#x27;comuna&#x27;] = cli[&#x27;comuna&#x27;].astype(&#x27;category&#x27;)
+resultado = [len(cli[&#x27;region&#x27;].cat.categories), len(cli[&#x27;comuna&#x27;].cat.categories), cli[&#x27;comuna&#x27;].cat.codes.dtype.itemsize]</code></pre></div><script type="text/plain" class="solcode">
+cli = pd.read_csv('clientes.csv')
+cli['region'] = cli['region'].astype('category')
+cli['comuna'] = cli['comuna'].astype('category')
+resultado = [len(cli['region'].cat.categories), len(cli['comuna'].cat.categories), cli['comuna'].cat.codes.dtype.itemsize]</script></div><div class="ej" data-tipo="py" data-id="memoria-2" data-orden="1" data-rt="0.001" data-pista="tipos.append(str(pd.to_numeric(df[col], downcast=&#x27;integer&#x27;).dtype)). paes_mat tiene faltantes, así que es float."><div class="en"><span class="pill">Ejercicio 2</span><p>Reduce los enteros de <code>estudiantes.csv</code>: aplica <code>pd.to_numeric(..., downcast='integer')</code> a <code>quintil</code>, <code>preu</code>, <code>postula</code> y <code>nem</code>, y guarda la lista de los nombres de sus tipos nuevos (<code>str(dtype)</code>), en ese orden. Luego intenta lo mismo con <code>paes_mat</code>: ¿por qué no baja a entero?</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+cols = [&#x27;quintil&#x27;, &#x27;preu&#x27;, &#x27;postula&#x27;, &#x27;nem&#x27;]
+tipos = []
+for col in cols:
+    ...
+resultado = tipos</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+cols = [&#x27;quintil&#x27;, &#x27;preu&#x27;, &#x27;postula&#x27;, &#x27;nem&#x27;]
+tipos = []
+for col in cols:
+    tipos.append(str(pd.to_numeric(df[col], downcast=&#x27;integer&#x27;).dtype))
+resultado = tipos</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+cols = ['quintil', 'preu', 'postula', 'nem']
+tipos = []
+for col in cols:
+    tipos.append(str(pd.to_numeric(df[col], downcast='integer').dtype))
+resultado = tipos</script></div><div class="ej" data-tipo="py" data-id="memoria-3" data-orden="1" data-rt="0.001" data-pista="reclamos[&#x27;cliente_id&#x27;].astype(&#x27;Int64&#x27;).astype(str): el faltante queda como &#x27;&lt;NA&gt;&#x27;, que no calza con nadie, y 82.0 pasa a &#x27;82&#x27;."><div class="en"><span class="pill">Ejercicio 3</span><p><b>La trampa de los ids decimales.</b> Un sistema exportó los reclamos con <code>cliente_id</code> que a veces falta, así que llega como <code>float64</code>. Hay que unirlo con un archivo donde la clave es <b>texto</b>. Arregla la conversión con el tipo anulable <code>Int64</code> antes de pasar a texto y guarda <code>[calces_con_el_error, calces_bien]</code> (filas de <code>reclamos</code> que encuentran su cliente).</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">reclamos = pd.DataFrame({&#x27;cliente_id&#x27;: [82, 15, np.nan, 203, 7, np.nan, 138]})   # float64 por los NaN
+cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+cli[&#x27;clave&#x27;] = cli[&#x27;id&#x27;].astype(str)
+mal = reclamos.assign(clave=reclamos[&#x27;cliente_id&#x27;].astype(str)).merge(cli[[&#x27;clave&#x27;]], on=&#x27;clave&#x27;)
+bien = reclamos.assign(clave=...).merge(cli[[&#x27;clave&#x27;]], on=&#x27;clave&#x27;)
+resultado = [len(mal), len(bien)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>reclamos = pd.DataFrame({&#x27;cliente_id&#x27;: [82, 15, np.nan, 203, 7, np.nan, 138]})   # float64 por los NaN
+cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+cli[&#x27;clave&#x27;] = cli[&#x27;id&#x27;].astype(str)
+mal = reclamos.assign(clave=reclamos[&#x27;cliente_id&#x27;].astype(str)).merge(cli[[&#x27;clave&#x27;]], on=&#x27;clave&#x27;)
+bien = reclamos.assign(clave=reclamos[&#x27;cliente_id&#x27;].astype(&#x27;Int64&#x27;).astype(str)).merge(cli[[&#x27;clave&#x27;]], on=&#x27;clave&#x27;)
+resultado = [len(mal), len(bien)]</code></pre></div><script type="text/plain" class="solcode">
+reclamos = pd.DataFrame({'cliente_id': [82, 15, np.nan, 203, 7, np.nan, 138]})   # float64 por los NaN
+cli = pd.read_csv('clientes.csv')
+cli['clave'] = cli['id'].astype(str)
+mal = reclamos.assign(clave=reclamos['cliente_id'].astype(str)).merge(cli[['clave']], on='clave')
+bien = reclamos.assign(clave=reclamos['cliente_id'].astype('Int64').astype(str)).merge(cli[['clave']], on='clave')
+resultado = [len(mal), len(bien)]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Una tabla tiene 50 millones de filas con una columna <code>comuna</code> (346 valores, textos de 10 letras en promedio, unos 50 bytes por objeto). Estima la memoria como <code>object</code> y como <code>category</code>.<details class="pauta"><summary>Ver pauta</summary><div>object: \(5\cdot10^7\cdot(8+50)\approx 2{,}9\) GB (el texto se repite como objetos distintos al leer desde CSV). category: 346 categorías necesitan \(int16\) (2 bytes): \(5\cdot10^7\cdot 2 = 100\) MB más \(346\cdot 58\approx 20\) KB. Unas 29 veces menos.</div></details></li><li>¿Qué valor guarda <code>np.float32(16_777_217)</code>? ¿Por qué? ¿Desde qué entero deja de ser exacto <code>float64</code>?<details class="pauta"><summary>Ver pauta</summary><div>16.777.216: float32 tiene 24 bits de mantisa, así que entre \(2^{24}\) y \(2^{25}\) solo representa los pares. float64 tiene 53 bits: deja de ser exacto en \(2^{53}+1\approx 9\cdot10^{15}\). Por eso los ids muy largos (como los de redes sociales) se guardan como texto.</div></details></li><li>Una columna <code>category</code> con categorías <code>['Básico', 'Medio', 'Alto']</code> se ordena alfabéticamente al hacer <code>sort_values</code>. ¿Cómo haces que respete el orden lógico y que <code>&gt; 'Medio'</code> funcione?<details class="pauta"><summary>Ver pauta</summary><div>Con una categoría ordenada: <code>pd.Categorical(x, categories=['Básico', 'Medio', 'Alto'], ordered=True)</code> o <code>pd.CategoricalDtype(..., ordered=True)</code>. Entonces el orden y las comparaciones siguen la lista dada.</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Cuándo conviene category?<details class="pauta"><summary>Respuesta</summary><div>Cuando hay muchas filas por valor distinto (pocas categorías, muchas filas).</div></details></li><li>¿Por qué una columna de enteros con un faltante se vuelve float64?<details class="pauta"><summary>Respuesta</summary><div>Porque int64 no tiene forma de representar NaN; el tipo anulable Int64 sí (pd.NA).</div></details></li><li>¿Por qué no usar float32 para montos grandes?<details class="pauta"><summary>Respuesta</summary><div>Porque solo es exacto hasta unos 16,7 millones y tiene unos 7 dígitos significativos.</div></details></li></ol></div></div></details><details class="lec" id="uniones"><summary><span class="num">16</span><span>Uniones complejas: explosiones, anti-uniones, uniones por tiempo y validación</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>El número de filas de un <code>merge</code> se puede <b>predecir</b>: por cada clave, multiplica cuántas veces aparece a cada lado. Si la clave se repite en las dos tablas, el resultado explota.</li><li>Además de unir, se puede <b>filtrar</b> con otra tabla: semi-unión (los que tienen pareja) y anti-unión (los que no). En pandas se hacen con <code>isin</code> o con <code>indicator=True</code>.</li><li>Cuando la clave es una fecha y quieres "el valor vigente en ese momento", la unión no es por igualdad: es <code>pd.merge_asof</code>, que busca el último registro anterior.</li></ul></div><p>La <a href="#merge">lección de merge</a> presentó <code>how</code>, <code>validate</code> e <code>indicator</code>. Aquí vamos a lo que falla en proyectos reales.</p><div class="formula"><b>Filas de una unión interna</b>\[|A \bowtie_k B| = \sum_{v} n_A(v)\, n_B(v)\]<p class="nota">\(n_A(v)\) y \(n_B(v)\): veces que la clave vale \(v\) en cada tabla. En una unión izquierda, las claves de \(A\) sin pareja aportan \(n_A(v)\) filas cada una.</p></div><details class="deriv"><summary>✍️ Cuándo una unión conserva el número de filas</summary><div><p>Si la clave es única en \(B\) (\(n_B(v)\le 1\) para todo \(v\)) y todas las claves de \(A\) están en \(B\), entonces \(\sum_v n_A(v)n_B(v) = \sum_v n_A(v) = |A|\). Esa es exactamente la condición que revisa <code>validate='many_to_one'</code> (la primera parte) y la que te dice <code>indicator</code> (la segunda). Si en cambio una clave se repite \(r\) veces por error en \(B\), sus filas de \(A\) se multiplican por \(r\) y las sumas quedan infladas.</p><p>En una autounión por una columna con \(K\) valores repartidos en \(n\) filas, \(\sum_v n(v)^2 \ge n^2/K\) (por Cauchy–Schwarz, con igualdad si todos los valores son igual de frecuentes): unir 2.823 líneas de pedido consigo mismas por producto (36 productos) da al menos 221.000 filas.</p></div></details><div class="tw"><table><thead><tr><th>quiero</th><th>en pandas</th><th>en SQL</th></tr></thead><tbody><tr><td>filas de A con pareja en B (sin traer columnas de B)</td><td><code>A[A[&#x27;k&#x27;].isin(B[&#x27;k&#x27;])]</code></td><td><code>WHERE k IN (SELECT k FROM B)</code></td></tr><tr><td>filas de A sin pareja en B</td><td><code>A[~A[&#x27;k&#x27;].isin(B[&#x27;k&#x27;])]</code> o <code>indicator=True</code> y <code>_merge == &#x27;left_only&#x27;</code></td><td><code>LEFT JOIN ... WHERE b.k IS NULL</code></td></tr><tr><td>el último valor de B anterior a la fecha de A</td><td><code>pd.merge_asof(A, B, on=&#x27;fecha&#x27;, by=&#x27;k&#x27;)</code></td><td>una ventana o una subconsulta correlacionada</td></tr><tr><td>asegurar que la clave de B es única</td><td><code>validate=&#x27;many_to_one&#x27;</code></td><td>una restricción UNIQUE</td></tr></tbody></table></div><div class="ojo"><b>Ojo.</b> <code>merge_asof</code> exige que las dos tablas estén <b>ordenadas</b> por la columna de tiempo (<code>on</code>), no por la de grupo (<code>by</code>). Si no, lanza un error. Y por defecto busca hacia atrás (<code>direction='backward'</code>): el valor vigente, no el siguiente.</div><div class="ojo"><b>Ojo.</b> Unir con <code>validate</code> es una <b>prueba automática</b> que cuesta una línea. Si mañana alguien carga la tabla de productos dos veces, tu informe se cae con un error claro en vez de mostrar ventas duplicadas.</div><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>merge_asof toma, para cada venta, el último precio vigente de su producto; el merge por igualdad duplica las ventas de A.</div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">precios = pd.DataFrame({&#x27;producto&#x27;: [&#x27;A&#x27;, &#x27;A&#x27;, &#x27;B&#x27;], &#x27;desde&#x27;: pd.to_datetime([&#x27;2025-01-01&#x27;, &#x27;2025-06-01&#x27;, &#x27;2025-01-01&#x27;]), &#x27;precio&#x27;: [100, 120, 50]})
+ventas = pd.DataFrame({&#x27;producto&#x27;: [&#x27;A&#x27;, &#x27;A&#x27;, &#x27;B&#x27;, &#x27;A&#x27;], &#x27;fecha&#x27;: pd.to_datetime([&#x27;2025-03-10&#x27;, &#x27;2025-06-01&#x27;, &#x27;2025-07-04&#x27;, &#x27;2025-12-24&#x27;])})
+print(pd.merge_asof(ventas.sort_values(&#x27;fecha&#x27;), precios.sort_values(&#x27;desde&#x27;), left_on=&#x27;fecha&#x27;, right_on=&#x27;desde&#x27;, by=&#x27;producto&#x27;))
+# compáralo con un merge normal: cada venta de A calza con los dos precios
+print(ventas.merge(precios, on=&#x27;producto&#x27;))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="uniones-1" data-orden="1" data-rt="0.001" data-pista="Cada producto que aparece n veces aporta n × n filas: (n ** 2).sum()."><div class="en"><span class="pill">Ejercicio 1</span><p><b>Predice la explosión.</b> Calcula cuántas filas tendría unir <code>detalle</code> consigo mismo por <code>producto_id</code> usando solo <code>value_counts</code> y la fórmula, y compruébalo haciendo el merge. Guarda <code>[predicho, real]</code>.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">det = pd.read_csv(&#x27;detalle.csv&#x27;)
+n = det[&#x27;producto_id&#x27;].value_counts()
+predicho = ...
+real = len(det.merge(det, on=&#x27;producto_id&#x27;))
+resultado = [predicho, real]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>det = pd.read_csv(&#x27;detalle.csv&#x27;)
+n = det[&#x27;producto_id&#x27;].value_counts()
+predicho = int((n ** 2).sum())
+real = len(det.merge(det, on=&#x27;producto_id&#x27;))
+resultado = [predicho, real]</code></pre></div><script type="text/plain" class="solcode">
+det = pd.read_csv('detalle.csv')
+n = det['producto_id'].value_counts()
+predicho = int((n ** 2).sum())
+real = len(det.merge(det, on='producto_id'))
+resultado = [predicho, real]</script></div><div class="ej" data-tipo="py" data-id="uniones-2" data-orden="0" data-rt="0.001" data-pista="(m[&#x27;_merge&#x27;] == &#x27;left_only&#x27;).sum(). El drop_duplicates evita que un cliente con varios pedidos se repita."><div class="en"><span class="pill">Ejercicio 2</span><p><b>Anti-unión.</b> ¿Cuántos clientes no tienen <b>ningún pedido válido</b> (no cancelado)? Ojo: un cliente con solo pedidos cancelados también cuenta. Hazlo con <code>indicator=True</code> y guarda el número.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+ped = pd.read_csv(&#x27;pedidos.csv&#x27;)
+validos = ped.loc[ped[&#x27;estado&#x27;] != &#x27;cancelado&#x27;, [&#x27;cliente_id&#x27;]].drop_duplicates()
+m = cli.merge(validos, left_on=&#x27;id&#x27;, right_on=&#x27;cliente_id&#x27;, how=&#x27;left&#x27;, indicator=True)
+resultado = ...</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+ped = pd.read_csv(&#x27;pedidos.csv&#x27;)
+validos = ped.loc[ped[&#x27;estado&#x27;] != &#x27;cancelado&#x27;, [&#x27;cliente_id&#x27;]].drop_duplicates()
+m = cli.merge(validos, left_on=&#x27;id&#x27;, right_on=&#x27;cliente_id&#x27;, how=&#x27;left&#x27;, indicator=True)
+resultado = int((m[&#x27;_merge&#x27;] == &#x27;left_only&#x27;).sum())</code></pre></div><script type="text/plain" class="solcode">
+cli = pd.read_csv('clientes.csv')
+ped = pd.read_csv('pedidos.csv')
+validos = ped.loc[ped['estado'] != 'cancelado', ['cliente_id']].drop_duplicates()
+m = cli.merge(validos, left_on='id', right_on='cliente_id', how='left', indicator=True)
+resultado = int((m['_merge'] == 'left_only').sum())</script></div><div class="ej" data-tipo="py" data-id="uniones-3" data-orden="1" data-rt="0.001" data-pista="pd.merge_asof(lineas.sort_values(&#x27;fecha&#x27;), historia.sort_values(&#x27;desde&#x27;), left_on=&#x27;fecha&#x27;, right_on=&#x27;desde&#x27;, by=&#x27;producto_id&#x27;). Ordena por la columna de tiempo."><div class="en"><span class="pill">Ejercicio 3</span><p><b>Precio vigente.</b> La tabla <code>historia</code> tiene los cambios de precio. Calcula el ingreso de las líneas no canceladas usando el precio <b>vigente el día del pedido</b> con <code>pd.merge_asof</code> (por <code>producto_id</code>), y compáralo con usar siempre el precio de la primera versión. Guarda <code>[ingreso_vigente, ingreso_precio_inicial]</code>.</p></div><textarea class="code" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código"># historia de precios: Electrónica subió 10 % el 2025-07-01 y Libros bajó 5 % el 2026-01-01
+prod = pd.read_csv(&#x27;productos.csv&#x27;).rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;})
+base = prod.assign(desde=pd.Timestamp(&#x27;2024-01-01&#x27;))
+p1 = prod[prod[&#x27;categoria&#x27;] == &#x27;Electrónica&#x27;].assign(precio=lambda d: (d[&#x27;precio&#x27;] * 1.10).round(), desde=pd.Timestamp(&#x27;2025-07-01&#x27;))
+p2 = prod[prod[&#x27;categoria&#x27;] == &#x27;Libros&#x27;].assign(precio=lambda d: (d[&#x27;precio&#x27;] * 0.95).round(), desde=pd.Timestamp(&#x27;2026-01-01&#x27;))
+historia = pd.concat([base, p1, p2])[[&#x27;producto_id&#x27;, &#x27;desde&#x27;, &#x27;precio&#x27;]]
+historia[&#x27;desde&#x27;] = historia[&#x27;desde&#x27;].astype(&#x27;datetime64[ns]&#x27;)   # mismo tipo que las fechas de pedidos
+ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+lineas = det.merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+lineas = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+v = pd.merge_asof(..., ..., left_on=&#x27;fecha&#x27;, right_on=&#x27;desde&#x27;, by=&#x27;producto_id&#x27;)
+ingreso_vigente = (v[&#x27;cantidad&#x27;] * v[&#x27;precio&#x27;]).sum()
+ini = lineas.merge(base[[&#x27;producto_id&#x27;, &#x27;precio&#x27;]], on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+resultado = [ingreso_vigente, (ini[&#x27;cantidad&#x27;] * ini[&#x27;precio&#x27;]).sum()]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code># historia de precios: Electrónica subió 10 % el 2025-07-01 y Libros bajó 5 % el 2026-01-01
+prod = pd.read_csv(&#x27;productos.csv&#x27;).rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;})
+base = prod.assign(desde=pd.Timestamp(&#x27;2024-01-01&#x27;))
+p1 = prod[prod[&#x27;categoria&#x27;] == &#x27;Electrónica&#x27;].assign(precio=lambda d: (d[&#x27;precio&#x27;] * 1.10).round(), desde=pd.Timestamp(&#x27;2025-07-01&#x27;))
+p2 = prod[prod[&#x27;categoria&#x27;] == &#x27;Libros&#x27;].assign(precio=lambda d: (d[&#x27;precio&#x27;] * 0.95).round(), desde=pd.Timestamp(&#x27;2026-01-01&#x27;))
+historia = pd.concat([base, p1, p2])[[&#x27;producto_id&#x27;, &#x27;desde&#x27;, &#x27;precio&#x27;]]
+historia[&#x27;desde&#x27;] = historia[&#x27;desde&#x27;].astype(&#x27;datetime64[ns]&#x27;)   # mismo tipo que las fechas de pedidos
+ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+lineas = det.merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+lineas = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+v = pd.merge_asof(lineas.sort_values(&#x27;fecha&#x27;), historia.sort_values(&#x27;desde&#x27;), left_on=&#x27;fecha&#x27;, right_on=&#x27;desde&#x27;, by=&#x27;producto_id&#x27;)
+ingreso_vigente = (v[&#x27;cantidad&#x27;] * v[&#x27;precio&#x27;]).sum()
+ini = lineas.merge(base[[&#x27;producto_id&#x27;, &#x27;precio&#x27;]], on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+resultado = [ingreso_vigente, (ini[&#x27;cantidad&#x27;] * ini[&#x27;precio&#x27;]).sum()]</code></pre></div><script type="text/plain" class="solcode">
+# historia de precios: Electrónica subió 10 % el 2025-07-01 y Libros bajó 5 % el 2026-01-01
+prod = pd.read_csv('productos.csv').rename(columns={'id': 'producto_id'})
+base = prod.assign(desde=pd.Timestamp('2024-01-01'))
+p1 = prod[prod['categoria'] == 'Electrónica'].assign(precio=lambda d: (d['precio'] * 1.10).round(), desde=pd.Timestamp('2025-07-01'))
+p2 = prod[prod['categoria'] == 'Libros'].assign(precio=lambda d: (d['precio'] * 0.95).round(), desde=pd.Timestamp('2026-01-01'))
+historia = pd.concat([base, p1, p2])[['producto_id', 'desde', 'precio']]
+historia['desde'] = historia['desde'].astype('datetime64[ns]')   # mismo tipo que las fechas de pedidos
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+lineas = det.merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one')
+lineas = lineas[lineas['estado'] != 'cancelado']
+v = pd.merge_asof(lineas.sort_values('fecha'), historia.sort_values('desde'), left_on='fecha', right_on='desde', by='producto_id')
+ingreso_vigente = (v['cantidad'] * v['precio']).sum()
+ini = lineas.merge(base[['producto_id', 'precio']], on='producto_id', validate='many_to_one')
+resultado = [ingreso_vigente, (ini['cantidad'] * ini['precio']).sum()]</script></div><div class="ej" data-tipo="py" data-id="uniones-4" data-orden="1" data-rt="0.001" data-pista="validate=&#x27;many_to_one&#x27;. La excepción es pandas.errors.MergeError."><div class="en"><span class="pill">Ejercicio 4</span><p><b>Validar atrapa el error.</b> Alguien cargó dos veces el producto 12 en la tabla de productos. Haz el merge de <code>detalle</code> con <code>validate='many_to_one'</code> dentro de un <code>try</code> y guarda <code>[nombre de la excepción, filas que salen si no validas, filas de detalle]</code>.</p></div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;).rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;})
+prod_mal = pd.concat([prod, prod[prod[&#x27;producto_id&#x27;] == 12]])
+try:
+    det.merge(prod_mal, on=&#x27;producto_id&#x27;, validate=...)
+    error = &#x27;ninguna&#x27;
+except Exception as e:
+    error = type(e).__name__
+sin_validar = len(det.merge(prod_mal, on=&#x27;producto_id&#x27;))
+resultado = [error, sin_validar, len(det)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;).rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;})
+prod_mal = pd.concat([prod, prod[prod[&#x27;producto_id&#x27;] == 12]])
+try:
+    det.merge(prod_mal, on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+    error = &#x27;ninguna&#x27;
+except Exception as e:
+    error = type(e).__name__
+sin_validar = len(det.merge(prod_mal, on=&#x27;producto_id&#x27;))
+resultado = [error, sin_validar, len(det)]</code></pre></div><script type="text/plain" class="solcode">
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv').rename(columns={'id': 'producto_id'})
+prod_mal = pd.concat([prod, prod[prod['producto_id'] == 12]])
+try:
+    det.merge(prod_mal, on='producto_id', validate='many_to_one')
+    error = 'ninguna'
+except Exception as e:
+    error = type(e).__name__
+sin_validar = len(det.merge(prod_mal, on='producto_id'))
+resultado = [error, sin_validar, len(det)]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>La tabla A tiene claves (1, 1, 2, 3, 3, 3) y B tiene (1, 2, 2, 4). ¿Cuántas filas salen de un inner, un left y un outer merge?<details class="pauta"><summary>Ver pauta</summary><div>Inner: \(2\cdot1 + 1\cdot2 + 3\cdot0 = 4\). Left: las 4 más las 3 filas de la clave 3 sin pareja: 7. Outer: 7 más la clave 4 de B: 8.</div></details></li><li>Tienes lecturas de un sensor cada 10 minutos y alarmas en instantes irregulares. Quieres, para cada alarma, la última lectura <b>anterior</b> que tenga a lo más 15 minutos de antigüedad. ¿Qué argumentos de <code>merge_asof</code> usas?<details class="pauta"><summary>Ver pauta</summary><div><code>pd.merge_asof(alarmas.sort_values('t'), lecturas.sort_values('t'), on='t', by='sensor', direction='backward', tolerance=pd.Timedelta('15min'))</code>; si quieres excluir una lectura en el mismo instante, <code>allow_exact_matches=False</code>.</div></details></li><li>¿Por qué <code>A.merge(B, how='left')</code> puede tener <b>más</b> filas que A? Da dos pruebas automáticas para un pipeline.<details class="pauta"><summary>Ver pauta</summary><div>Porque una clave de A puede calzar con varias filas de B. Pruebas: <code>validate='many_to_one'</code> en el merge, y <code>assert len(resultado) == len(A)</code> después; además, comparar una suma de control (por ejemplo, el monto total) antes y después.</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Cómo predices el número de filas de un inner merge?<details class="pauta"><summary>Respuesta</summary><div>Sumando, para cada clave, el producto de sus frecuencias en las dos tablas.</div></details></li><li>¿Qué diferencia hay entre una semi-unión y una unión interna?<details class="pauta"><summary>Respuesta</summary><div>La semi-unión solo filtra A (no trae columnas de B ni duplica filas); la interna puede duplicar si la clave se repite en B.</div></details></li><li>¿Qué requisito tiene merge_asof?<details class="pauta"><summary>Respuesta</summary><div>Que ambas tablas estén ordenadas por la columna de tiempo; busca el último valor anterior (o el siguiente, según direction).</div></details></li></ol></div></div></details><details class="lec" id="multiindex"><summary><span class="num">17</span><span>Datos jerárquicos con MultiIndex</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>Un <code>groupby</code> por varias columnas devuelve una Serie con un índice de varios niveles (<b>MultiIndex</b>): cada fila se identifica por una tupla, como (región, categoría).</li><li><code>unstack</code> pasa un nivel del índice a columnas (de largo a ancho); <code>stack</code> hace lo contrario. <code>xs</code> y <code>loc</code> con tuplas seleccionan dentro de un nivel.</li><li>Las combinaciones que no ocurrieron <b>no aparecen</b>. Para una grilla completa se reindexa con <code>MultiIndex.from_product</code>, el equivalente del calendario en SQL.</li></ul></div><pre><code>s = v.groupby([&#x27;region&#x27;, &#x27;categoria&#x27;])[&#x27;monto&#x27;].sum()   # Series con MultiIndex
+s.loc[&#x27;Biobío&#x27;]                      # todas las categorías de Biobío
+s.loc[(&#x27;Biobío&#x27;, &#x27;Libros&#x27;)]          # una celda
+s.xs(&#x27;Libros&#x27;, level=&#x27;categoria&#x27;)    # Libros en todas las regiones
+s.unstack(&#x27;categoria&#x27;)               # regiones en filas, categorías en columnas
+s.groupby(level=&#x27;region&#x27;).sum()      # total por región, sin volver a las filas</code></pre><div class="formula"><b>Participación dentro de un grupo</b>\[p_{ij} = \frac{x_{ij}}{\sum_{j\prime} x_{ij\prime}}, \qquad \sum_j p_{ij} = 1 \ \text{para cada } i\]<p class="nota">En pandas: <code>s / s.groupby(level=&#x27;region&#x27;).transform(&#x27;sum&#x27;)</code>. El denominador se alinea solo con el índice.</p></div><details class="deriv"><summary>✍️ Participaciones de dos niveles y el cambio de mezcla</summary><div><p>El ingreso total de una región cambia por dos razones: cuánto vende de cada categoría y cuánto pesa cada categoría. Con \(x_{ij}=T_i\,p_{ij}\), entre dos años</p>\[x_{ij}^{(1)} - x_{ij}^{(0)} = \underbrace{\big(T_i^{(1)}-T_i^{(0)}\big)p_{ij}^{(0)}}_{\text{efecto volumen}} + \underbrace{T_i^{(1)}\big(p_{ij}^{(1)}-p_{ij}^{(0)}\big)}_{\text{efecto mezcla}},\]<p>que se verifica sumando y restando \(T_i^{(1)}p_{ij}^{(0)}\). Sumado sobre \(j\), el efecto mezcla da cero (las participaciones suman 1 en ambos años): la mezcla redistribuye entre categorías, no cambia el total. Esta descomposición es típica de los informes comerciales y se calcula en una línea con un MultiIndex.</p></div></details><div class="ojo"><b>Ojo.</b> Después de <code>unstack</code>, las combinaciones que no existían quedan como <code>NaN</code>, no como 0. Decide cuál corresponde: "no vendió" es 0, "no había datos" es faltante. <code>unstack(fill_value=0)</code> lo rellena.</div><div class="ojo"><b>Ojo.</b> Seleccionar rangos en un MultiIndex (<code>s.loc['A':'C']</code>) exige que el índice esté ordenado: usa <code>sort_index()</code> antes, o pandas avisa con un <code>PerformanceWarning</code> o un error.</div><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Una Serie con MultiIndex y la misma información en formato ancho.</div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+cli = pd.read_csv(&#x27;clientes.csv&#x27;).rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;].merge(cli[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;)
+s = v.groupby([&#x27;region&#x27;, &#x27;categoria&#x27;])[&#x27;monto&#x27;].sum()
+print(s.head(8))
+print(s.unstack(&#x27;categoria&#x27;, fill_value=0).head())</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="multiindex-1" data-orden="1" data-rt="0.001" data-pista="part = s / s.groupby(level=&#x27;region&#x27;).transform(&#x27;sum&#x27;)"><div class="en"><span class="pill">Ejercicio 1</span><p>Calcula el ingreso (líneas no canceladas) por <code>region</code> y <code>categoria</code> y la <b>participación de cada categoría dentro de su región</b>. Guarda la Serie de participaciones de la Región Metropolitana (índice = categoría), de mayor a menor.</p></div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+cli = pd.read_csv(&#x27;clientes.csv&#x27;).rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;].merge(cli[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;)
+s = v.groupby([&#x27;region&#x27;, &#x27;categoria&#x27;])[&#x27;monto&#x27;].sum()
+part = ...
+resultado = part.loc[&#x27;Metropolitana&#x27;].sort_values(ascending=False)</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+cli = pd.read_csv(&#x27;clientes.csv&#x27;).rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;].merge(cli[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;)
+s = v.groupby([&#x27;region&#x27;, &#x27;categoria&#x27;])[&#x27;monto&#x27;].sum()
+part = s / s.groupby(level=&#x27;region&#x27;).transform(&#x27;sum&#x27;)
+resultado = part.loc[&#x27;Metropolitana&#x27;].sort_values(ascending=False)</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+cli = pd.read_csv('clientes.csv').rename(columns={'id': 'cliente_id'})
+v = lineas[lineas['estado'] != 'cancelado'].merge(cli[['cliente_id', 'region']], on='cliente_id', validate='many_to_one')
+s = v.groupby(['region', 'categoria'])['monto'].sum()
+part = s / s.groupby(level='region').transform('sum')
+resultado = part.loc['Metropolitana'].sort_values(ascending=False)</script></div><div class="ej" data-tipo="py" data-id="multiindex-2" data-orden="0" data-rt="0.001" data-pista="completa = n.reindex(grilla, fill_value=0)"><div class="en"><span class="pill">Ejercicio 2</span><p><b>Grilla completa.</b> Cuenta los pedidos (cualquier estado) por <code>region</code> del cliente y <code>anio</code>. Las combinaciones sin pedidos no aparecen: reindexa con <code>pd.MultiIndex.from_product</code> (todas las regiones de <code>clientes.csv</code> × los años 2024, 2025 y 2026) rellenando con 0, y guarda cuántas celdas valen 0.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+m = ped.merge(cli[[&#x27;id&#x27;, &#x27;region&#x27;]], left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, validate=&#x27;many_to_one&#x27;)
+n = m.groupby([&#x27;region&#x27;, m[&#x27;fecha&#x27;].dt.year.rename(&#x27;anio&#x27;)]).size()
+grilla = pd.MultiIndex.from_product([sorted(cli[&#x27;region&#x27;].unique()), [2024, 2025, 2026]], names=[&#x27;region&#x27;, &#x27;anio&#x27;])
+completa = ...
+resultado = int((completa == 0).sum())</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+m = ped.merge(cli[[&#x27;id&#x27;, &#x27;region&#x27;]], left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, validate=&#x27;many_to_one&#x27;)
+n = m.groupby([&#x27;region&#x27;, m[&#x27;fecha&#x27;].dt.year.rename(&#x27;anio&#x27;)]).size()
+grilla = pd.MultiIndex.from_product([sorted(cli[&#x27;region&#x27;].unique()), [2024, 2025, 2026]], names=[&#x27;region&#x27;, &#x27;anio&#x27;])
+completa = n.reindex(grilla, fill_value=0)
+resultado = int((completa == 0).sum())</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+cli = pd.read_csv('clientes.csv')
+m = ped.merge(cli[['id', 'region']], left_on='cliente_id', right_on='id', validate='many_to_one')
+n = m.groupby(['region', m['fecha'].dt.year.rename('anio')]).size()
+grilla = pd.MultiIndex.from_product([sorted(cli['region'].unique()), [2024, 2025, 2026]], names=['region', 'anio'])
+completa = n.reindex(grilla, fill_value=0)
+resultado = int((completa == 0).sum())</script></div><div class="ej" data-tipo="py" data-id="multiindex-3" data-orden="1" data-rt="0.001" data-pista="ancho = s.unstack(&#x27;anio&#x27;): los meses quedan en filas y los años en columnas."><div class="en"><span class="pill">Ejercicio 3</span><p>Ingreso por <code>anio</code> y <code>mes</code> (líneas no canceladas). Pasa el año a columnas con <code>unstack</code> y calcula, para cada mes de enero a noviembre, el crecimiento porcentual de 2026 respecto de 2025 (1 decimal). Guarda esa Serie (índice = mes).</p></div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+s = v.groupby([v[&#x27;fecha&#x27;].dt.year.rename(&#x27;anio&#x27;), v[&#x27;fecha&#x27;].dt.month.rename(&#x27;mes&#x27;)])[&#x27;monto&#x27;].sum()
+ancho = ...
+crec = (100 * (ancho[2026] / ancho[2025] - 1)).round(1)
+resultado = crec.loc[1:11]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+s = v.groupby([v[&#x27;fecha&#x27;].dt.year.rename(&#x27;anio&#x27;), v[&#x27;fecha&#x27;].dt.month.rename(&#x27;mes&#x27;)])[&#x27;monto&#x27;].sum()
+ancho = s.unstack(&#x27;anio&#x27;)
+crec = (100 * (ancho[2026] / ancho[2025] - 1)).round(1)
+resultado = crec.loc[1:11]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+v = lineas[lineas['estado'] != 'cancelado']
+s = v.groupby([v['fecha'].dt.year.rename('anio'), v['fecha'].dt.month.rename('mes')])['monto'].sum()
+ancho = s.unstack('anio')
+crec = (100 * (ancho[2026] / ancho[2025] - 1)).round(1)
+resultado = crec.loc[1:11]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Una Serie tiene índice (región, categoría, año). Escribe la expresión que da, para cada región y año, la categoría con más ingreso.<details class="pauta"><summary>Ver pauta</summary><div><code>s.groupby(level=['region', 'anio']).idxmax()</code> devuelve la tupla completa; para solo la categoría: <code>s.reset_index().sort_values('monto').groupby(['region', 'anio']).tail(1)</code>, o <code>s.unstack('categoria').idxmax(axis=1)</code>.</div></details></li><li>Una región vendió 100 (Libros 40, Hogar 60) en un año y 150 (Libros 90, Hogar 60) al siguiente. Descompón el cambio de cada categoría en efecto volumen y efecto mezcla.<details class="pauta"><summary>Ver pauta</summary><div>Participaciones: 0,4/0,6 y luego 0,6/0,4. Libros: volumen \(50\cdot0{,}4=20\), mezcla \(150\cdot0{,}2=30\) (total 50). Hogar: volumen \(50\cdot 0{,}6=30\), mezcla \(150\cdot(-0{,}2)=-30\) (total 0). La mezcla suma 0.</div></details></li><li>¿Qué diferencia hay entre <code>s.unstack()</code> seguido de <code>.stack()</code> y la Serie original, si había combinaciones faltantes?<details class="pauta"><summary>Ver pauta</summary><div>El unstack crea NaN en las combinaciones faltantes; en pandas 2.x, <code>stack()</code> los elimina por defecto (con el comportamiento clásico), así que vuelves a la original. Pero si haces <code>unstack(fill_value=0)</code>, el stack conserva los ceros y la Serie queda con más filas.</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Qué hace unstack?<details class="pauta"><summary>Respuesta</summary><div>Pasa un nivel del índice a columnas: de formato largo a ancho.</div></details></li><li>¿Cómo calculas la participación de cada categoría dentro de su región?<details class="pauta"><summary>Respuesta</summary><div>Dividiendo por s.groupby(level='region').transform('sum').</div></details></li><li>¿Por qué hace falta from_product para una grilla completa?<details class="pauta"><summary>Respuesta</summary><div>Porque groupby solo devuelve las combinaciones que ocurrieron; reindexar con el producto cartesiano agrega las que faltan.</div></details></li></ol></div></div></details><details class="lec" id="ventanas-tiempo"><summary><span class="num">18</span><span>Ventanas temporales: rolling por tiempo, expanding y promedios exponenciales</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li><code>rolling(7)</code> toma las últimas 7 <b>filas</b>; <code>rolling('7D')</code> toma lo ocurrido en los últimos 7 <b>días</b>. Si la serie tiene huecos (días sin ventas), son cosas distintas.</li><li>Para construir variables de un modelo, la ventana debe terminar <b>antes</b> del momento a predecir: <code>closed='left'</code> o <code>shift(1)</code>. Si incluye la fila actual, hay fuga.</li><li>El promedio móvil exponencial (EWMA) pondera más lo reciente con pesos que decaen geométricamente; se controla con \(\alpha\), con una vida media o con un "span".</li></ul></div><div class="tw"><table><thead><tr><th>herramienta</th><th>qué ventana usa</th><th>cuándo</th></tr></thead><tbody><tr><td><code>s.rolling(7)</code></td><td>las 7 filas anteriores, incluida la actual</td><td>serie regular sin huecos</td></tr><tr><td><code>s.rolling(&#x27;7D&#x27;)</code></td><td>el intervalo (t − 7 días, t]</td><td>serie irregular con índice de fechas</td></tr><tr><td><code>s.rolling(&#x27;7D&#x27;, closed=&#x27;left&#x27;)</code></td><td>[t − 7 días, t): excluye el instante actual</td><td>variables para predecir t sin fuga</td></tr><tr><td><code>s.expanding()</code></td><td>todo el pasado hasta t</td><td>promedios históricos, máximos acumulados</td></tr><tr><td><code>s.ewm(alpha=0.3)</code></td><td>todo el pasado con pesos \(\alpha(1-\alpha)^k\)</td><td>suavizar y pronosticar el nivel</td></tr><tr><td><code>g.rolling(&#x27;90D&#x27;, on=&#x27;fecha&#x27;)</code></td><td>ventana por tiempo dentro de cada grupo</td><td>variables por cliente</td></tr></tbody></table></div><div class="formula"><b>Promedio móvil exponencial</b>\[s_t = \alpha x_t + (1-\alpha)\,s_{t-1} \;=\; \sum_{k=0}^{t-1}\alpha(1-\alpha)^k x_{t-k} + (1-\alpha)^t x_0\]<p class="nota">Es lo que calcula <code>ewm(alpha=α, adjust=False).mean()</code> partiendo de \(s_0=x_0\). Con <code>adjust=True</code> (por defecto), pandas divide por la suma de los pesos usados, \(\sum_{k=0}^{t}(1-\alpha)^k\).</p></div><details class="deriv"><summary>✍️ Vida media, span y atraso promedio</summary><div><p>Desarrollando la recursión \(t\) veces se obtiene la suma de la fórmula. Los pesos \(w_k=\alpha(1-\alpha)^k\) son una distribución geométrica: suman \(1-(1-\alpha)^t\to 1\).</p><ul><li><b>Vida media</b> \(h\): el peso se reduce a la mitad tras \(h\) pasos. \((1-\alpha)^h=\tfrac12 \iff \alpha = 1-2^{-1/h}\).</li><li><b>Atraso promedio</b>: \(\mathbb E[k] = \sum_k k\,\alpha(1-\alpha)^k = \frac{1-\alpha}{\alpha}\) (media de una geométrica que parte en 0).</li><li><b>Span</b> \(N\): pandas define \(\alpha = 2/(N+1)\), que hace que el atraso promedio \((1-\alpha)/\alpha=(N-1)/2\) coincida con el de una media móvil simple de \(N\) períodos.</li></ul></div></details><div class="ojo"><b>Ojo.</b> <code>rolling(..., center=True)</code> usa datos del futuro. Sirve para dibujar una tendencia, nunca para construir variables de un modelo.</div><div class="ojo"><b>Ojo.</b> <code>rolling('7D')</code> necesita un índice de fechas <b>ordenado</b> (o <code>on='fecha'</code>). Y al principio de la serie la ventana tiene menos datos: usa <code>min_periods</code> si no quieres valores calculados con muy poca información.</div><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>La misma "suma de 7" calculada por filas y por días, en una serie con huecos.</div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+dia = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum()          # solo los días con ventas
+comp = pd.DataFrame({&#x27;7 filas&#x27;: dia.rolling(7).sum(), &#x27;7 días&#x27;: dia.rolling(&#x27;7D&#x27;).sum()})
+print(comp.tail(8))
+print(&#x27;días con ventas:&#x27;, len(dia), &#x27;de&#x27;, (dia.index.max() - dia.index.min()).days + 1)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="ventanas-tiempo-1" data-orden="1" data-rt="0.001" data-pista="s7d = dia.rolling(&#x27;7D&#x27;).sum(); s7f = dia.rolling(7, min_periods=1).sum(); con la serie rellenada, lleno.rolling(7, min_periods=1).sum().reindex(dia.index)."><div class="en"><span class="pill">Ejercicio 1</span><p>Con la serie <code>dia</code> (solo días con ventas), calcula para cada fecha la suma de los últimos 7 <b>días</b> (<code>'7D'</code>) y la de las últimas 7 <b>filas</b> (<code>rolling(7, min_periods=1)</code>). Luego rellena los días faltantes con 0 (<code>asfreq('D', fill_value=0)</code>), calcula la de 7 filas sobre esa serie y vuelve a las fechas de <code>dia</code> con <code>reindex</code>. Guarda <code>[fechas donde 7 filas ≠ 7 días, fechas donde 7 filas rellenada ≠ 7 días, total de fechas]</code>, comparando con <code>np.isclose</code>.</p></div><textarea class="code" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+dia = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum()          # solo los días con ventas
+s7d = ...
+s7f = ...
+lleno = dia.asfreq(&#x27;D&#x27;, fill_value=0)
+s7f_lleno = ...
+resultado = [int((~np.isclose(s7f, s7d)).sum()), int((~np.isclose(s7f_lleno, s7d)).sum()), len(dia)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+dia = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum()          # solo los días con ventas
+s7d = dia.rolling(&#x27;7D&#x27;).sum()
+s7f = dia.rolling(7, min_periods=1).sum()
+lleno = dia.asfreq(&#x27;D&#x27;, fill_value=0)
+s7f_lleno = lleno.rolling(7, min_periods=1).sum().reindex(dia.index)
+resultado = [int((~np.isclose(s7f, s7d)).sum()), int((~np.isclose(s7f_lleno, s7d)).sum()), len(dia)]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+v = lineas[lineas['estado'] != 'cancelado']
+dia = v.groupby('fecha')['monto'].sum()          # solo los días con ventas
+s7d = dia.rolling('7D').sum()
+s7f = dia.rolling(7, min_periods=1).sum()
+lleno = dia.asfreq('D', fill_value=0)
+s7f_lleno = lleno.rolling(7, min_periods=1).sum().reindex(dia.index)
+resultado = [int((~np.isclose(s7f, s7d)).sum()), int((~np.isclose(s7f_lleno, s7d)).sum()), len(dia)]</script></div><p>En 405 de las 594 fechas con ventas, "las últimas 7 filas" abarcan más de una semana: en 2024, cuando había pocas ventas, pasa en casi todas las fechas, y hay días en que la suma por filas es 35 veces la venta real de esa semana. En 2026, con ventas casi diarias, pasa en menos de la mitad. Con el calendario rellenado, filas y días vuelven a coincidir en todas.</p><div class="ej" data-tipo="py" data-id="ventanas-tiempo-2" data-orden="1" data-rt="0.001" data-pista="pp.groupby(&#x27;cliente_id&#x27;).rolling(&#x27;90D&#x27;, on=&#x27;fecha&#x27;, closed=&#x27;left&#x27;)[&#x27;monto&#x27;].sum(). La primera compra de cada cliente queda NaN (ventana vacía) y se rellena con 0."><div class="en"><span class="pill">Ejercicio 2</span><p><b>Variable sin fuga por cliente.</b> Para cada pedido no cancelado, calcula el gasto del mismo cliente en los <b>90 días anteriores</b> sin incluir ese día (<code>closed='left'</code>; 0 si no hay nada). Guarda el promedio de esa variable y la fracción de pedidos con valor 0, en una lista.</p></div><textarea class="code" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+pp = v.groupby([&#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum().sort_values([&#x27;cliente_id&#x27;, &#x27;fecha&#x27;])
+r = pp.groupby(&#x27;cliente_id&#x27;).rolling(...)[&#x27;monto&#x27;].sum()          # índice: (cliente_id, fecha)
+pp = pp.merge(r.rename(&#x27;gasto_90d&#x27;).reset_index(), on=[&#x27;cliente_id&#x27;, &#x27;fecha&#x27;], validate=&#x27;one_to_one&#x27;)
+pp[&#x27;gasto_90d&#x27;] = pp[&#x27;gasto_90d&#x27;].fillna(0)
+resultado = [pp[&#x27;gasto_90d&#x27;].mean(), (pp[&#x27;gasto_90d&#x27;] == 0).mean()]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+pp = v.groupby([&#x27;cliente_id&#x27;, &#x27;fecha&#x27;], as_index=False)[&#x27;monto&#x27;].sum().sort_values([&#x27;cliente_id&#x27;, &#x27;fecha&#x27;])
+r = pp.groupby(&#x27;cliente_id&#x27;).rolling(&#x27;90D&#x27;, on=&#x27;fecha&#x27;, closed=&#x27;left&#x27;)[&#x27;monto&#x27;].sum()          # índice: (cliente_id, fecha)
+pp = pp.merge(r.rename(&#x27;gasto_90d&#x27;).reset_index(), on=[&#x27;cliente_id&#x27;, &#x27;fecha&#x27;], validate=&#x27;one_to_one&#x27;)
+pp[&#x27;gasto_90d&#x27;] = pp[&#x27;gasto_90d&#x27;].fillna(0)
+resultado = [pp[&#x27;gasto_90d&#x27;].mean(), (pp[&#x27;gasto_90d&#x27;] == 0).mean()]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+v = lineas[lineas['estado'] != 'cancelado']
+pp = v.groupby(['cliente_id', 'fecha'], as_index=False)['monto'].sum().sort_values(['cliente_id', 'fecha'])
+r = pp.groupby('cliente_id').rolling('90D', on='fecha', closed='left')['monto'].sum()          # índice: (cliente_id, fecha)
+pp = pp.merge(r.rename('gasto_90d').reset_index(), on=['cliente_id', 'fecha'], validate='one_to_one')
+pp['gasto_90d'] = pp['gasto_90d'].fillna(0)
+resultado = [pp['gasto_90d'].mean(), (pp['gasto_90d'] == 0).mean()]</script></div><p>Agrupamos primero por cliente y día para que dos pedidos del mismo día no se "vean" entre sí. Si no, con <code>closed='left'</code> el segundo pedido del día sí excluye al primero (mismo instante), pero un cálculo hecho por filas no lo haría: conviene fijar la granularidad antes de la ventana.</p><div class="ej" data-tipo="py" data-id="ventanas-tiempo-3" data-orden="1" data-rt="-1e-06" data-pista="α = 1 − 2^(−1/4); s[t] = α·x[t] + (1 − α)·s[t−1]."><div class="en"><span class="pill">Ejercicio 3</span><p>Implementa el EWMA con la recursión (ciclo sobre una serie corta de 52 semanas) y compáralo con <code>ewm(alpha=..., adjust=False)</code>. Usa la \(\alpha\) correspondiente a una vida media de 4 semanas. Guarda <code>[alpha, diferencia_máxima_absoluta, atraso_promedio_en_semanas]</code>.</p></div><textarea class="code" rows="17" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+dia = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum()          # solo los días con ventas
+sem = dia.resample(&#x27;W-SUN&#x27;).sum().iloc[-52:].to_numpy(float)
+alpha = ...
+s = np.empty_like(sem)
+s[0] = sem[0]
+for t in range(1, len(sem)):
+    s[t] = ...
+pandas_ewm = pd.Series(sem).ewm(alpha=alpha, adjust=False).mean().to_numpy()
+resultado = [alpha, np.abs(s - pandas_ewm).max(), (1 - alpha) / alpha]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+dia = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum()          # solo los días con ventas
+sem = dia.resample(&#x27;W-SUN&#x27;).sum().iloc[-52:].to_numpy(float)
+alpha = 1 - 2 ** (-1 / 4)
+s = np.empty_like(sem)
+s[0] = sem[0]
+for t in range(1, len(sem)):
+    s[t] = alpha * sem[t] + (1 - alpha) * s[t - 1]
+pandas_ewm = pd.Series(sem).ewm(alpha=alpha, adjust=False).mean().to_numpy()
+resultado = [alpha, np.abs(s - pandas_ewm).max(), (1 - alpha) / alpha]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one'))
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+v = lineas[lineas['estado'] != 'cancelado']
+dia = v.groupby('fecha')['monto'].sum()          # solo los días con ventas
+sem = dia.resample('W-SUN').sum().iloc[-52:].to_numpy(float)
+alpha = 1 - 2 ** (-1 / 4)
+s = np.empty_like(sem)
+s[0] = sem[0]
+for t in range(1, len(sem)):
+    s[t] = alpha * sem[t] + (1 - alpha) * s[t - 1]
+pandas_ewm = pd.Series(sem).ewm(alpha=alpha, adjust=False).mean().to_numpy()
+resultado = [alpha, np.abs(s - pandas_ewm).max(), (1 - alpha) / alpha]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Con \(\alpha=0{,}5\) y la serie \(x=(10, 20, 0, 40)\), calcula \(s_t\) con <code>adjust=False</code> y con <code>adjust=True</code> en el último punto.<details class="pauta"><summary>Ver pauta</summary><div>adjust=False: 10; 15; 7,5; 23,75. adjust=True en \(t=3\): pesos \(1, 0{,}5, 0{,}25, 0{,}125\) sobre \(40, 0, 20, 10\): \((40+0+5+1{,}25)/1{,}875 \approx 24{,}67\).</div></details></li><li>Muestra que el atraso promedio de una media móvil simple de \(N\) períodos es \((N-1)/2\) y deduce el \(\alpha\) del EWMA con el mismo atraso.<details class="pauta"><summary>Ver pauta</summary><div>Pesos \(1/N\) en \(k=0,\dots,N-1\): \(\mathbb E[k]=\frac1N\sum_{k=0}^{N-1}k=\frac{N-1}{2}\). Igualando con \((1-\alpha)/\alpha\): \(\alpha=\frac{2}{N+1}\), que es el "span" de pandas.</div></details></li><li>Para predecir si un cliente compra mañana, alguien usa como variable <code>rolling('30D').sum()</code> del gasto, calculado sobre la tabla de pedidos. ¿Qué fuga tiene y cómo se corrige?<details class="pauta"><summary>Ver pauta</summary><div>La ventana (t − 30, t] incluye la compra del propio día t, que es lo que se quiere predecir: la variable vale más justo cuando hay compra. Se corrige con <code>closed='left'</code> (o calculando hasta el día anterior), y evaluando con una separación temporal.</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Cuándo dan lo mismo rolling(7) y rolling('7D')?<details class="pauta"><summary>Respuesta</summary><div>Cuando la serie tiene exactamente una fila por día, sin huecos.</div></details></li><li>¿Qué hace closed='left'?<details class="pauta"><summary>Respuesta</summary><div>Excluye el instante actual de la ventana: solo usa el pasado estricto.</div></details></li><li>¿Qué α corresponde a una vida media de h períodos?<details class="pauta"><summary>Respuesta</summary><div>\(\alpha = 1-2^{-1/h}\).</div></details></li></ol></div></div></details><details class="lec" id="controles-pandas"><summary><span class="num">19</span><span>Problemas tipo control</span><i class="chev">›</i></summary><div class="panel"><p>Resuélvelos en papel (unos 25 minutos cada uno) y después compara con la pauta. Puedes comprobar tus respuestas en los editores de las lecciones.</p><div class="control"><h4>📝 Problema 1: un pipeline que infla las ventas</h4><p>Un informe une <code>ventas</code> (1 millón de filas, una por boleta) con <code>tiendas</code> (200 filas) por <code>tienda_id</code> y luego con <code>promociones</code> por <code>(tienda_id, fecha)</code>. El total de ventas del informe es 7 % mayor que el del sistema contable.</p><ol type="a"><li>Da dos causas posibles relacionadas con las uniones y cómo detectar cada una.</li><li>Si en <code>promociones</code> 3.500 pares (tienda, fecha) aparecen dos veces y cada par tiene en promedio 20 boletas, ¿cuánto se infla el total? ¿Calza con el 7 %?</li><li>Escribe las dos líneas de código que habrían evitado el problema.</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li>(1) <code>tiendas</code> con un id repetido: se detecta con <code>tiendas['tienda_id'].duplicated().sum()</code> o con <code>validate='many_to_one'</code>. (2) Dos promociones el mismo día en la misma tienda: <code>promociones.duplicated(['tienda_id', 'fecha']).sum()</code>. En ambos casos, comparar <code>len</code> y la suma de ventas antes y después de cada merge.</li><li>Cada par duplicado repite sus boletas una vez más: \(3500\cdot 20 = 70\,000\) boletas extra, un 7 % de 1 millón si las boletas tienen el monto promedio. Calza.</li><li><code>m = ventas.merge(tiendas, on='tienda_id', validate='many_to_one')</code> y <code>m = m.merge(promociones, on=['tienda_id', 'fecha'], how='left', validate='many_to_one')</code>; o agregar las promociones por par antes de unir.</li></ol></div></details></div><div class="control"><h4>📝 Problema 2: ventanas sin fuga</h4><p>Las compras de una clienta: 1 de marzo 10.000; 10 de marzo 20.000; 10 de marzo 5.000; 2 de abril 30.000.</p><ol type="a"><li>Calcula, para cada compra, <code>rolling('30D').sum()</code> y <code>rolling('30D', closed='left').sum()</code> sobre la tabla de compras ordenada por fecha (en las filas del 10 de marzo, en el orden dado).</li><li>¿Cuál de las dos es una variable válida para predecir el monto de cada compra? ¿Hay algún problema con las dos compras del mismo día?</li><li>Calcula el EWMA con \(\alpha=0{,}5\) y <code>adjust=False</code> de la serie de montos (en ese orden) y su atraso promedio teórico.</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li>Ventana (t − 30 d, t]: 10.000; 30.000; 35.000; 2 de abril: (3 mar, 2 abr] = 20.000 + 5.000 + 30.000 = 55.000. Con <code>closed='left'</code>, [t − 30 d, t): NaN; 10.000; 10.000; [3 mar, 2 abr) = 25.000.</li><li>La de <code>closed='left'</code>: solo usa el pasado. Las dos compras del 10 de marzo no se ven entre sí (mismo instante), lo que está bien; pero en la versión sin <code>closed</code>, la segunda del día incluye a la primera y a sí misma. Lo más limpio es agregar por día antes.</li><li>10.000; 15.000; 10.000; 20.000. Atraso promedio \((1-\alpha)/\alpha = 1\) compra.</li></ol></div></details></div><div class="control"><h4>📝 Problema 3: memoria y rendimiento</h4><p>Un archivo de 20 millones de filas tiene <code>region</code> (16 valores, unos 55 bytes por objeto), <code>rut</code> (un valor distinto por fila, unos 60 bytes por objeto) y <code>monto</code> (pesos, hasta 50 millones).</p><ol type="a"><li>Estima la memoria de cada columna con los tipos por defecto y con los tipos que elegirías.</li><li>Un compañero calcula una columna con <code>apply(axis=1)</code> y tarda 40 segundos. Estima cuánto tardaría vectorizado (modelo del curso, \(t_{py}=2\,\mu s\), \(t_c = 5\) ns).</li><li>¿Qué tipo usarías para <code>monto</code> y por qué no <code>float32</code>?</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li><code>region</code>: object \(2\cdot10^7\cdot 63\approx 1{,}26\) GB; category 20 MB (código int8). <code>rut</code>: object \(2\cdot10^7\cdot 68\approx 1{,}36\) GB; category no sirve (un valor por fila); si es un número, <code>int32</code> (80 MB) sin el dígito verificador, o texto con <code>string[pyarrow]</code>. <code>monto</code>: int64 160 MB; cabe en <code>int32</code> (hasta 2.147 millones): 80 MB.</li><li>40 s / 2 μs = \(2\cdot 10^7\) filas; vectorizado \(2\cdot10^7\cdot 5\,\text{ns}=0{,}1\) s: unas 400 veces más rápido.</li><li><code>int32</code> o <code>int64</code>: los pesos son enteros y la suma debe ser exacta. float32 solo es exacto hasta unos 16,7 millones: montos de 50 millones ya pierden precisión.</li></ol></div></details></div></div></details><details class="lec lab" id="lab-pandas"><summary><span class="num">20</span><span>Laboratorio: un panel de ventas confiable, de los archivos crudos al pronóstico</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> El equipo comercial quiere un panel semanal: cuánto se vende, dónde crece y cuánto se espera vender la próxima semana. Tienes los cuatro archivos crudos de la tienda. Antes de mostrar un número hay que garantizar que las uniones no duplican nada; al final, el pronóstico se elige con un período de validación y se evalúa una sola vez en semanas que no se usaron para elegir.</p><p class="pasos"><b>Practicas:</b> merge con validate y sumas de control, anti-uniones, tipos category, asfreq para rellenar el calendario, resample semanal, rolling y shift sin fugas, MultiIndex con unstack y comparación de métodos de pronóstico en validación y prueba.</p><div class="caja">Un panel que muestra números inflados es peor que no tener panel: la gente toma decisiones con él. Cada paso deja una <b>prueba</b> (un número que tiene que calzar) antes de seguir.</div><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno. Intenta cada paso sin mirar la solución: así lo puedes subir a tu GitHub como trabajo propio.</p><div class="ej" data-tipo="py" data-id="lab-pandas-1" data-orden="1" data-rt="0.001" data-pista="Renombra las claves para que coincidan: pedidos id → pedido_id, clientes id → cliente_id. De clientes trae solo [&#x27;cliente_id&#x27;, &#x27;region&#x27;]."><div class="en"><span class="pill">Paso 1 de 7</span><p><b>Paso 1. La tabla de líneas.</b> Une <code>detalle</code> con <code>productos</code>, con <code>pedidos</code> y con la <code>region</code> de <code>clientes</code>, cada merge con <code>validate='many_to_one'</code>. Pasa <code>categoria</code>, <code>estado</code> y <code>region</code> a <code>category</code> y crea <code>monto = cantidad × precio</code>. La prueba: el número de filas debe ser el de <code>detalle</code> (2.823). Guarda <code>[filas, monto_total]</code>.</p></div><textarea class="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=...)
+             .merge(...)
+             .merge(...))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = ...
+resultado = [len(lineas), int(lineas[&#x27;monto&#x27;].sum())]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+resultado = [len(lineas), int(lineas[&#x27;monto&#x27;].sum())]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+cli = pd.read_csv('clientes.csv', parse_dates=['fecha_registro'])
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one')
+             .merge(cli.rename(columns={'id': 'cliente_id'})[['cliente_id', 'region']], on='cliente_id', validate='many_to_one'))
+lineas = lineas.astype({'categoria': 'category', 'estado': 'category', 'region': 'category'})
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+resultado = [len(lineas), int(lineas['monto'].sum())]</script></div><div class="ej" data-tipo="py" data-id="lab-pandas-2" data-orden="1" data-rt="0.001" data-pista="~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;]) marca los pedidos sin detalle; igual para clientes sin pedidos. Para (c), compara pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]."><div class="en"><span class="pill">Paso 2 de 7</span><p><b>Paso 2. Integridad.</b> Tres chequeos que un panel serio corre siempre: (a) pedidos sin ninguna línea de detalle; (b) clientes sin ningún pedido (de cualquier estado), con una anti-unión; (c) pedidos con fecha anterior al registro de su cliente (imposibles). Guarda <code>[a, b, c]</code>. Si (a) o (c) no fueran 0, habría que parar e investigar.</p></div><textarea class="code" rows="15" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = ...
+sin_pedidos = ...
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = ...
+resultado = [sin_detalle, sin_pedidos, imposibles]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = int((~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;])).sum())
+sin_pedidos = int((~cli[&#x27;id&#x27;].isin(ped[&#x27;cliente_id&#x27;])).sum())
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = int((pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]).sum())
+resultado = [sin_detalle, sin_pedidos, imposibles]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+cli = pd.read_csv('clientes.csv', parse_dates=['fecha_registro'])
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one')
+             .merge(cli.rename(columns={'id': 'cliente_id'})[['cliente_id', 'region']], on='cliente_id', validate='many_to_one'))
+lineas = lineas.astype({'categoria': 'category', 'estado': 'category', 'region': 'category'})
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+sin_detalle = int((~ped['id'].isin(det['pedido_id'])).sum())
+sin_pedidos = int((~cli['id'].isin(ped['cliente_id'])).sum())
+pc = ped.merge(cli, left_on='cliente_id', right_on='id', suffixes=('', '_cli'), validate='many_to_one')
+imposibles = int((pc['fecha'] < pc['fecha_registro']).sum())
+resultado = [sin_detalle, sin_pedidos, imposibles]</script></div><div class="ej" data-tipo="py" data-id="lab-pandas-3" data-orden="1" data-rt="0.001" data-pista="v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum().asfreq(&#x27;D&#x27;, fill_value=0)"><div class="en"><span class="pill">Paso 3 de 7</span><p><b>Paso 3. Ventas diarias con calendario completo.</b> Suma el <code>monto</code> de las líneas <b>no canceladas</b> por día y rellena los días sin ventas con 0, desde el primero hasta el último. Guarda <code>[días del calendario, días sin ventas, venta media diaria]</code>. ¿Qué pasaría con la venta media si no rellenaras?</p></div><textarea class="code" rows="17" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = int((~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;])).sum())
+sin_pedidos = int((~cli[&#x27;id&#x27;].isin(ped[&#x27;cliente_id&#x27;])).sum())
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = int((pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]).sum())
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+diaria = ...
+resultado = [len(diaria), int((diaria == 0).sum()), diaria.mean()]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = int((~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;])).sum())
+sin_pedidos = int((~cli[&#x27;id&#x27;].isin(ped[&#x27;cliente_id&#x27;])).sum())
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = int((pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]).sum())
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+diaria = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum().asfreq(&#x27;D&#x27;, fill_value=0)
+resultado = [len(diaria), int((diaria == 0).sum()), diaria.mean()]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+cli = pd.read_csv('clientes.csv', parse_dates=['fecha_registro'])
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one')
+             .merge(cli.rename(columns={'id': 'cliente_id'})[['cliente_id', 'region']], on='cliente_id', validate='many_to_one'))
+lineas = lineas.astype({'categoria': 'category', 'estado': 'category', 'region': 'category'})
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+sin_detalle = int((~ped['id'].isin(det['pedido_id'])).sum())
+sin_pedidos = int((~cli['id'].isin(ped['cliente_id'])).sum())
+pc = ped.merge(cli, left_on='cliente_id', right_on='id', suffixes=('', '_cli'), validate='many_to_one')
+imposibles = int((pc['fecha'] < pc['fecha_registro']).sum())
+v = lineas[lineas['estado'] != 'cancelado']
+diaria = v.groupby('fecha')['monto'].sum().asfreq('D', fill_value=0)
+resultado = [len(diaria), int((diaria == 0).sum()), diaria.mean()]</script></div><div class="ej" data-tipo="py" data-id="lab-pandas-4" data-orden="1" data-rt="0.001" data-pista="mm4: semanal[&#x27;venta&#x27;].shift(1).rolling(4).mean() (el shift deja fuera la semana actual). interanual con shift(52)."><div class="en"><span class="pill">Paso 4 de 7</span><p><b>Paso 4. La serie semanal.</b> Agrega <code>diaria</code> por semana (de lunes a domingo, <code>'W-SUN'</code>). Arma una tabla con <code>venta</code>, <code>mm4</code> (media de las 4 semanas <b>anteriores</b>, sin incluir la actual) y <code>interanual</code> (variación % contra la misma semana 52 semanas antes, 1 decimal). Guarda las últimas 6 filas. La última semana del archivo termina el domingo 29 de noviembre de 2026: está completa.</p></div><textarea class="code" rows="20" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = int((~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;])).sum())
+sin_pedidos = int((~cli[&#x27;id&#x27;].isin(ped[&#x27;cliente_id&#x27;])).sum())
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = int((pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]).sum())
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+diaria = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum().asfreq(&#x27;D&#x27;, fill_value=0)
+semanal = pd.DataFrame({&#x27;venta&#x27;: diaria.resample(&#x27;W-SUN&#x27;).sum()})
+semanal[&#x27;mm4&#x27;] = ...
+semanal[&#x27;interanual&#x27;] = ...
+resultado = semanal.tail(6)</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = int((~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;])).sum())
+sin_pedidos = int((~cli[&#x27;id&#x27;].isin(ped[&#x27;cliente_id&#x27;])).sum())
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = int((pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]).sum())
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+diaria = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum().asfreq(&#x27;D&#x27;, fill_value=0)
+semanal = pd.DataFrame({&#x27;venta&#x27;: diaria.resample(&#x27;W-SUN&#x27;).sum()})
+semanal[&#x27;mm4&#x27;] = semanal[&#x27;venta&#x27;].shift(1).rolling(4).mean()
+semanal[&#x27;interanual&#x27;] = (100 * (semanal[&#x27;venta&#x27;] / semanal[&#x27;venta&#x27;].shift(52) - 1)).round(1)
+resultado = semanal.tail(6)</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+cli = pd.read_csv('clientes.csv', parse_dates=['fecha_registro'])
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one')
+             .merge(cli.rename(columns={'id': 'cliente_id'})[['cliente_id', 'region']], on='cliente_id', validate='many_to_one'))
+lineas = lineas.astype({'categoria': 'category', 'estado': 'category', 'region': 'category'})
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+sin_detalle = int((~ped['id'].isin(det['pedido_id'])).sum())
+sin_pedidos = int((~cli['id'].isin(ped['cliente_id'])).sum())
+pc = ped.merge(cli, left_on='cliente_id', right_on='id', suffixes=('', '_cli'), validate='many_to_one')
+imposibles = int((pc['fecha'] < pc['fecha_registro']).sum())
+v = lineas[lineas['estado'] != 'cancelado']
+diaria = v.groupby('fecha')['monto'].sum().asfreq('D', fill_value=0)
+semanal = pd.DataFrame({'venta': diaria.resample('W-SUN').sum()})
+semanal['mm4'] = semanal['venta'].shift(1).rolling(4).mean()
+semanal['interanual'] = (100 * (semanal['venta'] / semanal['venta'].shift(52) - 1)).round(1)
+resultado = semanal.tail(6)</script></div><div class="ej" data-tipo="py" data-id="lab-pandas-5" data-orden="1" data-rt="0.001" data-pista="p.groupby([&#x27;zona&#x27;, &#x27;categoria&#x27;, &#x27;anio&#x27;], observed=True)[&#x27;monto&#x27;].sum().unstack(&#x27;anio&#x27;); luego 100 * (t[2026] / t[2025] − 1). observed=True evita combinaciones vacías de la categoría."><div class="en"><span class="pill">Paso 5 de 7</span><p><b>Paso 5. ¿Dónde crece?</b> Con las líneas no canceladas, compara <b>el mismo período</b> de dos años: enero a noviembre de 2025 contra enero a noviembre de 2026 (comparar 2026 incompleto contra 2025 completo sería injusto). Calcula el ingreso por (<code>zona</code>, <code>categoria</code>, <code>anio</code>), donde <code>zona</code> es <code>'Metropolitana'</code> o <code>'Regiones'</code>; pasa el año a columnas con <code>unstack</code> y calcula el crecimiento % (1 decimal). Guarda la Serie de crecimiento ordenada de mayor a menor.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = int((~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;])).sum())
+sin_pedidos = int((~cli[&#x27;id&#x27;].isin(ped[&#x27;cliente_id&#x27;])).sum())
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = int((pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]).sum())
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+diaria = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum().asfreq(&#x27;D&#x27;, fill_value=0)
+semanal = pd.DataFrame({&#x27;venta&#x27;: diaria.resample(&#x27;W-SUN&#x27;).sum()})
+semanal[&#x27;mm4&#x27;] = semanal[&#x27;venta&#x27;].shift(1).rolling(4).mean()
+semanal[&#x27;interanual&#x27;] = (100 * (semanal[&#x27;venta&#x27;] / semanal[&#x27;venta&#x27;].shift(52) - 1)).round(1)
+p = v[(v[&#x27;fecha&#x27;].dt.month &lt;= 11) &amp; (v[&#x27;fecha&#x27;].dt.year.isin([2025, 2026]))].copy()
+p[&#x27;zona&#x27;] = np.where(p[&#x27;region&#x27;] == &#x27;Metropolitana&#x27;, &#x27;Metropolitana&#x27;, &#x27;Regiones&#x27;)
+p[&#x27;anio&#x27;] = p[&#x27;fecha&#x27;].dt.year
+tabla_zona = ...
+crecimiento = ...
+resultado = crecimiento.sort_values(ascending=False)</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = int((~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;])).sum())
+sin_pedidos = int((~cli[&#x27;id&#x27;].isin(ped[&#x27;cliente_id&#x27;])).sum())
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = int((pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]).sum())
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+diaria = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum().asfreq(&#x27;D&#x27;, fill_value=0)
+semanal = pd.DataFrame({&#x27;venta&#x27;: diaria.resample(&#x27;W-SUN&#x27;).sum()})
+semanal[&#x27;mm4&#x27;] = semanal[&#x27;venta&#x27;].shift(1).rolling(4).mean()
+semanal[&#x27;interanual&#x27;] = (100 * (semanal[&#x27;venta&#x27;] / semanal[&#x27;venta&#x27;].shift(52) - 1)).round(1)
+p = v[(v[&#x27;fecha&#x27;].dt.month &lt;= 11) &amp; (v[&#x27;fecha&#x27;].dt.year.isin([2025, 2026]))].copy()
+p[&#x27;zona&#x27;] = np.where(p[&#x27;region&#x27;] == &#x27;Metropolitana&#x27;, &#x27;Metropolitana&#x27;, &#x27;Regiones&#x27;)
+p[&#x27;anio&#x27;] = p[&#x27;fecha&#x27;].dt.year
+tabla_zona = p.groupby([&#x27;zona&#x27;, &#x27;categoria&#x27;, &#x27;anio&#x27;], observed=True)[&#x27;monto&#x27;].sum().unstack(&#x27;anio&#x27;)
+crecimiento = (100 * (tabla_zona[2026] / tabla_zona[2025] - 1)).round(1)
+resultado = crecimiento.sort_values(ascending=False)</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+cli = pd.read_csv('clientes.csv', parse_dates=['fecha_registro'])
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one')
+             .merge(cli.rename(columns={'id': 'cliente_id'})[['cliente_id', 'region']], on='cliente_id', validate='many_to_one'))
+lineas = lineas.astype({'categoria': 'category', 'estado': 'category', 'region': 'category'})
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+sin_detalle = int((~ped['id'].isin(det['pedido_id'])).sum())
+sin_pedidos = int((~cli['id'].isin(ped['cliente_id'])).sum())
+pc = ped.merge(cli, left_on='cliente_id', right_on='id', suffixes=('', '_cli'), validate='many_to_one')
+imposibles = int((pc['fecha'] < pc['fecha_registro']).sum())
+v = lineas[lineas['estado'] != 'cancelado']
+diaria = v.groupby('fecha')['monto'].sum().asfreq('D', fill_value=0)
+semanal = pd.DataFrame({'venta': diaria.resample('W-SUN').sum()})
+semanal['mm4'] = semanal['venta'].shift(1).rolling(4).mean()
+semanal['interanual'] = (100 * (semanal['venta'] / semanal['venta'].shift(52) - 1)).round(1)
+p = v[(v['fecha'].dt.month <= 11) & (v['fecha'].dt.year.isin([2025, 2026]))].copy()
+p['zona'] = np.where(p['region'] == 'Metropolitana', 'Metropolitana', 'Regiones')
+p['anio'] = p['fecha'].dt.year
+tabla_zona = p.groupby(['zona', 'categoria', 'anio'], observed=True)['monto'].sum().unstack('anio')
+crecimiento = (100 * (tabla_zona[2026] / tabla_zona[2025] - 1)).round(1)
+resultado = crecimiento.sort_values(ascending=False)</script></div><div class="ej" data-tipo="py" data-id="lab-pandas-6" data-orden="1" data-rt="0.002" data-pista="ewm: semanal[&#x27;venta&#x27;].ewm(alpha=0.3, adjust=False).mean().shift(1). MAE: pron.loc[val].sub(semanal.loc[val, &#x27;venta&#x27;], axis=0).abs().mean()."><div class="en"><span class="pill">Paso 6 de 7</span><p><b>Paso 6. Elegir un pronóstico en validación.</b> Tres reglas para pronosticar la venta de cada semana usando solo semanas anteriores: <b>ingenua</b> (la semana pasada), <b>mm4</b> (media de las 4 anteriores) y <b>ewm</b> (EWMA con \(\alpha=0{,}3\), <code>adjust=False</code>, desplazado una semana). Separa en el tiempo: las últimas 12 semanas son la <b>prueba</b> y las 12 anteriores la <b>validación</b>. Calcula el error absoluto medio (MAE) de cada regla en validación y guarda la lista en el orden ingenua, mm4, ewm.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = int((~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;])).sum())
+sin_pedidos = int((~cli[&#x27;id&#x27;].isin(ped[&#x27;cliente_id&#x27;])).sum())
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = int((pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]).sum())
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+diaria = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum().asfreq(&#x27;D&#x27;, fill_value=0)
+semanal = pd.DataFrame({&#x27;venta&#x27;: diaria.resample(&#x27;W-SUN&#x27;).sum()})
+semanal[&#x27;mm4&#x27;] = semanal[&#x27;venta&#x27;].shift(1).rolling(4).mean()
+semanal[&#x27;interanual&#x27;] = (100 * (semanal[&#x27;venta&#x27;] / semanal[&#x27;venta&#x27;].shift(52) - 1)).round(1)
+p = v[(v[&#x27;fecha&#x27;].dt.month &lt;= 11) &amp; (v[&#x27;fecha&#x27;].dt.year.isin([2025, 2026]))].copy()
+p[&#x27;zona&#x27;] = np.where(p[&#x27;region&#x27;] == &#x27;Metropolitana&#x27;, &#x27;Metropolitana&#x27;, &#x27;Regiones&#x27;)
+p[&#x27;anio&#x27;] = p[&#x27;fecha&#x27;].dt.year
+tabla_zona = p.groupby([&#x27;zona&#x27;, &#x27;categoria&#x27;, &#x27;anio&#x27;], observed=True)[&#x27;monto&#x27;].sum().unstack(&#x27;anio&#x27;)
+crecimiento = (100 * (tabla_zona[2026] / tabla_zona[2025] - 1)).round(1)
+pron = pd.DataFrame({
+    &#x27;ingenua&#x27;: semanal[&#x27;venta&#x27;].shift(1),
+    &#x27;mm4&#x27;: semanal[&#x27;mm4&#x27;],
+    &#x27;ewm&#x27;: ...,
+})
+val = semanal.index[-24:-12]
+prueba = semanal.index[-12:]
+mae_val = ...
+resultado = mae_val.round(0).tolist()</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = int((~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;])).sum())
+sin_pedidos = int((~cli[&#x27;id&#x27;].isin(ped[&#x27;cliente_id&#x27;])).sum())
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = int((pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]).sum())
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+diaria = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum().asfreq(&#x27;D&#x27;, fill_value=0)
+semanal = pd.DataFrame({&#x27;venta&#x27;: diaria.resample(&#x27;W-SUN&#x27;).sum()})
+semanal[&#x27;mm4&#x27;] = semanal[&#x27;venta&#x27;].shift(1).rolling(4).mean()
+semanal[&#x27;interanual&#x27;] = (100 * (semanal[&#x27;venta&#x27;] / semanal[&#x27;venta&#x27;].shift(52) - 1)).round(1)
+p = v[(v[&#x27;fecha&#x27;].dt.month &lt;= 11) &amp; (v[&#x27;fecha&#x27;].dt.year.isin([2025, 2026]))].copy()
+p[&#x27;zona&#x27;] = np.where(p[&#x27;region&#x27;] == &#x27;Metropolitana&#x27;, &#x27;Metropolitana&#x27;, &#x27;Regiones&#x27;)
+p[&#x27;anio&#x27;] = p[&#x27;fecha&#x27;].dt.year
+tabla_zona = p.groupby([&#x27;zona&#x27;, &#x27;categoria&#x27;, &#x27;anio&#x27;], observed=True)[&#x27;monto&#x27;].sum().unstack(&#x27;anio&#x27;)
+crecimiento = (100 * (tabla_zona[2026] / tabla_zona[2025] - 1)).round(1)
+pron = pd.DataFrame({
+    &#x27;ingenua&#x27;: semanal[&#x27;venta&#x27;].shift(1),
+    &#x27;mm4&#x27;: semanal[&#x27;mm4&#x27;],
+    &#x27;ewm&#x27;: semanal[&#x27;venta&#x27;].ewm(alpha=0.3, adjust=False).mean().shift(1),
+})
+val = semanal.index[-24:-12]
+prueba = semanal.index[-12:]
+mae_val = (pron.loc[val].sub(semanal.loc[val, &#x27;venta&#x27;], axis=0)).abs().mean()
+resultado = mae_val.round(0).tolist()</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+cli = pd.read_csv('clientes.csv', parse_dates=['fecha_registro'])
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one')
+             .merge(cli.rename(columns={'id': 'cliente_id'})[['cliente_id', 'region']], on='cliente_id', validate='many_to_one'))
+lineas = lineas.astype({'categoria': 'category', 'estado': 'category', 'region': 'category'})
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+sin_detalle = int((~ped['id'].isin(det['pedido_id'])).sum())
+sin_pedidos = int((~cli['id'].isin(ped['cliente_id'])).sum())
+pc = ped.merge(cli, left_on='cliente_id', right_on='id', suffixes=('', '_cli'), validate='many_to_one')
+imposibles = int((pc['fecha'] < pc['fecha_registro']).sum())
+v = lineas[lineas['estado'] != 'cancelado']
+diaria = v.groupby('fecha')['monto'].sum().asfreq('D', fill_value=0)
+semanal = pd.DataFrame({'venta': diaria.resample('W-SUN').sum()})
+semanal['mm4'] = semanal['venta'].shift(1).rolling(4).mean()
+semanal['interanual'] = (100 * (semanal['venta'] / semanal['venta'].shift(52) - 1)).round(1)
+p = v[(v['fecha'].dt.month <= 11) & (v['fecha'].dt.year.isin([2025, 2026]))].copy()
+p['zona'] = np.where(p['region'] == 'Metropolitana', 'Metropolitana', 'Regiones')
+p['anio'] = p['fecha'].dt.year
+tabla_zona = p.groupby(['zona', 'categoria', 'anio'], observed=True)['monto'].sum().unstack('anio')
+crecimiento = (100 * (tabla_zona[2026] / tabla_zona[2025] - 1)).round(1)
+pron = pd.DataFrame({
+    'ingenua': semanal['venta'].shift(1),
+    'mm4': semanal['mm4'],
+    'ewm': semanal['venta'].ewm(alpha=0.3, adjust=False).mean().shift(1),
+})
+val = semanal.index[-24:-12]
+prueba = semanal.index[-12:]
+mae_val = (pron.loc[val].sub(semanal.loc[val, 'venta'], axis=0)).abs().mean()
+resultado = mae_val.round(0).tolist()</script></div><div class="ej" data-tipo="py" data-id="lab-pandas-7" data-orden="1" data-rt="0.001" data-pista="elegida = mae_val.idxmin(): el nombre de la regla con menor error en validación."><div class="en"><span class="pill">Paso 7 de 7</span><p><b>Paso 7. Evaluación final, una sola vez.</b> Quédate con la regla de menor MAE en validación y calcula su MAE en las 12 semanas de <b>prueba</b>, junto con el de la regla ingenua como referencia. Guarda <code>[mae_prueba_elegida, mae_prueba_ingenua]</code>. Ese es el número que se reporta, aunque sea peor que en validación.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = int((~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;])).sum())
+sin_pedidos = int((~cli[&#x27;id&#x27;].isin(ped[&#x27;cliente_id&#x27;])).sum())
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = int((pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]).sum())
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+diaria = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum().asfreq(&#x27;D&#x27;, fill_value=0)
+semanal = pd.DataFrame({&#x27;venta&#x27;: diaria.resample(&#x27;W-SUN&#x27;).sum()})
+semanal[&#x27;mm4&#x27;] = semanal[&#x27;venta&#x27;].shift(1).rolling(4).mean()
+semanal[&#x27;interanual&#x27;] = (100 * (semanal[&#x27;venta&#x27;] / semanal[&#x27;venta&#x27;].shift(52) - 1)).round(1)
+p = v[(v[&#x27;fecha&#x27;].dt.month &lt;= 11) &amp; (v[&#x27;fecha&#x27;].dt.year.isin([2025, 2026]))].copy()
+p[&#x27;zona&#x27;] = np.where(p[&#x27;region&#x27;] == &#x27;Metropolitana&#x27;, &#x27;Metropolitana&#x27;, &#x27;Regiones&#x27;)
+p[&#x27;anio&#x27;] = p[&#x27;fecha&#x27;].dt.year
+tabla_zona = p.groupby([&#x27;zona&#x27;, &#x27;categoria&#x27;, &#x27;anio&#x27;], observed=True)[&#x27;monto&#x27;].sum().unstack(&#x27;anio&#x27;)
+crecimiento = (100 * (tabla_zona[2026] / tabla_zona[2025] - 1)).round(1)
+pron = pd.DataFrame({
+    &#x27;ingenua&#x27;: semanal[&#x27;venta&#x27;].shift(1),
+    &#x27;mm4&#x27;: semanal[&#x27;mm4&#x27;],
+    &#x27;ewm&#x27;: semanal[&#x27;venta&#x27;].ewm(alpha=0.3, adjust=False).mean().shift(1),
+})
+val = semanal.index[-24:-12]
+prueba = semanal.index[-12:]
+mae_val = (pron.loc[val].sub(semanal.loc[val, &#x27;venta&#x27;], axis=0)).abs().mean()
+elegida = ...
+mae_te = pron.loc[prueba].sub(semanal.loc[prueba, &#x27;venta&#x27;], axis=0).abs().mean()
+resultado = [mae_te[elegida], mae_te[&#x27;ingenua&#x27;]]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>ped = pd.read_csv(&#x27;pedidos.csv&#x27;, parse_dates=[&#x27;fecha&#x27;])
+det = pd.read_csv(&#x27;detalle.csv&#x27;)
+prod = pd.read_csv(&#x27;productos.csv&#x27;)
+cli = pd.read_csv(&#x27;clientes.csv&#x27;, parse_dates=[&#x27;fecha_registro&#x27;])
+lineas = (det.merge(prod.rename(columns={&#x27;id&#x27;: &#x27;producto_id&#x27;}), on=&#x27;producto_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(ped.rename(columns={&#x27;id&#x27;: &#x27;pedido_id&#x27;}), on=&#x27;pedido_id&#x27;, validate=&#x27;many_to_one&#x27;)
+             .merge(cli.rename(columns={&#x27;id&#x27;: &#x27;cliente_id&#x27;})[[&#x27;cliente_id&#x27;, &#x27;region&#x27;]], on=&#x27;cliente_id&#x27;, validate=&#x27;many_to_one&#x27;))
+lineas = lineas.astype({&#x27;categoria&#x27;: &#x27;category&#x27;, &#x27;estado&#x27;: &#x27;category&#x27;, &#x27;region&#x27;: &#x27;category&#x27;})
+lineas[&#x27;monto&#x27;] = lineas[&#x27;cantidad&#x27;] * lineas[&#x27;precio&#x27;]
+sin_detalle = int((~ped[&#x27;id&#x27;].isin(det[&#x27;pedido_id&#x27;])).sum())
+sin_pedidos = int((~cli[&#x27;id&#x27;].isin(ped[&#x27;cliente_id&#x27;])).sum())
+pc = ped.merge(cli, left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_cli&#x27;), validate=&#x27;many_to_one&#x27;)
+imposibles = int((pc[&#x27;fecha&#x27;] &lt; pc[&#x27;fecha_registro&#x27;]).sum())
+v = lineas[lineas[&#x27;estado&#x27;] != &#x27;cancelado&#x27;]
+diaria = v.groupby(&#x27;fecha&#x27;)[&#x27;monto&#x27;].sum().asfreq(&#x27;D&#x27;, fill_value=0)
+semanal = pd.DataFrame({&#x27;venta&#x27;: diaria.resample(&#x27;W-SUN&#x27;).sum()})
+semanal[&#x27;mm4&#x27;] = semanal[&#x27;venta&#x27;].shift(1).rolling(4).mean()
+semanal[&#x27;interanual&#x27;] = (100 * (semanal[&#x27;venta&#x27;] / semanal[&#x27;venta&#x27;].shift(52) - 1)).round(1)
+p = v[(v[&#x27;fecha&#x27;].dt.month &lt;= 11) &amp; (v[&#x27;fecha&#x27;].dt.year.isin([2025, 2026]))].copy()
+p[&#x27;zona&#x27;] = np.where(p[&#x27;region&#x27;] == &#x27;Metropolitana&#x27;, &#x27;Metropolitana&#x27;, &#x27;Regiones&#x27;)
+p[&#x27;anio&#x27;] = p[&#x27;fecha&#x27;].dt.year
+tabla_zona = p.groupby([&#x27;zona&#x27;, &#x27;categoria&#x27;, &#x27;anio&#x27;], observed=True)[&#x27;monto&#x27;].sum().unstack(&#x27;anio&#x27;)
+crecimiento = (100 * (tabla_zona[2026] / tabla_zona[2025] - 1)).round(1)
+pron = pd.DataFrame({
+    &#x27;ingenua&#x27;: semanal[&#x27;venta&#x27;].shift(1),
+    &#x27;mm4&#x27;: semanal[&#x27;mm4&#x27;],
+    &#x27;ewm&#x27;: semanal[&#x27;venta&#x27;].ewm(alpha=0.3, adjust=False).mean().shift(1),
+})
+val = semanal.index[-24:-12]
+prueba = semanal.index[-12:]
+mae_val = (pron.loc[val].sub(semanal.loc[val, &#x27;venta&#x27;], axis=0)).abs().mean()
+elegida = mae_val.idxmin()
+mae_te = pron.loc[prueba].sub(semanal.loc[prueba, &#x27;venta&#x27;], axis=0).abs().mean()
+resultado = [mae_te[elegida], mae_te[&#x27;ingenua&#x27;]]</code></pre></div><script type="text/plain" class="solcode">
+ped = pd.read_csv('pedidos.csv', parse_dates=['fecha'])
+det = pd.read_csv('detalle.csv')
+prod = pd.read_csv('productos.csv')
+cli = pd.read_csv('clientes.csv', parse_dates=['fecha_registro'])
+lineas = (det.merge(prod.rename(columns={'id': 'producto_id'}), on='producto_id', validate='many_to_one')
+             .merge(ped.rename(columns={'id': 'pedido_id'}), on='pedido_id', validate='many_to_one')
+             .merge(cli.rename(columns={'id': 'cliente_id'})[['cliente_id', 'region']], on='cliente_id', validate='many_to_one'))
+lineas = lineas.astype({'categoria': 'category', 'estado': 'category', 'region': 'category'})
+lineas['monto'] = lineas['cantidad'] * lineas['precio']
+sin_detalle = int((~ped['id'].isin(det['pedido_id'])).sum())
+sin_pedidos = int((~cli['id'].isin(ped['cliente_id'])).sum())
+pc = ped.merge(cli, left_on='cliente_id', right_on='id', suffixes=('', '_cli'), validate='many_to_one')
+imposibles = int((pc['fecha'] < pc['fecha_registro']).sum())
+v = lineas[lineas['estado'] != 'cancelado']
+diaria = v.groupby('fecha')['monto'].sum().asfreq('D', fill_value=0)
+semanal = pd.DataFrame({'venta': diaria.resample('W-SUN').sum()})
+semanal['mm4'] = semanal['venta'].shift(1).rolling(4).mean()
+semanal['interanual'] = (100 * (semanal['venta'] / semanal['venta'].shift(52) - 1)).round(1)
+p = v[(v['fecha'].dt.month <= 11) & (v['fecha'].dt.year.isin([2025, 2026]))].copy()
+p['zona'] = np.where(p['region'] == 'Metropolitana', 'Metropolitana', 'Regiones')
+p['anio'] = p['fecha'].dt.year
+tabla_zona = p.groupby(['zona', 'categoria', 'anio'], observed=True)['monto'].sum().unstack('anio')
+crecimiento = (100 * (tabla_zona[2026] / tabla_zona[2025] - 1)).round(1)
+pron = pd.DataFrame({
+    'ingenua': semanal['venta'].shift(1),
+    'mm4': semanal['mm4'],
+    'ewm': semanal['venta'].ewm(alpha=0.3, adjust=False).mean().shift(1),
+})
+val = semanal.index[-24:-12]
+prueba = semanal.index[-12:]
+mae_val = (pron.loc[val].sub(semanal.loc[val, 'venta'], axis=0)).abs().mean()
+elegida = mae_val.idxmin()
+mae_te = pron.loc[prueba].sub(semanal.loc[prueba, 'venta'], axis=0).abs().mean()
+resultado = [mae_te[elegida], mae_te['ingenua']]</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> Tu panel tiene ahora pruebas que lo respaldan: las uniones no duplican filas (2.823 líneas), no hay pedidos imposibles y el calendario incluye los 457 días sin ventas. Para el informe: la venta semanal de noviembre de 2026 es entre 28 % y 259 % mayor que la de hace un año; Electrónica es lo que más crece en las dos zonas y en regiones crecen menos Deportes y Papelería. Para el pronóstico, el EWMA ganó en validación y en la prueba se equivoca en unos 240 mil pesos por semana, contra 306 mil de repetir la semana anterior: ese es el número que reportas. Si quisieras afinar el α del EWMA, se elige en validación, nunca en la prueba.</div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">¿Qué devuelve <code>df[["nem"]]</code> con dobles corchetes?</div><button class="op" data-ok="0">Una Series</button><button class="op" data-ok="1">Un DataFrame de una columna</button><button class="op" data-ok="0">Una lista</button><button class="op" data-ok="0">Un error</button><div class="exp">Con una lista adentro, pandas devuelve un DataFrame. <code>df["nem"]</code> con corchetes simples devuelve una Series.</div></div><div class="q"><div class="p">Quieres filas con quintil 1 <b>y</b> preu igual a 1. ¿Cuál funciona?</div><button class="op" data-ok="0">df[df.quintil == 1 and df.preu == 1]</button><button class="op" data-ok="1">df[(df.quintil == 1) &amp; (df.preu == 1)]</button><button class="op" data-ok="0">df[df.quintil == 1 &amp; df.preu == 1]</button><button class="op" data-ok="0">df.where(quintil=1, preu=1)</button><div class="exp">Con máscaras se usa <code>&amp;</code>, y cada condición entre paréntesis, porque <code>&amp;</code> se evalúa antes que <code>==</code>.</div></div><div class="q"><div class="p"><code>df.groupby("comuna")["nem"].transform("mean")</code> devuelve…</div><button class="op" data-ok="0">Una fila por comuna</button><button class="op" data-ok="1">Una Series del mismo largo que df, con la media de la comuna de cada fila</button><button class="op" data-ok="0">Solo la media total</button><button class="op" data-ok="0">Un DataFrame con dos columnas</button><div class="exp">transform mantiene el largo original. Para una fila por comuna se usa <code>mean()</code> sin transform.</div></div><div class="q"><div class="p">Unes pedidos con clientes y la tabla resultante tiene <b>más</b> filas que pedidos. ¿Qué pasó lo más probable?</div><button class="op" data-ok="0">Es normal en un left join</button><button class="op" data-ok="1">La tabla de clientes tiene ids repetidos</button><button class="op" data-ok="0">pandas agrega filas vacías</button><button class="op" data-ok="0">Faltaban clientes</button><div class="exp">Si la llave de la derecha se repite, cada pedido se duplica. <code>validate="many_to_one"</code> detecta esto al tiro.</div></div><div class="q"><div class="p">¿Qué hace <code>pd.qcut(x, 4)</code>?</div><button class="op" data-ok="0">Cuatro tramos de igual ancho</button><button class="op" data-ok="1">Cuatro tramos con la misma cantidad de datos</button><button class="op" data-ok="0">Corta en 4 los valores mayores</button><button class="op" data-ok="0">Redondea a 4 decimales</button><div class="exp">qcut usa cuantiles. Para cortes de igual ancho o elegidos por ti se usa <code>pd.cut</code>.</div></div><div class="q"><div class="p">¿Por qué conviene evitar <code>df.apply(f, axis=1)</code> cuando se puede?</div><button class="op" data-ok="0">Da resultados distintos</button><button class="op" data-ok="1">Es fila por fila en Python y mucho más lento que operar con columnas</button><button class="op" data-ok="0">No acepta funciones</button><button class="op" data-ok="0">Borra el índice</button><div class="exp">Las operaciones vectorizadas corren en código compilado. apply por filas es un ciclo de Python escondido.</div></div><div class="q"><div class="p">Vas a entrenar un modelo. ¿Con qué datos calculas la mediana para rellenar faltantes?</div><button class="op" data-ok="0">Con todos los datos</button><button class="op" data-ok="1">Solo con los de entrenamiento</button><button class="op" data-ok="0">Solo con los de prueba</button><button class="op" data-ok="0">Da lo mismo</button><div class="exp">Si usas los datos de prueba, el modelo "ve" información que en la vida real no tendría y la evaluación queda optimista. Esto se llama fuga de datos.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.<br><a class="estrella" href="https://github.com/julitonazar/aprende.datos" target="_blank" rel="noopener">⭐ Apóyame con una estrellita en GitHub</a></footer>
 </main></body></html>

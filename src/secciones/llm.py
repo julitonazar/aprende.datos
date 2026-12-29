@@ -887,6 +887,200 @@ lc = Lec('controles', 'Problemas tipo control', 'Problemas integradores con paut
         '<li>' + f(r'-\log\sigma(r_2-r_3) = -\log\sigma(-2) = \log(1+e^{2})\approx 2{,}13') + '. El gradiente respecto de ' + f('r_3') + ' es ' + f(r'\sigma(r_3-r_2)\approx0{,}88>0') + ', así que el descenso <b>baja</b> la recompensa de la 3 (y sube la de la 2).</li></ol>'),
 ])
 
+# ============================================================ Laboratorio: un mini RAG evaluado
+from sitio import pasos_lab, intro_lab
+
+BASE_RAG = """import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ 'Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.',
+ 'Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.',
+ 'Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.',
+ 'Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.',
+ 'Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.',
+ 'Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.',
+ 'Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.',
+ 'Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.',
+ 'Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.',
+ 'Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.',
+ 'Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.',
+ 'Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.',
+ 'Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.',
+ 'Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.',
+ 'Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.',
+ 'Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.',
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [('¿En cuántos días llega un pedido a Concepción?', 1), ('¿Cuánto cuesta el envío dentro de Santiago?', 0),
+       ('¿Puedo devolver unos audífonos que no me gustaron?', 4), ('¿Cuánto tiempo de garantía tiene un monitor?', 5),
+       ('¿Se puede pagar con transferencia?', 6), ('¿Cuántas cuotas sin interés puedo pagar?', 7),
+       ('Necesito factura para mi empresa', 8), ('¿Cómo sé dónde está mi paquete?', 9),
+       ('Me equivoqué de producto, ¿puedo anular la compra?', 10), ('¿Me avisan cuando vuelva a haber stock?', 11),
+       ('¿Puedo usar dos cupones juntos?', 12), ('¿Hasta qué hora atienden en el chat?', 14)]
+prueba = [('¿Cuánto demora el despacho a Punta Arenas en Magallanes?', 2), ('¿Puedo retirar mi pedido en persona?', 3),
+          ('¿En cuánto tiempo me devuelven la plata de una devolución?', 4), ('Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?', 5),
+          ('¿Cuándo vencen los puntos?', 13), ('¿Cómo borro mi cuenta?', 15), ('¿Despachan a regiones?', 1),
+          ('¿Desde qué monto el despacho es gratis?', 0), ('¿Puedo cambiar los datos de la factura después de pagar?', 8),
+          ('¿Atienden los sábados?', 14), ('¿Cuándo se envían los productos en preventa?', 11), ('¿Puedo cancelar si el pedido ya fue despachado?', 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = ['¿Venden bicicletas eléctricas?', '¿Cuál es la capital de Australia?', '¿Tienen trabajo disponible para estudiantes?', '¿Qué opinan del último partido de la selección?']
+fuera_prueba = ['¿Arriendan herramientas?', '¿Cuál es la receta del pebre?', '¿Hacen clases de yoga?', '¿Quién ganó el mundial de 2014?']
+"""
+
+lab_rag = Lec('lab-rag', 'Laboratorio: un mini sistema RAG evaluado como corresponde', 'Fragmentar, indexar, buscar, medir recall@k y MRR, comparar configuraciones, abstenerse y evaluar una vez en prueba',
+              'Avanzado', [
+    intro_lab('La tienda quiere un asistente que responda las preguntas de sus clientes con su base de políticas (despachos, devoluciones, pagos). Antes de conectar un LLM, hay que construir y '
+              '<b>medir</b> el buscador: si no trae el documento correcto, ningún modelo de lenguaje va a responder bien. Y el sistema tiene que saber decir "no sé" cuando la pregunta no está en la base.',
+              'fragmentación con traslape, TF-IDF de palabras y de caracteres, agregación de fragmentos a documentos, recall@k y MRR, selección de configuración en validación, umbral de abstención y una evaluación final única.',
+              'La <a href="#rag">lección de RAG</a> trae las métricas. Aquí las usas como en un proyecto: las preguntas de <b>validación</b> sirven para decidir (configuración y umbral) y las de <b>prueba</b> se usan una sola vez. '
+              'Con 12 preguntas por conjunto, cada pregunta mueve el recall en 8 puntos: los números son ruidosos y hay que decirlo.'),
+    *pasos_lab(BASE_RAG, [
+        dict(texto='<p><b>Paso 1. Fragmentar.</b> Los documentos reales son largos y se parten en fragmentos para que cada uno trate de una sola cosa. Completa <code>fragmentar(doc)</code>: separa en oraciones (después de cada punto seguido de espacio) '
+                   'y arma ventanas de <code>w = 2</code> oraciones que avanzan de a una (traslape de una oración). Un documento de 3 oraciones da 2 fragmentos; uno de 1 oración, 1 fragmento. '
+                   'Guarda <code>[número total de fragmentos, fragmentos del documento 4]</code>.</p>',
+             ini="""def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r'(?<=\\.)\\s+', doc) if o.strip()]
+    return ...
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+""",
+             sol="""def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r'(?<=\\.)\\s+', doc) if o.strip()]
+    return [' '.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+""",
+             fin='resultado = [len(frag_texto), int((frag_doc == 4).sum())]',
+             pista="[' '.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]", orden=True),
+        dict(texto='<p><b>Paso 2. El buscador.</b> Completa <code>montar(vec)</code>: ajusta el vectorizador con los <b>fragmentos</b> y devuelve una función <code>buscar(pregunta, k)</code> que calcula la similitud coseno con cada fragmento, '
+                   'le da a cada documento el puntaje de su <b>mejor</b> fragmento y devuelve los <code>k</code> documentos de mayor puntaje (desempate por número de documento) junto con el puntaje máximo. '
+                   'Guarda el top 3 de "¿Puedo devolver unos audífonos que no me gustaron?" con TF-IDF de palabras.</p>',
+             ini="""def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = ...
+        mejor = {}
+        for j in range(len(s)):
+            ...
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal('¿Puedo devolver unos audífonos que no me gustaron?')[0]
+""",
+             sol="""def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal('¿Puedo devolver unos audífonos que no me gustaron?')[0]
+""",
+             fin='resultado = top',
+             pista='s = cosine_similarity(vec.transform([pregunta]), F)[0]; en el ciclo, d = int(frag_doc[j]) y mejor[d] = max(mejor.get(d, 0.0), s[j]).', orden=True),
+        dict(texto='<p><b>Paso 3. Medir.</b> Completa <code>evaluar(buscar, preguntas)</code>: para cada pregunta, la posición del documento correcto en el ranking completo; devuelve <code>[recall@1, recall@3, MRR]</code> promediados. '
+                   'Guarda la evaluación del buscador de palabras en <b>validación</b>.</p>',
+             ini="""def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ...
+        ...
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+""",
+             sol="""def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos <= 1
+        r3 += pos <= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+""",
+             fin='resultado = evaluar(buscar_pal, val)',
+             pista='pos = ranking.index(correcto) + 1; suma pos <= 1, pos <= 3 y 1 / pos.', orden=True),
+        dict(texto='<p><b>Paso 4. Elegir la configuración en validación.</b> Compara tres vectorizadores por su MRR en validación: (a) palabras; (b) palabras sin tildes (<code>strip_accents=\'unicode\'</code>); '
+                   '(c) <b>n-gramas de caracteres</b> dentro de cada palabra (<code>analyzer=\'char_wb\', ngram_range=(3, 5), strip_accents=\'unicode\', sublinear_tf=True</code>), que hacen que "transferencia" y "transferencias" compartan casi todo. '
+                   'Guarda la lista de los tres MRR y deja en <code>elegida</code> el nombre de la mejor.</p>',
+             ini="""configs = {
+    'palabras': TfidfVectorizer(),
+    'sin_tildes': ...,
+    'caracteres': ...,
+}
+mrr_val = {}
+for nombre, vec in configs.items():
+    ...
+elegida = max(mrr_val, key=mrr_val.get)
+""",
+             sol="""configs = {
+    'palabras': TfidfVectorizer(),
+    'sin_tildes': TfidfVectorizer(strip_accents='unicode'),
+    'caracteres': TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 5), strip_accents='unicode', sublinear_tf=True),
+}
+mrr_val = {}
+for nombre, vec in configs.items():
+    mrr_val[nombre] = evaluar(montar(vec), val)[2]
+elegida = max(mrr_val, key=mrr_val.get)
+""",
+             fin='resultado = list(mrr_val.values())',
+             pista="mrr_val[nombre] = evaluar(montar(vec), val)[2]", orden=True),
+        dict(texto='<p><b>Paso 5. Saber decir "no sé".</b> Con la configuración elegida, el sistema responde solo si el puntaje máximo es al menos ' + f(r'\tau') + '; si no, se abstiene. '
+                   'Usa las 12 preguntas de validación (deberían responderse) y las 4 de <code>fuera_val</code> (deberían abstenerse). Busca ' + f(r'\tau') + ' entre 0,05 y 0,49 (de a 0,01) que maximiza la exactitud de esa decisión; '
+                   'ante empates, el menor. Guarda <code>[tau, exactitud]</code>.</p>',
+             ini="""buscar_ok = montar(configs[elegida])
+s_dentro = np.array([buscar_ok(q)[1] for q, _ in val])
+s_fuera = np.array([buscar_ok(q)[1] for q in fuera_val])
+taus = np.round(np.arange(0.05, 0.50, 0.01), 2)
+exactitudes = [...]
+tau = ...
+""",
+             sol="""buscar_ok = montar(configs[elegida])
+s_dentro = np.array([buscar_ok(q)[1] for q, _ in val])
+s_fuera = np.array([buscar_ok(q)[1] for q in fuera_val])
+taus = np.round(np.arange(0.05, 0.50, 0.01), 2)
+exactitudes = [(np.sum(s_dentro >= t) + np.sum(s_fuera < t)) / (len(s_dentro) + len(s_fuera)) for t in taus]
+tau = taus[int(np.argmax(exactitudes))]
+""",
+             fin='resultado = [tau, max(exactitudes)]',
+             pista='Acierto = responder si es de dentro (s ≥ τ) o abstenerse si es de fuera (s < τ). np.argmax devuelve el primer máximo.', orden=True),
+        dict(texto='<p><b>Paso 6. Evaluación final, una sola vez.</b> Con la configuración y el ' + f(r'\tau') + ' elegidos, evalúa en <b>prueba</b>: <code>[recall@1, recall@3, MRR]</code> en <code>prueba</code> '
+                   'y la exactitud de la abstención con <code>prueba</code> y <code>fuera_prueba</code>. Guarda las cuatro cifras en una lista. Por curiosidad (no para decidir), compara después con el buscador de palabras.</p>',
+             ini="""metricas = ...
+p_dentro = np.array([buscar_ok(q)[1] for q, _ in prueba])
+p_fuera = np.array([buscar_ok(q)[1] for q in fuera_prueba])
+exactitud_abst = ...
+""",
+             sol="""metricas = evaluar(buscar_ok, prueba)
+p_dentro = np.array([buscar_ok(q)[1] for q, _ in prueba])
+p_fuera = np.array([buscar_ok(q)[1] for q in fuera_prueba])
+exactitud_abst = (np.sum(p_dentro >= tau) + np.sum(p_fuera < tau)) / (len(p_dentro) + len(p_fuera))
+""",
+             fin='resultado = metricas + [exactitud_abst]',
+             pista='metricas = evaluar(buscar_ok, prueba); la exactitud de abstención se calcula igual que en validación pero con el tau ya elegido.', orden=True),
+    ], pkgs='scikit-learn'),
+], lab=True, fin='Tu informe: los n-gramas de caracteres subieron el MRR de validación de 0,77 a 0,89 (sacar las tildes, por sí solo, lo bajó a 0,72), y en la prueba el buscador elegido pone el documento correcto primero en 11 de 12 preguntas (MRR 0,93). '
+                  'El único error de prueba es de significado, no de forma: "¿Atienden los sábados?" no comparte palabras con "fin de semana"; en validación pasó lo mismo con "Concepción" (hay que saber que es una región) y con "stock" frente a "reponerlo". Eso es lo que resuelven los embeddings densos o una lista de sinónimos. '
+                  'La abstención acierta en 14 de 16 casos de prueba, pero responde dos preguntas que no debía ("arriendan herramientas" y "receta del pebre"): con TF-IDF, un umbral separa mal lo que está fuera de la base, y en producción convendría además que el LLM pueda decir "no encuentro esa información". '
+                  'Con 12 preguntas por conjunto todo esto es ruidoso: el siguiente paso de un proyecto real sería juntar cien o más preguntas reales con su documento correcto.')
+
 SECCION = Seccion(
     'llm', '🦜', 'LLM: modelos de lenguaje grandes', 'Tokens, atención, transformers, muestreo, RAG, evaluación y ajuste fino',
     'Cómo funcionan los modelos de lenguaje grandes por dentro, con las derivaciones completas: de los n-gramas al transformer, el entrenamiento a escala, RAG y el alineamiento.',
@@ -895,7 +1089,7 @@ SECCION = Seccion(
     + caja('<b>Antes de empezar.</b> Conviene tener fresco: álgebra lineal y probabilidad (conocimientos previos), entropía cruzada y descenso de gradiente '
            '(machine learning) y redes neuronales (deep learning). Cada lección trae teoría con derivaciones, ejercicios que se corrigen solos, '
            'ejercicios propuestos con pauta y un check final; al final hay problemas tipo control.'),
-    [l1, l2, l3, l4, l5, l6, l7, l8, l9, lc],
+    [l1, l2, l3, l4, l5, l6, l7, l8, l9, lc, lab_rag],
     quiz=[
         ('La perplejidad de un modelo uniforme sobre un vocabulario de 1.000 tokens es…', ['1', '≈ 6,9', '1.000', 'Depende del texto'], 2, 'Con probabilidad 1/1.000 en cada paso, H = ln 1000 y PP = e^H = 1.000.'),
         ('¿Por qué se divide por √d_k en la atención?', ['Para normalizar las filas', 'Para que la varianza de los puntajes no crezca con la dimensión', 'Para ahorrar memoria', 'Para que los valores sumen 1'], 1, 'Sin dividir, la varianza de q·k es d_k y el softmax se satura.'),

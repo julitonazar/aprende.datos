@@ -744,5 +744,1262 @@ r = np.array([0.0, 1.0, 2.0, 0.5])
 def optima(beta):
     w = pi_ref * np.exp(r / beta)
     return w / w.sum()
-resultado = [list(optima(b)) for b in [0.1, 1, 10]]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Muestra que la pérdida de Bradley–Terry no cambia si sumas la misma constante a todas las recompensas. ¿Qué implica sobre la "escala" de un modelo de recompensa?<details class="pauta"><summary>Ver pauta</summary><div>Solo depende de \(r(y_w)-r(y_l)\), que no cambia al sumar una constante. La recompensa está definida salvo una traslación: su valor absoluto no significa nada, solo las diferencias.</div></details></li><li>Calcula el gradiente de \(\mathcal L_{\mathrm{DPO}}\) respecto de \(\log\pi_\theta(y_w\mid x)\) y respecto de \(\log\pi_\theta(y_l\mid x)\). Interpreta los signos y el factor común.<details class="pauta"><summary>Ver pauta</summary><div>Con \(m\) el margen, \(\partial\mathcal L/\partial m = -(1-\sigma(m)) = -\sigma(-m)\). Como \(\partial m/\partial\log\pi(y_w) = \beta\) y \(\partial m/\partial\log\pi(y_l) = -\beta\): \(-\beta\sigma(-m)\) y \(+\beta\sigma(-m)\). El descenso sube la probabilidad de la preferida y baja la de la rechazada, con más fuerza cuando el modelo los ordena mal (\(\sigma(-m)\) grande).</div></details></li><li>Con la fórmula de \(\pi^*\), ¿qué pasa si \(\beta\to 0\)? ¿Y si \(\beta\to\infty\)? Relaciónalo con la temperatura de la lección de decodificación.<details class="pauta"><summary>Ver pauta</summary><div>Si \(\beta\to0\), \(\pi^*\) pone toda la masa en la respuesta de mayor recompensa (entre las que \(\pi_{\mathrm{ref}}\) no descarta). Si \(\beta\to\infty\), \(\pi^*\to\pi_{\mathrm{ref}}\). Es un softmax con temperatura \(\beta\) sobre \(r + \beta\log\pi_{\mathrm{ref}}\).</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Por qué en SFT no se calcula la pérdida sobre los tokens de la instrucción?<details class="pauta"><summary>Respuesta</summary><div>Porque el objetivo es aprender a responder, no a imitar preguntas; además la instrucción no es "la respuesta correcta" de nada.</div></details></li><li>¿Para qué sirve el término KL en RLHF?<details class="pauta"><summary>Respuesta</summary><div>Para que la política no se aleje del modelo de referencia y no explote los errores del modelo de recompensa.</div></details></li><li>¿Por qué B empieza en cero en LoRA?<details class="pauta"><summary>Respuesta</summary><div>Para que al inicio la corrección BA sea cero y el modelo arranque exactamente igual al preentrenado.</div></details></li></ol></div></div></details><details class="lec" id="controles"><summary><span class="num">10</span><span>Problemas tipo control</span><i class="chev">›</i></summary><div class="panel"><p>Problemas largos que mezclan varias lecciones, con el estilo de una evaluación. Intenta resolverlos con lápiz y papel antes de abrir la pauta.</p><div class="control"><h4>📝 Problema 1: un modelo de bigramas a mano</h4><p>Un corpus tiene tres oraciones: <code>&lt;s&gt; me gustó &lt;/s&gt;</code>, <code>&lt;s&gt; me encantó &lt;/s&gt;</code> y <code>&lt;s&gt; no me gustó &lt;/s&gt;</code>.</p><ol type="a"><li>Estima con máxima verosimilitud \(P(\text{me}\mid\text{&lt;s&gt;})\), \(P(\text{gustó}\mid\text{me})\) y \(P(\text{&lt;/s&gt;}\mid\text{gustó})\).</li><li>Calcula la probabilidad y la perplejidad (por transición, base \(e\)) de la oración <code>&lt;s&gt; me gustó &lt;/s&gt;</code>.</li><li>¿Qué probabilidad le asigna el MLE a <code>&lt;s&gt; no gustó &lt;/s&gt;</code>? Con Laplace (\(\alpha=1\), vocabulario de 6 símbolos: me, gustó, encantó, no, &lt;/s&gt; y &lt;s&gt;), calcula \(P(\text{gustó}\mid\text{no})\).</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li>\(c(\text{&lt;s&gt;})=3\) y \(c(\text{&lt;s&gt; me})=2\): \(2/3\). \(c(\text{me})=3\) y \(c(\text{me gustó})=2\): \(2/3\). \(c(\text{gustó})=2\) y ambas van seguidas de &lt;/s&gt;: 1.</li><li>\(P = \tfrac23\cdot\tfrac23\cdot 1 = \tfrac49\). Con 3 transiciones, \(H = -\tfrac13\ln\tfrac49 \approx 0{,}270\) y \(\mathrm{PP} = (4/9)^{-1/3}\approx 1{,}31\).</li><li>\(c(\text{no gustó}) = 0\), así que la oración tiene probabilidad 0. Con Laplace: \(c(\text{no})=1\), \(P(\text{gustó}\mid\text{no}) = \frac{0+1}{1+6} = \frac17\).</li></ol></div></details></div><div class="control"><h4>📝 Problema 2: diseñar y presupuestar un modelo</h4><p>Tienes \(10^{22}\) FLOP de presupuesto y GPU de \(4\cdot10^{14}\) FLOP/s pico al 40 % de MFU.</p><ol type="a"><li>Con la regla de Chinchilla, ¿qué tamaño \(N\) y cuántos tokens \(D\) corresponden?</li><li>Si \(d = 128\,L\) (proporción típica) y se ignoran los embeddings, ¿qué \(L\) y \(d\) dan ese \(N\) con \(12Ld^2\)?</li><li>¿Cuántas horas de GPU toma? ¿Cuántos días con 64 GPU?</li><li>¿Cuánta memoria de estado de entrenamiento necesita con Adam en precisión mixta? ¿Cabe en una GPU de 80 GB?</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li>\(N^*=\sqrt{10^{22}/120}\approx 9{,}1\cdot10^9\) y \(D^*\approx 1{,}8\cdot10^{11}\) tokens.</li><li>\(12L(128L)^2 = 196608\,L^3 = 9{,}1\cdot10^9 \Rightarrow L\approx 36\) y \(d\approx 4.600\) (en la práctica, 36 capas y \(d=4.608\), múltiplo de 128).</li><li>\(10^{22}/(4\cdot10^{14}\cdot0{,}4\cdot3600)\approx 17.400\) horas de GPU; con 64 GPU, \(17400/64/24\approx 11\) días.</li><li>\(16\cdot9{,}1\cdot10^9\approx 146\) GB: no cabe; hay que repartir el estado del optimizador entre GPU (por ejemplo con ZeRO o FSDP).</li></ol></div></details></div><div class="control"><h4>📝 Problema 3: decodificación y alineamiento</h4><p>Para un prompt, el modelo de referencia asigna \(\pi_{\mathrm{ref}} = (0{,}5;\ 0{,}3;\ 0{,}2)\) a tres respuestas, y un modelo de recompensa les da \(r=(0;\ 1;\ 3)\).</p><ol type="a"><li>Calcula la política óptima de RLHF con \(\beta=1\).</li><li>Con esa política, ¿qué respuestas sobreviven a un filtro top-p con \(p=0{,}9\)?</li><li>Un evaluador prefiere la respuesta 2 sobre la 3. ¿Cuál es la pérdida de Bradley–Terry del modelo de recompensa en ese par? ¿Qué le pasa a la recompensa de la respuesta 3 tras un paso de gradiente?</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li>Pesos \(0{,}5e^0=0{,}5\), \(0{,}3e^1\approx0{,}815\), \(0{,}2e^3\approx4{,}017\); suma 5,332: \(\pi^*\approx(0{,}094;\ 0{,}153;\ 0{,}753)\).</li><li>Ordenadas: 0,753; 0,153 (acumulado 0,906 ≥ 0,9): quedan las respuestas 3 y 2, renormalizadas a \((0{,}831;\ 0{,}169)\).</li><li>\(-\log\sigma(r_2-r_3) = -\log\sigma(-2) = \log(1+e^{2})\approx 2{,}13\). El gradiente respecto de \(r_3\) es \(\sigma(r_3-r_2)\approx0{,}88&gt;0\), así que el descenso <b>baja</b> la recompensa de la 3 (y sube la de la 2).</li></ol></div></details></div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">La perplejidad de un modelo uniforme sobre un vocabulario de 1.000 tokens es…</div><button class="op" data-ok="0">1</button><button class="op" data-ok="0">≈ 6,9</button><button class="op" data-ok="1">1.000</button><button class="op" data-ok="0">Depende del texto</button><div class="exp">Con probabilidad 1/1.000 en cada paso, H = ln 1000 y PP = e^H = 1.000.</div></div><div class="q"><div class="p">¿Por qué se divide por √d_k en la atención?</div><button class="op" data-ok="0">Para normalizar las filas</button><button class="op" data-ok="1">Para que la varianza de los puntajes no crezca con la dimensión</button><button class="op" data-ok="0">Para ahorrar memoria</button><button class="op" data-ok="0">Para que los valores sumen 1</button><div class="exp">Sin dividir, la varianza de q·k es d_k y el softmax se satura.</div></div><div class="q"><div class="p">¿Cuántos parámetros tiene aproximadamente un bloque transformer con d = 1.024?</div><button class="op" data-ok="0">≈ 1 millón</button><button class="op" data-ok="0">≈ 4 millones</button><button class="op" data-ok="1">≈ 12,6 millones</button><button class="op" data-ok="0">≈ 50 millones</button><div class="exp">12d² = 12 · 1.048.576 ≈ 12,6 millones.</div></div><div class="q"><div class="p">El costo de entrenar un modelo de N parámetros con D tokens es cerca de…</div><button class="op" data-ok="0">N·D</button><button class="op" data-ok="0">2ND</button><button class="op" data-ok="1">6ND</button><button class="op" data-ok="0">N²D</button><div class="exp">2 operaciones por parámetro y token hacia adelante y 4 hacia atrás.</div></div><div class="q"><div class="p">Con temperatura muy cercana a 0, el muestreo equivale a…</div><button class="op" data-ok="0">Muestreo uniforme</button><button class="op" data-ok="1">Decodificación codiciosa</button><button class="op" data-ok="0">Top-p con p = 1</button><button class="op" data-ok="0">Búsqueda en haz</button><div class="exp">Toda la probabilidad se concentra en el token de mayor logit.</div></div><div class="q"><div class="p">En un RAG, el recall@5 del buscador es 0,5. ¿Qué es lo primero que conviene mejorar?</div><button class="op" data-ok="0">El prompt del generador</button><button class="op" data-ok="0">La temperatura</button><button class="op" data-ok="1">La recuperación (fragmentos, embeddings, k)</button><button class="op" data-ok="0">El tamaño del modelo</button><div class="exp">Si el documento correcto no llega al modelo en la mitad de las preguntas, ningún generador lo compensa.</div></div><div class="q"><div class="p">¿Qué ventaja tiene DPO sobre RLHF clásico?</div><button class="op" data-ok="0">No necesita datos de preferencias</button><button class="op" data-ok="1">No necesita entrenar un modelo de recompensa ni hacer aprendizaje reforzado</button><button class="op" data-ok="0">Siempre da mejores modelos</button><button class="op" data-ok="0">No usa un modelo de referencia</button><div class="exp">Reescribe el objetivo de RLHF como una pérdida de clasificación sobre pares, usando la política y la referencia.</div></div><div class="q"><div class="p">Con LoRA de rango 16 sobre una matriz de 4.096 × 4.096, ¿qué fracción de sus parámetros se entrena?</div><button class="op" data-ok="1">≈ 0,8 %</button><button class="op" data-ok="0">≈ 4 %</button><button class="op" data-ok="0">≈ 16 %</button><button class="op" data-ok="0">≈ 50 %</button><div class="exp">16 · 8.192 / 4.096² = 131.072 / 16.777.216 ≈ 0,78 %.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.<br><a class="estrella" href="https://github.com/julitonazar/aprende.datos" target="_blank" rel="noopener">⭐ Apóyame con una estrellita en GitHub</a></footer>
+resultado = [list(optima(b)) for b in [0.1, 1, 10]]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Muestra que la pérdida de Bradley–Terry no cambia si sumas la misma constante a todas las recompensas. ¿Qué implica sobre la "escala" de un modelo de recompensa?<details class="pauta"><summary>Ver pauta</summary><div>Solo depende de \(r(y_w)-r(y_l)\), que no cambia al sumar una constante. La recompensa está definida salvo una traslación: su valor absoluto no significa nada, solo las diferencias.</div></details></li><li>Calcula el gradiente de \(\mathcal L_{\mathrm{DPO}}\) respecto de \(\log\pi_\theta(y_w\mid x)\) y respecto de \(\log\pi_\theta(y_l\mid x)\). Interpreta los signos y el factor común.<details class="pauta"><summary>Ver pauta</summary><div>Con \(m\) el margen, \(\partial\mathcal L/\partial m = -(1-\sigma(m)) = -\sigma(-m)\). Como \(\partial m/\partial\log\pi(y_w) = \beta\) y \(\partial m/\partial\log\pi(y_l) = -\beta\): \(-\beta\sigma(-m)\) y \(+\beta\sigma(-m)\). El descenso sube la probabilidad de la preferida y baja la de la rechazada, con más fuerza cuando el modelo los ordena mal (\(\sigma(-m)\) grande).</div></details></li><li>Con la fórmula de \(\pi^*\), ¿qué pasa si \(\beta\to 0\)? ¿Y si \(\beta\to\infty\)? Relaciónalo con la temperatura de la lección de decodificación.<details class="pauta"><summary>Ver pauta</summary><div>Si \(\beta\to0\), \(\pi^*\) pone toda la masa en la respuesta de mayor recompensa (entre las que \(\pi_{\mathrm{ref}}\) no descarta). Si \(\beta\to\infty\), \(\pi^*\to\pi_{\mathrm{ref}}\). Es un softmax con temperatura \(\beta\) sobre \(r + \beta\log\pi_{\mathrm{ref}}\).</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Por qué en SFT no se calcula la pérdida sobre los tokens de la instrucción?<details class="pauta"><summary>Respuesta</summary><div>Porque el objetivo es aprender a responder, no a imitar preguntas; además la instrucción no es "la respuesta correcta" de nada.</div></details></li><li>¿Para qué sirve el término KL en RLHF?<details class="pauta"><summary>Respuesta</summary><div>Para que la política no se aleje del modelo de referencia y no explote los errores del modelo de recompensa.</div></details></li><li>¿Por qué B empieza en cero en LoRA?<details class="pauta"><summary>Respuesta</summary><div>Para que al inicio la corrección BA sea cero y el modelo arranque exactamente igual al preentrenado.</div></details></li></ol></div></div></details><details class="lec" id="controles"><summary><span class="num">10</span><span>Problemas tipo control</span><i class="chev">›</i></summary><div class="panel"><p>Problemas largos que mezclan varias lecciones, con el estilo de una evaluación. Intenta resolverlos con lápiz y papel antes de abrir la pauta.</p><div class="control"><h4>📝 Problema 1: un modelo de bigramas a mano</h4><p>Un corpus tiene tres oraciones: <code>&lt;s&gt; me gustó &lt;/s&gt;</code>, <code>&lt;s&gt; me encantó &lt;/s&gt;</code> y <code>&lt;s&gt; no me gustó &lt;/s&gt;</code>.</p><ol type="a"><li>Estima con máxima verosimilitud \(P(\text{me}\mid\text{&lt;s&gt;})\), \(P(\text{gustó}\mid\text{me})\) y \(P(\text{&lt;/s&gt;}\mid\text{gustó})\).</li><li>Calcula la probabilidad y la perplejidad (por transición, base \(e\)) de la oración <code>&lt;s&gt; me gustó &lt;/s&gt;</code>.</li><li>¿Qué probabilidad le asigna el MLE a <code>&lt;s&gt; no gustó &lt;/s&gt;</code>? Con Laplace (\(\alpha=1\), vocabulario de 6 símbolos: me, gustó, encantó, no, &lt;/s&gt; y &lt;s&gt;), calcula \(P(\text{gustó}\mid\text{no})\).</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li>\(c(\text{&lt;s&gt;})=3\) y \(c(\text{&lt;s&gt; me})=2\): \(2/3\). \(c(\text{me})=3\) y \(c(\text{me gustó})=2\): \(2/3\). \(c(\text{gustó})=2\) y ambas van seguidas de &lt;/s&gt;: 1.</li><li>\(P = \tfrac23\cdot\tfrac23\cdot 1 = \tfrac49\). Con 3 transiciones, \(H = -\tfrac13\ln\tfrac49 \approx 0{,}270\) y \(\mathrm{PP} = (4/9)^{-1/3}\approx 1{,}31\).</li><li>\(c(\text{no gustó}) = 0\), así que la oración tiene probabilidad 0. Con Laplace: \(c(\text{no})=1\), \(P(\text{gustó}\mid\text{no}) = \frac{0+1}{1+6} = \frac17\).</li></ol></div></details></div><div class="control"><h4>📝 Problema 2: diseñar y presupuestar un modelo</h4><p>Tienes \(10^{22}\) FLOP de presupuesto y GPU de \(4\cdot10^{14}\) FLOP/s pico al 40 % de MFU.</p><ol type="a"><li>Con la regla de Chinchilla, ¿qué tamaño \(N\) y cuántos tokens \(D\) corresponden?</li><li>Si \(d = 128\,L\) (proporción típica) y se ignoran los embeddings, ¿qué \(L\) y \(d\) dan ese \(N\) con \(12Ld^2\)?</li><li>¿Cuántas horas de GPU toma? ¿Cuántos días con 64 GPU?</li><li>¿Cuánta memoria de estado de entrenamiento necesita con Adam en precisión mixta? ¿Cabe en una GPU de 80 GB?</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li>\(N^*=\sqrt{10^{22}/120}\approx 9{,}1\cdot10^9\) y \(D^*\approx 1{,}8\cdot10^{11}\) tokens.</li><li>\(12L(128L)^2 = 196608\,L^3 = 9{,}1\cdot10^9 \Rightarrow L\approx 36\) y \(d\approx 4.600\) (en la práctica, 36 capas y \(d=4.608\), múltiplo de 128).</li><li>\(10^{22}/(4\cdot10^{14}\cdot0{,}4\cdot3600)\approx 17.400\) horas de GPU; con 64 GPU, \(17400/64/24\approx 11\) días.</li><li>\(16\cdot9{,}1\cdot10^9\approx 146\) GB: no cabe; hay que repartir el estado del optimizador entre GPU (por ejemplo con ZeRO o FSDP).</li></ol></div></details></div><div class="control"><h4>📝 Problema 3: decodificación y alineamiento</h4><p>Para un prompt, el modelo de referencia asigna \(\pi_{\mathrm{ref}} = (0{,}5;\ 0{,}3;\ 0{,}2)\) a tres respuestas, y un modelo de recompensa les da \(r=(0;\ 1;\ 3)\).</p><ol type="a"><li>Calcula la política óptima de RLHF con \(\beta=1\).</li><li>Con esa política, ¿qué respuestas sobreviven a un filtro top-p con \(p=0{,}9\)?</li><li>Un evaluador prefiere la respuesta 2 sobre la 3. ¿Cuál es la pérdida de Bradley–Terry del modelo de recompensa en ese par? ¿Qué le pasa a la recompensa de la respuesta 3 tras un paso de gradiente?</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li>Pesos \(0{,}5e^0=0{,}5\), \(0{,}3e^1\approx0{,}815\), \(0{,}2e^3\approx4{,}017\); suma 5,332: \(\pi^*\approx(0{,}094;\ 0{,}153;\ 0{,}753)\).</li><li>Ordenadas: 0,753; 0,153 (acumulado 0,906 ≥ 0,9): quedan las respuestas 3 y 2, renormalizadas a \((0{,}831;\ 0{,}169)\).</li><li>\(-\log\sigma(r_2-r_3) = -\log\sigma(-2) = \log(1+e^{2})\approx 2{,}13\). El gradiente respecto de \(r_3\) es \(\sigma(r_3-r_2)\approx0{,}88&gt;0\), así que el descenso <b>baja</b> la recompensa de la 3 (y sube la de la 2).</li></ol></div></details></div></div></details><details class="lec lab" id="lab-rag"><summary><span class="num">11</span><span>Laboratorio: un mini sistema RAG evaluado como corresponde</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> La tienda quiere un asistente que responda las preguntas de sus clientes con su base de políticas (despachos, devoluciones, pagos). Antes de conectar un LLM, hay que construir y <b>medir</b> el buscador: si no trae el documento correcto, ningún modelo de lenguaje va a responder bien. Y el sistema tiene que saber decir "no sé" cuando la pregunta no está en la base.</p><p class="pasos"><b>Practicas:</b> fragmentación con traslape, TF-IDF de palabras y de caracteres, agregación de fragmentos a documentos, recall@k y MRR, selección de configuración en validación, umbral de abstención y una evaluación final única.</p><div class="caja">La <a href="#rag">lección de RAG</a> trae las métricas. Aquí las usas como en un proyecto: las preguntas de <b>validación</b> sirven para decidir (configuración y umbral) y las de <b>prueba</b> se usan una sola vez. Con 12 preguntas por conjunto, cada pregunta mueve el recall en 8 puntos: los números son ruidosos y hay que decirlo.</div><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno. Intenta cada paso sin mirar la solución: así lo puedes subir a tu GitHub como trabajo propio.</p><div class="ej" data-tipo="py" data-id="lab-rag-1" data-orden="1" data-rt="0.001" data-pista="[&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]" data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 1 de 6</span><p><b>Paso 1. Fragmentar.</b> Los documentos reales son largos y se parten en fragmentos para que cada uno trate de una sola cosa. Completa <code>fragmentar(doc)</code>: separa en oraciones (después de cada punto seguido de espacio) y arma ventanas de <code>w = 2</code> oraciones que avanzan de a una (traslape de una oración). Un documento de 3 oraciones da 2 fragmentos; uno de 1 oración, 1 fragmento. Guarda <code>[número total de fragmentos, fragmentos del documento 4]</code>.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return ...
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+resultado = [len(frag_texto), int((frag_doc == 4).sum())]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return [&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+resultado = [len(frag_texto), int((frag_doc == 4).sum())]</code></pre></div><script type="text/plain" class="solcode">
+import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ 'Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.',
+ 'Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.',
+ 'Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.',
+ 'Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.',
+ 'Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.',
+ 'Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.',
+ 'Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.',
+ 'Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.',
+ 'Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.',
+ 'Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.',
+ 'Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.',
+ 'Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.',
+ 'Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.',
+ 'Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.',
+ 'Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.',
+ 'Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.',
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [('¿En cuántos días llega un pedido a Concepción?', 1), ('¿Cuánto cuesta el envío dentro de Santiago?', 0),
+       ('¿Puedo devolver unos audífonos que no me gustaron?', 4), ('¿Cuánto tiempo de garantía tiene un monitor?', 5),
+       ('¿Se puede pagar con transferencia?', 6), ('¿Cuántas cuotas sin interés puedo pagar?', 7),
+       ('Necesito factura para mi empresa', 8), ('¿Cómo sé dónde está mi paquete?', 9),
+       ('Me equivoqué de producto, ¿puedo anular la compra?', 10), ('¿Me avisan cuando vuelva a haber stock?', 11),
+       ('¿Puedo usar dos cupones juntos?', 12), ('¿Hasta qué hora atienden en el chat?', 14)]
+prueba = [('¿Cuánto demora el despacho a Punta Arenas en Magallanes?', 2), ('¿Puedo retirar mi pedido en persona?', 3),
+          ('¿En cuánto tiempo me devuelven la plata de una devolución?', 4), ('Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?', 5),
+          ('¿Cuándo vencen los puntos?', 13), ('¿Cómo borro mi cuenta?', 15), ('¿Despachan a regiones?', 1),
+          ('¿Desde qué monto el despacho es gratis?', 0), ('¿Puedo cambiar los datos de la factura después de pagar?', 8),
+          ('¿Atienden los sábados?', 14), ('¿Cuándo se envían los productos en preventa?', 11), ('¿Puedo cancelar si el pedido ya fue despachado?', 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = ['¿Venden bicicletas eléctricas?', '¿Cuál es la capital de Australia?', '¿Tienen trabajo disponible para estudiantes?', '¿Qué opinan del último partido de la selección?']
+fuera_prueba = ['¿Arriendan herramientas?', '¿Cuál es la receta del pebre?', '¿Hacen clases de yoga?', '¿Quién ganó el mundial de 2014?']
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r'(?<=\.)\s+', doc) if o.strip()]
+    return [' '.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+resultado = [len(frag_texto), int((frag_doc == 4).sum())]</script></div><div class="ej" data-tipo="py" data-id="lab-rag-2" data-orden="1" data-rt="0.001" data-pista="s = cosine_similarity(vec.transform([pregunta]), F)[0]; en el ciclo, d = int(frag_doc[j]) y mejor[d] = max(mejor.get(d, 0.0), s[j])." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 2 de 6</span><p><b>Paso 2. El buscador.</b> Completa <code>montar(vec)</code>: ajusta el vectorizador con los <b>fragmentos</b> y devuelve una función <code>buscar(pregunta, k)</code> que calcula la similitud coseno con cada fragmento, le da a cada documento el puntaje de su <b>mejor</b> fragmento y devuelve los <code>k</code> documentos de mayor puntaje (desempate por número de documento) junto con el puntaje máximo. Guarda el top 3 de "¿Puedo devolver unos audífonos que no me gustaron?" con TF-IDF de palabras.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return [&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = ...
+        mejor = {}
+        for j in range(len(s)):
+            ...
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal(&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;)[0]
+resultado = top</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return [&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal(&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;)[0]
+resultado = top</code></pre></div><script type="text/plain" class="solcode">
+import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ 'Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.',
+ 'Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.',
+ 'Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.',
+ 'Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.',
+ 'Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.',
+ 'Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.',
+ 'Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.',
+ 'Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.',
+ 'Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.',
+ 'Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.',
+ 'Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.',
+ 'Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.',
+ 'Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.',
+ 'Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.',
+ 'Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.',
+ 'Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.',
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [('¿En cuántos días llega un pedido a Concepción?', 1), ('¿Cuánto cuesta el envío dentro de Santiago?', 0),
+       ('¿Puedo devolver unos audífonos que no me gustaron?', 4), ('¿Cuánto tiempo de garantía tiene un monitor?', 5),
+       ('¿Se puede pagar con transferencia?', 6), ('¿Cuántas cuotas sin interés puedo pagar?', 7),
+       ('Necesito factura para mi empresa', 8), ('¿Cómo sé dónde está mi paquete?', 9),
+       ('Me equivoqué de producto, ¿puedo anular la compra?', 10), ('¿Me avisan cuando vuelva a haber stock?', 11),
+       ('¿Puedo usar dos cupones juntos?', 12), ('¿Hasta qué hora atienden en el chat?', 14)]
+prueba = [('¿Cuánto demora el despacho a Punta Arenas en Magallanes?', 2), ('¿Puedo retirar mi pedido en persona?', 3),
+          ('¿En cuánto tiempo me devuelven la plata de una devolución?', 4), ('Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?', 5),
+          ('¿Cuándo vencen los puntos?', 13), ('¿Cómo borro mi cuenta?', 15), ('¿Despachan a regiones?', 1),
+          ('¿Desde qué monto el despacho es gratis?', 0), ('¿Puedo cambiar los datos de la factura después de pagar?', 8),
+          ('¿Atienden los sábados?', 14), ('¿Cuándo se envían los productos en preventa?', 11), ('¿Puedo cancelar si el pedido ya fue despachado?', 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = ['¿Venden bicicletas eléctricas?', '¿Cuál es la capital de Australia?', '¿Tienen trabajo disponible para estudiantes?', '¿Qué opinan del último partido de la selección?']
+fuera_prueba = ['¿Arriendan herramientas?', '¿Cuál es la receta del pebre?', '¿Hacen clases de yoga?', '¿Quién ganó el mundial de 2014?']
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r'(?<=\.)\s+', doc) if o.strip()]
+    return [' '.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal('¿Puedo devolver unos audífonos que no me gustaron?')[0]
+resultado = top</script></div><div class="ej" data-tipo="py" data-id="lab-rag-3" data-orden="1" data-rt="0.001" data-pista="pos = ranking.index(correcto) + 1; suma pos &lt;= 1, pos &lt;= 3 y 1 / pos." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 3 de 6</span><p><b>Paso 3. Medir.</b> Completa <code>evaluar(buscar, preguntas)</code>: para cada pregunta, la posición del documento correcto en el ranking completo; devuelve <code>[recall@1, recall@3, MRR]</code> promediados. Guarda la evaluación del buscador de palabras en <b>validación</b>.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return [&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal(&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;)[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ...
+        ...
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+resultado = evaluar(buscar_pal, val)</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return [&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal(&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;)[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos &lt;= 1
+        r3 += pos &lt;= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+resultado = evaluar(buscar_pal, val)</code></pre></div><script type="text/plain" class="solcode">
+import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ 'Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.',
+ 'Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.',
+ 'Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.',
+ 'Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.',
+ 'Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.',
+ 'Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.',
+ 'Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.',
+ 'Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.',
+ 'Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.',
+ 'Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.',
+ 'Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.',
+ 'Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.',
+ 'Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.',
+ 'Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.',
+ 'Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.',
+ 'Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.',
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [('¿En cuántos días llega un pedido a Concepción?', 1), ('¿Cuánto cuesta el envío dentro de Santiago?', 0),
+       ('¿Puedo devolver unos audífonos que no me gustaron?', 4), ('¿Cuánto tiempo de garantía tiene un monitor?', 5),
+       ('¿Se puede pagar con transferencia?', 6), ('¿Cuántas cuotas sin interés puedo pagar?', 7),
+       ('Necesito factura para mi empresa', 8), ('¿Cómo sé dónde está mi paquete?', 9),
+       ('Me equivoqué de producto, ¿puedo anular la compra?', 10), ('¿Me avisan cuando vuelva a haber stock?', 11),
+       ('¿Puedo usar dos cupones juntos?', 12), ('¿Hasta qué hora atienden en el chat?', 14)]
+prueba = [('¿Cuánto demora el despacho a Punta Arenas en Magallanes?', 2), ('¿Puedo retirar mi pedido en persona?', 3),
+          ('¿En cuánto tiempo me devuelven la plata de una devolución?', 4), ('Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?', 5),
+          ('¿Cuándo vencen los puntos?', 13), ('¿Cómo borro mi cuenta?', 15), ('¿Despachan a regiones?', 1),
+          ('¿Desde qué monto el despacho es gratis?', 0), ('¿Puedo cambiar los datos de la factura después de pagar?', 8),
+          ('¿Atienden los sábados?', 14), ('¿Cuándo se envían los productos en preventa?', 11), ('¿Puedo cancelar si el pedido ya fue despachado?', 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = ['¿Venden bicicletas eléctricas?', '¿Cuál es la capital de Australia?', '¿Tienen trabajo disponible para estudiantes?', '¿Qué opinan del último partido de la selección?']
+fuera_prueba = ['¿Arriendan herramientas?', '¿Cuál es la receta del pebre?', '¿Hacen clases de yoga?', '¿Quién ganó el mundial de 2014?']
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r'(?<=\.)\s+', doc) if o.strip()]
+    return [' '.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal('¿Puedo devolver unos audífonos que no me gustaron?')[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos <= 1
+        r3 += pos <= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+resultado = evaluar(buscar_pal, val)</script></div><div class="ej" data-tipo="py" data-id="lab-rag-4" data-orden="1" data-rt="0.001" data-pista="mrr_val[nombre] = evaluar(montar(vec), val)[2]" data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 4 de 6</span><p><b>Paso 4. Elegir la configuración en validación.</b> Compara tres vectorizadores por su MRR en validación: (a) palabras; (b) palabras sin tildes (<code>strip_accents='unicode'</code>); (c) <b>n-gramas de caracteres</b> dentro de cada palabra (<code>analyzer='char_wb', ngram_range=(3, 5), strip_accents='unicode', sublinear_tf=True</code>), que hacen que "transferencia" y "transferencias" compartan casi todo. Guarda la lista de los tres MRR y deja en <code>elegida</code> el nombre de la mejor.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return [&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal(&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;)[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos &lt;= 1
+        r3 += pos &lt;= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+configs = {
+    &#x27;palabras&#x27;: TfidfVectorizer(),
+    &#x27;sin_tildes&#x27;: ...,
+    &#x27;caracteres&#x27;: ...,
+}
+mrr_val = {}
+for nombre, vec in configs.items():
+    ...
+elegida = max(mrr_val, key=mrr_val.get)
+resultado = list(mrr_val.values())</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return [&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal(&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;)[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos &lt;= 1
+        r3 += pos &lt;= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+configs = {
+    &#x27;palabras&#x27;: TfidfVectorizer(),
+    &#x27;sin_tildes&#x27;: TfidfVectorizer(strip_accents=&#x27;unicode&#x27;),
+    &#x27;caracteres&#x27;: TfidfVectorizer(analyzer=&#x27;char_wb&#x27;, ngram_range=(3, 5), strip_accents=&#x27;unicode&#x27;, sublinear_tf=True),
+}
+mrr_val = {}
+for nombre, vec in configs.items():
+    mrr_val[nombre] = evaluar(montar(vec), val)[2]
+elegida = max(mrr_val, key=mrr_val.get)
+resultado = list(mrr_val.values())</code></pre></div><script type="text/plain" class="solcode">
+import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ 'Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.',
+ 'Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.',
+ 'Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.',
+ 'Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.',
+ 'Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.',
+ 'Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.',
+ 'Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.',
+ 'Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.',
+ 'Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.',
+ 'Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.',
+ 'Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.',
+ 'Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.',
+ 'Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.',
+ 'Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.',
+ 'Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.',
+ 'Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.',
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [('¿En cuántos días llega un pedido a Concepción?', 1), ('¿Cuánto cuesta el envío dentro de Santiago?', 0),
+       ('¿Puedo devolver unos audífonos que no me gustaron?', 4), ('¿Cuánto tiempo de garantía tiene un monitor?', 5),
+       ('¿Se puede pagar con transferencia?', 6), ('¿Cuántas cuotas sin interés puedo pagar?', 7),
+       ('Necesito factura para mi empresa', 8), ('¿Cómo sé dónde está mi paquete?', 9),
+       ('Me equivoqué de producto, ¿puedo anular la compra?', 10), ('¿Me avisan cuando vuelva a haber stock?', 11),
+       ('¿Puedo usar dos cupones juntos?', 12), ('¿Hasta qué hora atienden en el chat?', 14)]
+prueba = [('¿Cuánto demora el despacho a Punta Arenas en Magallanes?', 2), ('¿Puedo retirar mi pedido en persona?', 3),
+          ('¿En cuánto tiempo me devuelven la plata de una devolución?', 4), ('Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?', 5),
+          ('¿Cuándo vencen los puntos?', 13), ('¿Cómo borro mi cuenta?', 15), ('¿Despachan a regiones?', 1),
+          ('¿Desde qué monto el despacho es gratis?', 0), ('¿Puedo cambiar los datos de la factura después de pagar?', 8),
+          ('¿Atienden los sábados?', 14), ('¿Cuándo se envían los productos en preventa?', 11), ('¿Puedo cancelar si el pedido ya fue despachado?', 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = ['¿Venden bicicletas eléctricas?', '¿Cuál es la capital de Australia?', '¿Tienen trabajo disponible para estudiantes?', '¿Qué opinan del último partido de la selección?']
+fuera_prueba = ['¿Arriendan herramientas?', '¿Cuál es la receta del pebre?', '¿Hacen clases de yoga?', '¿Quién ganó el mundial de 2014?']
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r'(?<=\.)\s+', doc) if o.strip()]
+    return [' '.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal('¿Puedo devolver unos audífonos que no me gustaron?')[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos <= 1
+        r3 += pos <= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+configs = {
+    'palabras': TfidfVectorizer(),
+    'sin_tildes': TfidfVectorizer(strip_accents='unicode'),
+    'caracteres': TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 5), strip_accents='unicode', sublinear_tf=True),
+}
+mrr_val = {}
+for nombre, vec in configs.items():
+    mrr_val[nombre] = evaluar(montar(vec), val)[2]
+elegida = max(mrr_val, key=mrr_val.get)
+resultado = list(mrr_val.values())</script></div><div class="ej" data-tipo="py" data-id="lab-rag-5" data-orden="1" data-rt="0.001" data-pista="Acierto = responder si es de dentro (s ≥ τ) o abstenerse si es de fuera (s &lt; τ). np.argmax devuelve el primer máximo." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 5 de 6</span><p><b>Paso 5. Saber decir "no sé".</b> Con la configuración elegida, el sistema responde solo si el puntaje máximo es al menos \(\tau\); si no, se abstiene. Usa las 12 preguntas de validación (deberían responderse) y las 4 de <code>fuera_val</code> (deberían abstenerse). Busca \(\tau\) entre 0,05 y 0,49 (de a 0,01) que maximiza la exactitud de esa decisión; ante empates, el menor. Guarda <code>[tau, exactitud]</code>.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return [&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal(&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;)[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos &lt;= 1
+        r3 += pos &lt;= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+configs = {
+    &#x27;palabras&#x27;: TfidfVectorizer(),
+    &#x27;sin_tildes&#x27;: TfidfVectorizer(strip_accents=&#x27;unicode&#x27;),
+    &#x27;caracteres&#x27;: TfidfVectorizer(analyzer=&#x27;char_wb&#x27;, ngram_range=(3, 5), strip_accents=&#x27;unicode&#x27;, sublinear_tf=True),
+}
+mrr_val = {}
+for nombre, vec in configs.items():
+    mrr_val[nombre] = evaluar(montar(vec), val)[2]
+elegida = max(mrr_val, key=mrr_val.get)
+buscar_ok = montar(configs[elegida])
+s_dentro = np.array([buscar_ok(q)[1] for q, _ in val])
+s_fuera = np.array([buscar_ok(q)[1] for q in fuera_val])
+taus = np.round(np.arange(0.05, 0.50, 0.01), 2)
+exactitudes = [...]
+tau = ...
+resultado = [tau, max(exactitudes)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return [&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal(&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;)[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos &lt;= 1
+        r3 += pos &lt;= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+configs = {
+    &#x27;palabras&#x27;: TfidfVectorizer(),
+    &#x27;sin_tildes&#x27;: TfidfVectorizer(strip_accents=&#x27;unicode&#x27;),
+    &#x27;caracteres&#x27;: TfidfVectorizer(analyzer=&#x27;char_wb&#x27;, ngram_range=(3, 5), strip_accents=&#x27;unicode&#x27;, sublinear_tf=True),
+}
+mrr_val = {}
+for nombre, vec in configs.items():
+    mrr_val[nombre] = evaluar(montar(vec), val)[2]
+elegida = max(mrr_val, key=mrr_val.get)
+buscar_ok = montar(configs[elegida])
+s_dentro = np.array([buscar_ok(q)[1] for q, _ in val])
+s_fuera = np.array([buscar_ok(q)[1] for q in fuera_val])
+taus = np.round(np.arange(0.05, 0.50, 0.01), 2)
+exactitudes = [(np.sum(s_dentro &gt;= t) + np.sum(s_fuera &lt; t)) / (len(s_dentro) + len(s_fuera)) for t in taus]
+tau = taus[int(np.argmax(exactitudes))]
+resultado = [tau, max(exactitudes)]</code></pre></div><script type="text/plain" class="solcode">
+import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ 'Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.',
+ 'Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.',
+ 'Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.',
+ 'Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.',
+ 'Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.',
+ 'Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.',
+ 'Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.',
+ 'Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.',
+ 'Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.',
+ 'Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.',
+ 'Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.',
+ 'Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.',
+ 'Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.',
+ 'Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.',
+ 'Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.',
+ 'Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.',
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [('¿En cuántos días llega un pedido a Concepción?', 1), ('¿Cuánto cuesta el envío dentro de Santiago?', 0),
+       ('¿Puedo devolver unos audífonos que no me gustaron?', 4), ('¿Cuánto tiempo de garantía tiene un monitor?', 5),
+       ('¿Se puede pagar con transferencia?', 6), ('¿Cuántas cuotas sin interés puedo pagar?', 7),
+       ('Necesito factura para mi empresa', 8), ('¿Cómo sé dónde está mi paquete?', 9),
+       ('Me equivoqué de producto, ¿puedo anular la compra?', 10), ('¿Me avisan cuando vuelva a haber stock?', 11),
+       ('¿Puedo usar dos cupones juntos?', 12), ('¿Hasta qué hora atienden en el chat?', 14)]
+prueba = [('¿Cuánto demora el despacho a Punta Arenas en Magallanes?', 2), ('¿Puedo retirar mi pedido en persona?', 3),
+          ('¿En cuánto tiempo me devuelven la plata de una devolución?', 4), ('Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?', 5),
+          ('¿Cuándo vencen los puntos?', 13), ('¿Cómo borro mi cuenta?', 15), ('¿Despachan a regiones?', 1),
+          ('¿Desde qué monto el despacho es gratis?', 0), ('¿Puedo cambiar los datos de la factura después de pagar?', 8),
+          ('¿Atienden los sábados?', 14), ('¿Cuándo se envían los productos en preventa?', 11), ('¿Puedo cancelar si el pedido ya fue despachado?', 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = ['¿Venden bicicletas eléctricas?', '¿Cuál es la capital de Australia?', '¿Tienen trabajo disponible para estudiantes?', '¿Qué opinan del último partido de la selección?']
+fuera_prueba = ['¿Arriendan herramientas?', '¿Cuál es la receta del pebre?', '¿Hacen clases de yoga?', '¿Quién ganó el mundial de 2014?']
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r'(?<=\.)\s+', doc) if o.strip()]
+    return [' '.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal('¿Puedo devolver unos audífonos que no me gustaron?')[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos <= 1
+        r3 += pos <= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+configs = {
+    'palabras': TfidfVectorizer(),
+    'sin_tildes': TfidfVectorizer(strip_accents='unicode'),
+    'caracteres': TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 5), strip_accents='unicode', sublinear_tf=True),
+}
+mrr_val = {}
+for nombre, vec in configs.items():
+    mrr_val[nombre] = evaluar(montar(vec), val)[2]
+elegida = max(mrr_val, key=mrr_val.get)
+buscar_ok = montar(configs[elegida])
+s_dentro = np.array([buscar_ok(q)[1] for q, _ in val])
+s_fuera = np.array([buscar_ok(q)[1] for q in fuera_val])
+taus = np.round(np.arange(0.05, 0.50, 0.01), 2)
+exactitudes = [(np.sum(s_dentro >= t) + np.sum(s_fuera < t)) / (len(s_dentro) + len(s_fuera)) for t in taus]
+tau = taus[int(np.argmax(exactitudes))]
+resultado = [tau, max(exactitudes)]</script></div><div class="ej" data-tipo="py" data-id="lab-rag-6" data-orden="1" data-rt="0.001" data-pista="metricas = evaluar(buscar_ok, prueba); la exactitud de abstención se calcula igual que en validación pero con el tau ya elegido." data-pkgs="scikit-learn"><div class="en"><span class="pill">Paso 6 de 6</span><p><b>Paso 6. Evaluación final, una sola vez.</b> Con la configuración y el \(\tau\) elegidos, evalúa en <b>prueba</b>: <code>[recall@1, recall@3, MRR]</code> en <code>prueba</code> y la exactitud de la abstención con <code>prueba</code> y <code>fuera_prueba</code>. Guarda las cuatro cifras en una lista. Por curiosidad (no para decidir), compara después con el buscador de palabras.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return [&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal(&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;)[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos &lt;= 1
+        r3 += pos &lt;= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+configs = {
+    &#x27;palabras&#x27;: TfidfVectorizer(),
+    &#x27;sin_tildes&#x27;: TfidfVectorizer(strip_accents=&#x27;unicode&#x27;),
+    &#x27;caracteres&#x27;: TfidfVectorizer(analyzer=&#x27;char_wb&#x27;, ngram_range=(3, 5), strip_accents=&#x27;unicode&#x27;, sublinear_tf=True),
+}
+mrr_val = {}
+for nombre, vec in configs.items():
+    mrr_val[nombre] = evaluar(montar(vec), val)[2]
+elegida = max(mrr_val, key=mrr_val.get)
+buscar_ok = montar(configs[elegida])
+s_dentro = np.array([buscar_ok(q)[1] for q, _ in val])
+s_fuera = np.array([buscar_ok(q)[1] for q in fuera_val])
+taus = np.round(np.arange(0.05, 0.50, 0.01), 2)
+exactitudes = [(np.sum(s_dentro &gt;= t) + np.sum(s_fuera &lt; t)) / (len(s_dentro) + len(s_fuera)) for t in taus]
+tau = taus[int(np.argmax(exactitudes))]
+metricas = ...
+p_dentro = np.array([buscar_ok(q)[1] for q, _ in prueba])
+p_fuera = np.array([buscar_ok(q)[1] for q in fuera_prueba])
+exactitud_abst = ...
+resultado = metricas + [exactitud_abst]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ &#x27;Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.&#x27;,
+ &#x27;Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.&#x27;,
+ &#x27;Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.&#x27;,
+ &#x27;Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.&#x27;,
+ &#x27;Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.&#x27;,
+ &#x27;Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.&#x27;,
+ &#x27;Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.&#x27;,
+ &#x27;Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.&#x27;,
+ &#x27;Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.&#x27;,
+ &#x27;Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.&#x27;,
+ &#x27;Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.&#x27;,
+ &#x27;Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.&#x27;,
+ &#x27;Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.&#x27;,
+ &#x27;Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.&#x27;,
+ &#x27;Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.&#x27;,
+ &#x27;Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.&#x27;,
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [(&#x27;¿En cuántos días llega un pedido a Concepción?&#x27;, 1), (&#x27;¿Cuánto cuesta el envío dentro de Santiago?&#x27;, 0),
+       (&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;, 4), (&#x27;¿Cuánto tiempo de garantía tiene un monitor?&#x27;, 5),
+       (&#x27;¿Se puede pagar con transferencia?&#x27;, 6), (&#x27;¿Cuántas cuotas sin interés puedo pagar?&#x27;, 7),
+       (&#x27;Necesito factura para mi empresa&#x27;, 8), (&#x27;¿Cómo sé dónde está mi paquete?&#x27;, 9),
+       (&#x27;Me equivoqué de producto, ¿puedo anular la compra?&#x27;, 10), (&#x27;¿Me avisan cuando vuelva a haber stock?&#x27;, 11),
+       (&#x27;¿Puedo usar dos cupones juntos?&#x27;, 12), (&#x27;¿Hasta qué hora atienden en el chat?&#x27;, 14)]
+prueba = [(&#x27;¿Cuánto demora el despacho a Punta Arenas en Magallanes?&#x27;, 2), (&#x27;¿Puedo retirar mi pedido en persona?&#x27;, 3),
+          (&#x27;¿En cuánto tiempo me devuelven la plata de una devolución?&#x27;, 4), (&#x27;Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?&#x27;, 5),
+          (&#x27;¿Cuándo vencen los puntos?&#x27;, 13), (&#x27;¿Cómo borro mi cuenta?&#x27;, 15), (&#x27;¿Despachan a regiones?&#x27;, 1),
+          (&#x27;¿Desde qué monto el despacho es gratis?&#x27;, 0), (&#x27;¿Puedo cambiar los datos de la factura después de pagar?&#x27;, 8),
+          (&#x27;¿Atienden los sábados?&#x27;, 14), (&#x27;¿Cuándo se envían los productos en preventa?&#x27;, 11), (&#x27;¿Puedo cancelar si el pedido ya fue despachado?&#x27;, 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = [&#x27;¿Venden bicicletas eléctricas?&#x27;, &#x27;¿Cuál es la capital de Australia?&#x27;, &#x27;¿Tienen trabajo disponible para estudiantes?&#x27;, &#x27;¿Qué opinan del último partido de la selección?&#x27;]
+fuera_prueba = [&#x27;¿Arriendan herramientas?&#x27;, &#x27;¿Cuál es la receta del pebre?&#x27;, &#x27;¿Hacen clases de yoga?&#x27;, &#x27;¿Quién ganó el mundial de 2014?&#x27;]
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r&#x27;(?&lt;=\.)\s+&#x27;, doc) if o.strip()]
+    return [&#x27; &#x27;.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal(&#x27;¿Puedo devolver unos audífonos que no me gustaron?&#x27;)[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos &lt;= 1
+        r3 += pos &lt;= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+configs = {
+    &#x27;palabras&#x27;: TfidfVectorizer(),
+    &#x27;sin_tildes&#x27;: TfidfVectorizer(strip_accents=&#x27;unicode&#x27;),
+    &#x27;caracteres&#x27;: TfidfVectorizer(analyzer=&#x27;char_wb&#x27;, ngram_range=(3, 5), strip_accents=&#x27;unicode&#x27;, sublinear_tf=True),
+}
+mrr_val = {}
+for nombre, vec in configs.items():
+    mrr_val[nombre] = evaluar(montar(vec), val)[2]
+elegida = max(mrr_val, key=mrr_val.get)
+buscar_ok = montar(configs[elegida])
+s_dentro = np.array([buscar_ok(q)[1] for q, _ in val])
+s_fuera = np.array([buscar_ok(q)[1] for q in fuera_val])
+taus = np.round(np.arange(0.05, 0.50, 0.01), 2)
+exactitudes = [(np.sum(s_dentro &gt;= t) + np.sum(s_fuera &lt; t)) / (len(s_dentro) + len(s_fuera)) for t in taus]
+tau = taus[int(np.argmax(exactitudes))]
+metricas = evaluar(buscar_ok, prueba)
+p_dentro = np.array([buscar_ok(q)[1] for q, _ in prueba])
+p_fuera = np.array([buscar_ok(q)[1] for q in fuera_prueba])
+exactitud_abst = (np.sum(p_dentro &gt;= tau) + np.sum(p_fuera &lt; tau)) / (len(p_dentro) + len(p_fuera))
+resultado = metricas + [exactitud_abst]</code></pre></div><script type="text/plain" class="solcode">
+import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+docs = [   # base de conocimiento de una tienda en línea ficticia: un documento por tema
+ 'Despacho en la Región Metropolitana. Los pedidos a comunas de Santiago llegan en 1 a 2 días hábiles. El despacho es gratis en compras sobre 30.000 pesos; bajo ese monto cuesta 2.990 pesos.',
+ 'Despacho a regiones. Enviamos a todas las regiones del país con un operador logístico. La entrega demora entre 3 y 5 días hábiles y el costo depende del peso del paquete.',
+ 'Zonas extremas. Los envíos a Arica, Aysén y Magallanes tardan de 6 a 10 días hábiles. Algunos productos voluminosos no se pueden enviar a esas zonas.',
+ 'Retiro en tienda. Puedes elegir retirar tu compra sin costo en nuestra tienda de Peñalolén. Te avisamos por correo cuando el pedido está listo y lo guardamos por 15 días.',
+ 'Cambios y devoluciones. Tienes 30 días desde que recibes el producto para devolverlo o cambiarlo. Debe venir sin uso, con su caja y la boleta. El reembolso se hace al mismo medio de pago en un plazo de 10 días hábiles.',
+ 'Garantía de productos electrónicos. Los equipos electrónicos tienen 12 meses de garantía por fallas de fábrica. Para hacerla válida, completa el formulario de soporte con el número de pedido y una foto de la falla.',
+ 'Medios de pago. Aceptamos tarjetas de crédito y débito, transferencia bancaria y vale vista. Las transferencias se confirman en hasta 24 horas y el pedido se prepara después de la confirmación.',
+ 'Pago en cuotas. Con tarjeta de crédito puedes pagar hasta en 6 cuotas sin interés en compras sobre 50.000 pesos. Sobre ese tope, las cuotas adicionales tienen el interés que fije tu banco.',
+ 'Boleta y factura. Emitimos boleta electrónica en todas las compras. Si necesitas factura, ingresa el RUT y la razón social de la empresa antes de pagar; no se puede cambiar después.',
+ 'Seguimiento del pedido. Al despachar te enviamos un código de seguimiento por correo. Con ese código puedes ver en qué etapa va tu paquete en la página del operador.',
+ 'Cancelar un pedido. Puedes anular tu compra sin costo mientras el pedido no haya sido despachado, desde la sección Mis compras. Si ya salió, debes esperar a recibirlo y pedir una devolución.',
+ 'Productos agotados y preventa. Cuando un producto está agotado puedes dejar tu correo para que te avisemos al reponerlo. Los productos en preventa indican la fecha estimada de envío en su ficha.',
+ 'Cupones de descuento. Los cupones se ingresan en el carrito antes de pagar. Solo se puede usar un cupón por compra y no se acumulan con otras ofertas.',
+ 'Programa de puntos. Cada 1.000 pesos de compra suman 10 puntos. Los puntos se canjean por descuentos en compras futuras y vencen a los 12 meses.',
+ 'Atención al cliente. Respondemos consultas por chat y por correo de lunes a viernes, de 9 a 18 horas. Los mensajes recibidos el fin de semana se contestan el lunes.',
+ 'Privacidad de tus datos. Usamos tus datos solo para procesar compras y enviarte información si lo autorizas. Puedes pedir que borremos tu cuenta escribiendo a atención al cliente.',
+]
+# preguntas con el documento que las responde: validación (para decidir) y prueba (una sola vez, al final)
+val = [('¿En cuántos días llega un pedido a Concepción?', 1), ('¿Cuánto cuesta el envío dentro de Santiago?', 0),
+       ('¿Puedo devolver unos audífonos que no me gustaron?', 4), ('¿Cuánto tiempo de garantía tiene un monitor?', 5),
+       ('¿Se puede pagar con transferencia?', 6), ('¿Cuántas cuotas sin interés puedo pagar?', 7),
+       ('Necesito factura para mi empresa', 8), ('¿Cómo sé dónde está mi paquete?', 9),
+       ('Me equivoqué de producto, ¿puedo anular la compra?', 10), ('¿Me avisan cuando vuelva a haber stock?', 11),
+       ('¿Puedo usar dos cupones juntos?', 12), ('¿Hasta qué hora atienden en el chat?', 14)]
+prueba = [('¿Cuánto demora el despacho a Punta Arenas en Magallanes?', 2), ('¿Puedo retirar mi pedido en persona?', 3),
+          ('¿En cuánto tiempo me devuelven la plata de una devolución?', 4), ('Mi teclado dejó de funcionar, ¿cómo hago válida la garantía?', 5),
+          ('¿Cuándo vencen los puntos?', 13), ('¿Cómo borro mi cuenta?', 15), ('¿Despachan a regiones?', 1),
+          ('¿Desde qué monto el despacho es gratis?', 0), ('¿Puedo cambiar los datos de la factura después de pagar?', 8),
+          ('¿Atienden los sábados?', 14), ('¿Cuándo se envían los productos en preventa?', 11), ('¿Puedo cancelar si el pedido ya fue despachado?', 10)]
+# preguntas que la base NO responde: el sistema debería abstenerse
+fuera_val = ['¿Venden bicicletas eléctricas?', '¿Cuál es la capital de Australia?', '¿Tienen trabajo disponible para estudiantes?', '¿Qué opinan del último partido de la selección?']
+fuera_prueba = ['¿Arriendan herramientas?', '¿Cuál es la receta del pebre?', '¿Hacen clases de yoga?', '¿Quién ganó el mundial de 2014?']
+def fragmentar(doc, w=2, paso=1):
+    oraciones = [o.strip() for o in re.split(r'(?<=\.)\s+', doc) if o.strip()]
+    return [' '.join(oraciones[i:i + w]) for i in range(0, max(1, len(oraciones) - w + 1), paso)]
+frag_texto, frag_doc = [], []
+for i, d in enumerate(docs):
+    for x in fragmentar(d):
+        frag_texto.append(x)
+        frag_doc.append(i)
+frag_doc = np.array(frag_doc)
+def montar(vec):
+    F = vec.fit_transform(frag_texto)
+    def buscar(pregunta, k=3):
+        s = cosine_similarity(vec.transform([pregunta]), F)[0]
+        mejor = {}
+        for j in range(len(s)):
+            d = int(frag_doc[j])
+            mejor[d] = max(mejor.get(d, 0.0), s[j])
+        orden = sorted(mejor, key=lambda d: (-mejor[d], d))
+        return orden[:k], max(mejor.values())
+    return buscar
+buscar_pal = montar(TfidfVectorizer())
+top = buscar_pal('¿Puedo devolver unos audífonos que no me gustaron?')[0]
+def evaluar(buscar, preguntas):
+    r1 = r3 = rr = 0.0
+    for q, correcto in preguntas:
+        ranking, _ = buscar(q, k=len(docs))
+        pos = ranking.index(correcto) + 1
+        r1 += pos <= 1
+        r3 += pos <= 3
+        rr += 1 / pos
+    n = len(preguntas)
+    return [r1 / n, r3 / n, rr / n]
+configs = {
+    'palabras': TfidfVectorizer(),
+    'sin_tildes': TfidfVectorizer(strip_accents='unicode'),
+    'caracteres': TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 5), strip_accents='unicode', sublinear_tf=True),
+}
+mrr_val = {}
+for nombre, vec in configs.items():
+    mrr_val[nombre] = evaluar(montar(vec), val)[2]
+elegida = max(mrr_val, key=mrr_val.get)
+buscar_ok = montar(configs[elegida])
+s_dentro = np.array([buscar_ok(q)[1] for q, _ in val])
+s_fuera = np.array([buscar_ok(q)[1] for q in fuera_val])
+taus = np.round(np.arange(0.05, 0.50, 0.01), 2)
+exactitudes = [(np.sum(s_dentro >= t) + np.sum(s_fuera < t)) / (len(s_dentro) + len(s_fuera)) for t in taus]
+tau = taus[int(np.argmax(exactitudes))]
+metricas = evaluar(buscar_ok, prueba)
+p_dentro = np.array([buscar_ok(q)[1] for q, _ in prueba])
+p_fuera = np.array([buscar_ok(q)[1] for q in fuera_prueba])
+exactitud_abst = (np.sum(p_dentro >= tau) + np.sum(p_fuera < tau)) / (len(p_dentro) + len(p_fuera))
+resultado = metricas + [exactitud_abst]</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> Tu informe: los n-gramas de caracteres subieron el MRR de validación de 0,77 a 0,89 (sacar las tildes, por sí solo, lo bajó a 0,72), y en la prueba el buscador elegido pone el documento correcto primero en 11 de 12 preguntas (MRR 0,93). El único error de prueba es de significado, no de forma: "¿Atienden los sábados?" no comparte palabras con "fin de semana"; en validación pasó lo mismo con "Concepción" (hay que saber que es una región) y con "stock" frente a "reponerlo". Eso es lo que resuelven los embeddings densos o una lista de sinónimos. La abstención acierta en 14 de 16 casos de prueba, pero responde dos preguntas que no debía ("arriendan herramientas" y "receta del pebre"): con TF-IDF, un umbral separa mal lo que está fuera de la base, y en producción convendría además que el LLM pueda decir "no encuentro esa información". Con 12 preguntas por conjunto todo esto es ruidoso: el siguiente paso de un proyecto real sería juntar cien o más preguntas reales con su documento correcto.</div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">La perplejidad de un modelo uniforme sobre un vocabulario de 1.000 tokens es…</div><button class="op" data-ok="0">1</button><button class="op" data-ok="0">≈ 6,9</button><button class="op" data-ok="1">1.000</button><button class="op" data-ok="0">Depende del texto</button><div class="exp">Con probabilidad 1/1.000 en cada paso, H = ln 1000 y PP = e^H = 1.000.</div></div><div class="q"><div class="p">¿Por qué se divide por √d_k en la atención?</div><button class="op" data-ok="0">Para normalizar las filas</button><button class="op" data-ok="1">Para que la varianza de los puntajes no crezca con la dimensión</button><button class="op" data-ok="0">Para ahorrar memoria</button><button class="op" data-ok="0">Para que los valores sumen 1</button><div class="exp">Sin dividir, la varianza de q·k es d_k y el softmax se satura.</div></div><div class="q"><div class="p">¿Cuántos parámetros tiene aproximadamente un bloque transformer con d = 1.024?</div><button class="op" data-ok="0">≈ 1 millón</button><button class="op" data-ok="0">≈ 4 millones</button><button class="op" data-ok="1">≈ 12,6 millones</button><button class="op" data-ok="0">≈ 50 millones</button><div class="exp">12d² = 12 · 1.048.576 ≈ 12,6 millones.</div></div><div class="q"><div class="p">El costo de entrenar un modelo de N parámetros con D tokens es cerca de…</div><button class="op" data-ok="0">N·D</button><button class="op" data-ok="0">2ND</button><button class="op" data-ok="1">6ND</button><button class="op" data-ok="0">N²D</button><div class="exp">2 operaciones por parámetro y token hacia adelante y 4 hacia atrás.</div></div><div class="q"><div class="p">Con temperatura muy cercana a 0, el muestreo equivale a…</div><button class="op" data-ok="0">Muestreo uniforme</button><button class="op" data-ok="1">Decodificación codiciosa</button><button class="op" data-ok="0">Top-p con p = 1</button><button class="op" data-ok="0">Búsqueda en haz</button><div class="exp">Toda la probabilidad se concentra en el token de mayor logit.</div></div><div class="q"><div class="p">En un RAG, el recall@5 del buscador es 0,5. ¿Qué es lo primero que conviene mejorar?</div><button class="op" data-ok="0">El prompt del generador</button><button class="op" data-ok="0">La temperatura</button><button class="op" data-ok="1">La recuperación (fragmentos, embeddings, k)</button><button class="op" data-ok="0">El tamaño del modelo</button><div class="exp">Si el documento correcto no llega al modelo en la mitad de las preguntas, ningún generador lo compensa.</div></div><div class="q"><div class="p">¿Qué ventaja tiene DPO sobre RLHF clásico?</div><button class="op" data-ok="0">No necesita datos de preferencias</button><button class="op" data-ok="1">No necesita entrenar un modelo de recompensa ni hacer aprendizaje reforzado</button><button class="op" data-ok="0">Siempre da mejores modelos</button><button class="op" data-ok="0">No usa un modelo de referencia</button><div class="exp">Reescribe el objetivo de RLHF como una pérdida de clasificación sobre pares, usando la política y la referencia.</div></div><div class="q"><div class="p">Con LoRA de rango 16 sobre una matriz de 4.096 × 4.096, ¿qué fracción de sus parámetros se entrena?</div><button class="op" data-ok="1">≈ 0,8 %</button><button class="op" data-ok="0">≈ 4 %</button><button class="op" data-ok="0">≈ 16 %</button><button class="op" data-ok="0">≈ 50 %</button><div class="exp">16 · 8.192 / 4.096² = 131.072 / 16.777.216 ≈ 0,78 %.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.<br><a class="estrella" href="https://github.com/julitonazar/aprende.datos" target="_blank" rel="noopener">⭐ Apóyame con una estrellita en GitHub</a></footer>
 </main></body></html>

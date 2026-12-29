@@ -120,7 +120,450 @@ cli = pd.read_csv('clientes.csv')
 sin_empujar = len(ped)
 cli_rm = cli[cli['region'] == 'Metropolitana']
 con_empujar = len(ped.merge(cli_rm, left_on='cliente_id', right_on='id'))
-resultado = [sin_empujar, con_empujar]</script></div></div></details><div class="lvl">Avanzado</div><details class="lec" id="streaming"><summary><span class="num">5</span><span>Datos en flujo (streaming)</span><i class="chev">›</i></summary><div class="panel"><p>En <b>streaming</b> los datos llegan sin parar (clics, sensores, transacciones) y no se pueden guardar todos. Herramientas como Kafka transportan los eventos y Spark Streaming o Flink los procesan. Las técnicas clave:</p>
+resultado = [sin_empujar, con_empujar]</script></div></div></details><details class="lec" id="joins-mr"><summary><span class="num">5</span><span>Joins, combinadores y llaves desbalanceadas en MapReduce</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>Un <b>join de reducción</b> (repartition join) manda las dos tablas por la red agrupadas por llave; sirve siempre, pero mueve todo.</li><li>Un <b>join de mapa</b> (broadcast join) copia la tabla chica a cada máquina y une localmente: no mueve la tabla grande. Conviene si la chica cabe en memoria.</li><li>Un <b>combinador</b> pre-reduce en cada máquina antes del shuffle. Es correcto solo si la reducción es asociativa y conmutativa (suma, máximo, conteo); para un promedio hay que combinar (suma, conteo).</li><li>Si una llave concentra muchos registros, su reductor tarda más que todos los demás juntos. La cura es <b>salar</b> la llave: repartirla en sub-llaves y juntar al final.</li></ul></div><h3>Join de reducción</h3><p>Para unir <code>pedidos</code> (grande) con <code>clientes</code> (chica) por <code>cliente_id</code>:</p><ol><li><b>Map:</b> cada registro emite (llave, (tabla, datos)): <code>(cliente_id, (&#x27;P&#x27;, pedido))</code> y <code>(id, (&#x27;C&#x27;, region))</code>. La etiqueta dice de qué tabla viene.</li><li><b>Shuffle:</b> todos los registros con la misma llave llegan al mismo reductor.</li><li><b>Reduce:</b> para cada llave, separa por etiqueta y emite el producto cruzado (cada pedido con su cliente).</li></ol><h3>Join de mapa (broadcast)</h3><p>Si la tabla chica \(S\) cabe en la memoria de cada máquina, se copia entera a los \(M\) mapeadores y cada uno une sus pedidos con un diccionario. No hay shuffle de la tabla grande \(R\). Spark SQL lo hace solo cuando estima que una tabla pesa menos que <code>spark.sql.autoBroadcastJoinThreshold</code> (10 MB por defecto).</p><div class="formula"><b>Costo en registros movidos por la red</b>\[\text{reducción: } |R| + |S|\qquad\qquad \text{mapa: } M\,|S|\qquad\Longrightarrow\qquad \text{conviene el de mapa si } M|S| &lt; |R|+|S|\]<p class="nota">Con 1.000 millones de pedidos, 1 millón de clientes y 200 máquinas: 1.001 millones contra 200 millones. Con 100 millones de clientes, el broadcast costaría 20.000 millones y además no cabría en memoria.</p></div><h3>Combinadores</h3><details class="deriv"><summary>✍️ Derivación: cuándo un combinador da el mismo resultado</summary><div><p>El reductor calcula \(\rho(v_1,\dots,v_m)\) con los valores de una llave, que llegan en cualquier orden y repartidos entre mapeadores. Un combinador aplica \(\rho\) a cada parte y el reductor vuelve a aplicarlo a los resultados parciales. Se necesita</p>\[\rho\big(\rho(A),\rho(B)\big) = \rho(A\cup B)\quad\text{para cualquier partición } A, B,\]<p>que vale si \(\rho\) es una operación binaria asociativa y conmutativa extendida a listas (suma, producto, mínimo, máximo, unión de conjuntos). El promedio no cumple: \(\mathrm{prom}(\mathrm{prom}(1,2),\mathrm{prom}(3)) = \mathrm{prom}(1{,}5;\ 3)=2{,}25\ne2\). La solución es emitir pares \((\text{suma},\text{conteo})\), que sí se combinan sumando componente a componente, y dividir al final. Lo mismo para la varianza con \((n,\sum x,\sum x^2)\) (o la fórmula de Chan para estabilidad numérica).</p></div></details><p>El ahorro puede ser enorme: en un conteo de palabras, cada mapeador manda a lo más una pareja por palabra distinta que vio, en vez de una por ocurrencia.</p><h3>Llaves desbalanceadas (skew)</h3><p>Los datos reales siguen leyes de potencia: unas pocas llaves (un producto, un usuario, la comuna de Santiago) concentran gran parte de los registros. Como cada llave va entera a un reductor, el tiempo del trabajo lo fija el reductor más cargado:</p><div class="formula"><b>Desbalance</b>\[\text{desbalance} = \frac{\max_r \text{carga}_r}{\text{promedio}_r\ \text{carga}_r}\qquad\text{tiempo}\approx\text{desbalance}\times\text{tiempo ideal}\]</div><div class="receta"><b>Salar una llave caliente</b><ol><li>Detecta las llaves calientes (con una muestra o un Count-Min Sketch).</li><li>En el map, reemplaza la llave caliente \(k\) por \((k, s)\) con una sal \(s\in\{0,\dots,S-1\}\) al azar: se reparte entre \(S\) reductores.</li><li>Reduce por \((k,s)\) (resultados parciales).</li><li>Una segunda reducción, pequeña, junta los \(S\) parciales de cada llave. Para un join, la tabla chica se replica \(S\) veces, una por sal.</li></ol></div><div class="ojo"><b>Ojo.</b> Salar solo funciona si la operación se puede partir y volver a juntar, como con los combinadores. Y tras salar la llave más caliente, la siguiente pasa a mandar: mide el desbalance de nuevo.</div><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Un join de mapa: la tabla chica de clientes cabe en un diccionario y cada pedido se une localmente.</div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from collections import defaultdict
+ped = pd.read_csv(&#x27;pedidos.csv&#x27;); cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+region = dict(zip(cli[&#x27;id&#x27;], cli[&#x27;region&#x27;]))           # join de mapa: la tabla chica en un diccionario
+conteo = defaultdict(int)
+for cid in ped[&#x27;cliente_id&#x27;]:                          # cada mapeador recorre sus pedidos sin shuffle
+    conteo[region[cid]] += 1
+print(pd.Series(conteo).sort_values(ascending=False).head())</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="joins-mr-1" data-orden="0" data-rt="0.001" data-pista="pedidos = los valores con etiqueta P; para cada región de la llave, suma len(pedidos)."><div class="en"><span class="pill">Ejercicio 1</span><p>Implementa un <b>join de reducción</b>: el map emite <code>(cliente_id, (&#x27;P&#x27;, id_pedido))</code> por cada pedido y <code>(id, (&#x27;C&#x27;, region))</code> por cada cliente; el shuffle agrupa por llave; el reduce cuenta, para cada región, los pedidos que se unen. Guarda la Series de pedidos por región (debe coincidir con un <code>merge</code>).</p></div><textarea class="code" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from collections import defaultdict
+ped = pd.read_csv(&#x27;pedidos.csv&#x27;); cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+pares = [(r.cliente_id, (&#x27;P&#x27;, r.id)) for r in ped.itertuples()] + [(r.id, (&#x27;C&#x27;, r.region)) for r in cli.itertuples()]
+grupos = defaultdict(list)
+for k, v in pares:
+    grupos[k].append(v)              # shuffle
+conteo = defaultdict(int)
+for k, valores in grupos.items():      # reduce
+    regiones = [v[1] for v in valores if v[0] == &#x27;C&#x27;]
+    pedidos = ...
+    ...
+resultado = pd.Series(conteo)</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from collections import defaultdict
+ped = pd.read_csv(&#x27;pedidos.csv&#x27;); cli = pd.read_csv(&#x27;clientes.csv&#x27;)
+pares = [(r.cliente_id, (&#x27;P&#x27;, r.id)) for r in ped.itertuples()] + [(r.id, (&#x27;C&#x27;, r.region)) for r in cli.itertuples()]
+grupos = defaultdict(list)
+for k, v in pares:
+    grupos[k].append(v)              # shuffle
+conteo = defaultdict(int)
+for k, valores in grupos.items():      # reduce
+    regiones = [v[1] for v in valores if v[0] == &#x27;C&#x27;]
+    pedidos = [v for v in valores if v[0] == &#x27;P&#x27;]
+    for reg in regiones:
+        conteo[reg] += len(pedidos)
+resultado = pd.Series(conteo)</code></pre></div><script type="text/plain" class="solcode">
+from collections import defaultdict
+ped = pd.read_csv('pedidos.csv'); cli = pd.read_csv('clientes.csv')
+pares = [(r.cliente_id, ('P', r.id)) for r in ped.itertuples()] + [(r.id, ('C', r.region)) for r in cli.itertuples()]
+grupos = defaultdict(list)
+for k, v in pares:
+    grupos[k].append(v)              # shuffle
+conteo = defaultdict(int)
+for k, valores in grupos.items():      # reduce
+    regiones = [v[1] for v in valores if v[0] == 'C']
+    pedidos = [v for v in valores if v[0] == 'P']
+    for reg in regiones:
+        conteo[reg] += len(pedidos)
+resultado = pd.Series(conteo)</script></div><div class="ej" data-tipo="py" data-id="joins-mr-2" data-orden="1" data-rt="0.001" data-pista="Sin combinador: una pareja por palabra. Con combinador: suma de len(set(parte)) en cada mapeador."><div class="en"><span class="pill">Ejercicio 2</span><p>Mide el ahorro de un combinador en el conteo de palabras de las reseñas: reparte la lista de palabras en 8 mapeadores consecutivos (<code>np.array_split</code>). Sin combinador, cada ocurrencia viaja por la red; con combinador, cada mapeador manda una pareja por palabra <b>distinta</b> que vio. Guarda <code>[parejas_sin, parejas_con]</code>.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">r = pd.read_csv(&#x27;resenas.csv&#x27;)
+palabras = [p.strip(&#x27;.,!&#x27;) for t in r[&#x27;texto&#x27;] for p in t.lower().split()]
+palabras = [p for p in palabras if p]
+partes = np.array_split(np.array(palabras, dtype=object), 8)
+sin = ...
+con = ...
+resultado = [sin, con]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>r = pd.read_csv(&#x27;resenas.csv&#x27;)
+palabras = [p.strip(&#x27;.,!&#x27;) for t in r[&#x27;texto&#x27;] for p in t.lower().split()]
+palabras = [p for p in palabras if p]
+partes = np.array_split(np.array(palabras, dtype=object), 8)
+sin = len(palabras)
+con = sum(len(set(parte)) for parte in partes)
+resultado = [sin, con]</code></pre></div><script type="text/plain" class="solcode">
+r = pd.read_csv('resenas.csv')
+palabras = [p.strip('.,!') for t in r['texto'] for p in t.lower().split()]
+palabras = [p for p in palabras if p]
+partes = np.array_split(np.array(palabras, dtype=object), 8)
+sin = len(palabras)
+con = sum(len(set(parte)) for parte in partes)
+resultado = [sin, con]</script></div><div class="ej" data-tipo="py" data-id="joins-mr-3" data-orden="1" data-rt="0.001" data-pista="np.where(llaves == caliente, (llaves + sal) % R, llaves % R)."><div class="en"><span class="pill">Ejercicio 3</span><p>Llaves con distribución de Zipf repartidas en 10 reductores con <code>llave % R</code>. Calcula el desbalance (máximo / promedio de carga). Después sala la llave más frecuente: sortea una sal por registro (<code>rng.integers(0, R, n)</code>, <b>después</b> de las llaves) y manda los registros de esa llave al reductor <code>(llave + sal) % R</code>. Guarda <code>[desbalance_antes, desbalance_despues]</code>.</p></div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">rng = np.random.default_rng(0)
+llaves = rng.zipf(1.5, 100_000)          # primero se sortean las llaves (pocas muy frecuentes)
+llaves = llaves[llaves &lt;= 1000]
+R = 10                                     # reductores
+carga = np.bincount(llaves % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = np.bincount(llaves).argmax()
+sal = rng.integers(0, R, len(llaves))
+reductor = ...
+carga2 = np.bincount(reductor, minlength=R)
+resultado = [antes, carga2.max() / carga2.mean()]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>rng = np.random.default_rng(0)
+llaves = rng.zipf(1.5, 100_000)          # primero se sortean las llaves (pocas muy frecuentes)
+llaves = llaves[llaves &lt;= 1000]
+R = 10                                     # reductores
+carga = np.bincount(llaves % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = np.bincount(llaves).argmax()
+sal = rng.integers(0, R, len(llaves))
+reductor = np.where(llaves == caliente, (llaves + sal) % R, llaves % R)
+carga2 = np.bincount(reductor, minlength=R)
+resultado = [antes, carga2.max() / carga2.mean()]</code></pre></div><script type="text/plain" class="solcode">
+rng = np.random.default_rng(0)
+llaves = rng.zipf(1.5, 100_000)          # primero se sortean las llaves (pocas muy frecuentes)
+llaves = llaves[llaves <= 1000]
+R = 10                                     # reductores
+carga = np.bincount(llaves % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = np.bincount(llaves).argmax()
+sal = rng.integers(0, R, len(llaves))
+reductor = np.where(llaves == caliente, (llaves + sal) % R, llaves % R)
+carga2 = np.bincount(reductor, minlength=R)
+resultado = [antes, carga2.max() / carga2.mean()]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Tienes \(|R|=5\cdot10^8\) registros de ventas, una tabla de productos de \(|S|=2\cdot10^5\) y 400 mapeadores. ¿Qué join conviene y cuántos registros se mueven en cada caso?<details class="pauta"><summary>Ver pauta</summary><div>Reducción: \(5\cdot10^8+2\cdot10^5\approx5{,}002\cdot10^8\). Mapa: \(400\cdot2\cdot10^5=8\cdot10^7\), seis veces menos y sin shuffle de las ventas. Conviene el de mapa (los productos caben de sobra en memoria).</div></details></li><li>¿Sirve como combinador la mediana? ¿Y el máximo? ¿Y "el número de valores distintos"? Justifica con la condición \(\rho(\rho(A),\rho(B))=\rho(A\cup B)\).<details class="pauta"><summary>Ver pauta</summary><div>Máximo sí: \(\max(\max A,\max B)=\max(A\cup B)\). Mediana no: la mediana de medianas no es la mediana (ej. \(A=\{1,2,3\}\), \(B=\{10\}\): mediana de 2 y 10 es 6, la real es 2,5). Distintos no si se combinan conteos (los repetidos entre partes se cuentan dos veces); sí si se combinan los <b>conjuntos</b> (unión) o un HyperLogLog (máximo por registro).</div></details></li><li>En el ejercicio, después de salar la llave 1 el desbalance bajó de 4,2 a 2,0 pero no a 1. Explica por qué y propone qué hacer.<details class="pauta"><summary>Ver pauta</summary><div>Con Zipf de exponente 1,5 la segunda llave (2) también es enorme (≈ 14 % de los registros) y sigue entera en un reductor: ahora ese es el más cargado. Hay que salar las llaves calientes que superen, por ejemplo, \(1/R\) de la carga total, o usar más sal en la caliente y también salar la segunda.</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Cuándo conviene un join de mapa?<details class="pauta"><summary>Respuesta</summary><div>Cuando una tabla es chica, cabe en memoria en cada máquina y copiarla cuesta menos que mover la grande.</div></details></li><li>¿Por qué no se puede usar el promedio como combinador?<details class="pauta"><summary>Respuesta</summary><div>Porque el promedio de promedios no es el promedio; hay que combinar suma y conteo.</div></details></li><li>¿Qué hace la sal en una llave caliente?<details class="pauta"><summary>Respuesta</summary><div>La reparte entre varios reductores; al final una segunda reducción junta los parciales.</div></details></li></ol></div></div></details><details class="lec" id="particiones"><summary><span class="num">6</span><span>Particiones, shuffles y el plan de Spark</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>Un RDD o DataFrame de Spark está dividido en <b>particiones</b>; cada tarea procesa una partición en un núcleo.</li><li>Las transformaciones <b>angostas</b> (map, filter) usan una partición de entrada por partición de salida y se encadenan sin mover datos. Las <b>anchas</b> (groupByKey, reduceByKey, join, distinct) necesitan un <b>shuffle</b>: cada partición de salida lee de todas las de entrada.</li><li>Spark corta el plan en <b>etapas</b> en cada shuffle. Contar shuffles es la mejor estimación rápida del costo de un trabajo.</li><li>La ley de Amdahl pone un techo: si una fracción \(1-p\) del trabajo es secuencial, ninguna cantidad de máquinas acelera más que \(1/(1-p)\).</li></ul></div><h3>El modelo de Spark</h3><p>Zaharia y coautores (2012) introdujeron los RDD (conjuntos de datos distribuidos resilientes): colecciones inmutables y particionadas que recuerdan su <b>linaje</b>, la cadena de transformaciones que las produjo. Si una máquina cae, Spark recalcula solo las particiones perdidas siguiendo el linaje, sin replicar todos los datos intermedios. Los DataFrames de Spark SQL agregan un esquema y un optimizador (Catalyst) que reordena el plan: empuja filtros hacia la lectura, lee solo las columnas que se usan y elige el tipo de join.</p><div class="tw"><table><thead><tr><th>operación</th><th>dependencia</th><th>¿shuffle?</th></tr></thead><tbody><tr><td><code>map, filter, flatMap, union</code></td><td>angosta</td><td>no</td></tr><tr><td><code>reduceByKey, aggregateByKey</code></td><td>ancha (con combinación previa en cada partición)</td><td>sí, de los parciales</td></tr><tr><td><code>groupByKey</code></td><td>ancha (sin combinación)</td><td>sí, de todos los registros</td></tr><tr><td><code>join</code></td><td>ancha, salvo que ambos lados ya estén particionados igual</td><td>sí (o broadcast)</td></tr><tr><td><code>repartition, sortBy, distinct</code></td><td>ancha</td><td>sí</td></tr></tbody></table></div><p>Un shuffle escribe a disco en cada máquina los registros agrupados por partición de destino y los demás nodos los leen por la red. Es la operación más cara. Por eso <code>reduceByKey</code> es preferible a <code>groupByKey</code> seguido de una suma: el primero hace de combinador.</p><h3>Particionado</h3><p>Por hash, la llave \(k\) va a la partición \(h(k)\bmod P\); por rango (para ordenar), a la partición cuyo intervalo contiene \(k\), con cortes elegidos por muestreo. El número de particiones importa: muy pocas desaprovechan núcleos y dejan tareas enormes; demasiadas agregan costo fijo por tarea. Una regla práctica es 2 a 4 particiones por núcleo, con particiones de unos 100 a 200 MB (Spark SQL usa 200 particiones de shuffle por defecto, <code>spark.sql.shuffle.partitions</code>).</p><div class="ojo"><b>Ojo.</b> El <code>hash()</code> de Python para textos cambia en cada ejecución (por seguridad), así que no sirve para repartir datos de forma reproducible entre máquinas. Los sistemas usan funciones estables como Murmur3 (Spark) o MD5.</div><h3>La ley de Amdahl</h3><div class="formula"><b>Ley de Amdahl (1967)</b>\[S(N) = \frac{1}{(1-p) + p/N}\ \xrightarrow{\,N\to\infty\,}\ \frac{1}{1-p}\]</div><details class="deriv"><summary>✍️ Derivación</summary><div><p>Si un trabajo tarda \(T\) en una máquina y una fracción \(p\) se puede repartir perfectamente entre \(N\) máquinas, el tiempo con \(N\) es \(T(1-p) + Tp/N\). La aceleración es el cociente \(T/[T(1-p)+Tp/N]\), que da la fórmula. Cuando \(N\to\infty\) el término \(p/N\) desaparece.</p><p>Con \(p=0{,}9\): 2 máquinas dan 1,82×, 8 dan 4,71×, 64 dan 8,77× y nunca más de 10×. Gustafson (1988) observó que en la práctica con más máquinas se procesan <b>más datos</b>, y entonces la parte paralela crece: la aceleración escalada es \((1-p)+pN\). En gran escala, la parte "secuencial" suele ser el shuffle, la lectura de un único archivo o el reductor de la llave caliente.</p></div></details><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Un RDD de juguete con 6 particiones de comunas: groupByKey contra reduceByKey.</div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import hashlib
+class MiniRDD:
+    # Un RDD de juguete: una lista de particiones; cuenta los registros que cruzan la red.
+    def __init__(self, particiones): self.particiones = particiones
+    def map(self, f): return MiniRDD([[f(x) for x in p] for p in self.particiones])           # angosta
+    def filter(self, f): return MiniRDD([[x for x in p if f(x)] for p in self.particiones])   # angosta
+    def _shuffle(self, pares, P):
+        destino = [[] for _ in range(P)]
+        for k, v in pares: destino[int(hashlib.md5(str(k).encode()).hexdigest()[:8], 16) % P].append((k, v))
+        return destino
+    def groupByKey(self, P):                       # ancha: manda cada par tal cual
+        enviados = [kv for p in self.particiones for kv in p]
+        return enviados, self._shuffle(enviados, P)
+    def reduceByKey(self, f, P):                   # ancha, pero combina dentro de cada partición antes
+        enviados = []
+        for p in self.particiones:
+            parcial = {}
+            for k, v in p: parcial[k] = f(parcial[k], v) if k in parcial else v
+            enviados += list(parcial.items())
+        return enviados, self._shuffle(enviados, P)
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+rdd = MiniRDD([list(p) for p in np.array_split(df[&#x27;comuna&#x27;].to_numpy(dtype=object), 6)])
+pares = rdd.map(lambda c: (c, 1))                 # angosta: no se mueve nada
+env_g, _ = pares.groupByKey(4)
+env_r, parts = pares.reduceByKey(lambda a, b: a + b, 4)
+print(&#x27;groupByKey envía&#x27;, len(env_g), &#x27;pares; reduceByKey envía&#x27;, len(env_r))
+print(&#x27;tamaño de cada partición de destino:&#x27;, [len(p) for p in parts])</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="particiones-1" data-orden="1" data-rt="0.001" data-pista="S = 1 / ((1 − p) + p/N)."><div class="en"><span class="pill">Ejercicio 1</span><p>Ley de Amdahl: calcula la aceleración con \(p = 0{,}9\) para \(N = 2, 8, 64\) y el límite \(1/(1-p)\). Guarda las cuatro cifras.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">p = 0.9
+N = np.array([2, 8, 64])
+S = ...
+resultado = np.concatenate([S, [1 / (1 - p)]])</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>p = 0.9
+N = np.array([2, 8, 64])
+S = 1 / ((1 - p) + p / N)
+resultado = np.concatenate([S, [1 / (1 - p)]])</code></pre></div><script type="text/plain" class="solcode">
+p = 0.9
+N = np.array([2, 8, 64])
+S = 1 / ((1 - p) + p / N)
+resultado = np.concatenate([S, [1 / (1 - p)]])</script></div><div class="ej" data-tipo="py" data-id="particiones-2" data-orden="1" data-rt="0.001" data-pista="pares.groupByKey(4) y pares.reduceByKey(lambda a, b: a + b, 4)."><div class="en"><span class="pill">Ejercicio 2</span><p>Con el <code>MiniRDD</code> de 6 particiones de comunas, cuenta cuántos pares cruzan la red con <code>groupByKey</code> y con <code>reduceByKey</code>. Usa los registros que devuelve cada método (el primer elemento). Guarda <code>[envia_group, envia_reduce]</code>.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import hashlib
+class MiniRDD:
+    # Un RDD de juguete: una lista de particiones; cuenta los registros que cruzan la red.
+    def __init__(self, particiones): self.particiones = particiones
+    def map(self, f): return MiniRDD([[f(x) for x in p] for p in self.particiones])           # angosta
+    def filter(self, f): return MiniRDD([[x for x in p if f(x)] for p in self.particiones])   # angosta
+    def _shuffle(self, pares, P):
+        destino = [[] for _ in range(P)]
+        for k, v in pares: destino[int(hashlib.md5(str(k).encode()).hexdigest()[:8], 16) % P].append((k, v))
+        return destino
+    def groupByKey(self, P):                       # ancha: manda cada par tal cual
+        enviados = [kv for p in self.particiones for kv in p]
+        return enviados, self._shuffle(enviados, P)
+    def reduceByKey(self, f, P):                   # ancha, pero combina dentro de cada partición antes
+        enviados = []
+        for p in self.particiones:
+            parcial = {}
+            for k, v in p: parcial[k] = f(parcial[k], v) if k in parcial else v
+            enviados += list(parcial.items())
+        return enviados, self._shuffle(enviados, P)
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+rdd = MiniRDD([list(p) for p in np.array_split(df[&#x27;comuna&#x27;].to_numpy(dtype=object), 6)])
+pares = rdd.map(lambda c: (c, 1))
+env_g, _ = ...
+env_r, _ = ...
+resultado = [len(env_g), len(env_r)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import hashlib
+class MiniRDD:
+    # Un RDD de juguete: una lista de particiones; cuenta los registros que cruzan la red.
+    def __init__(self, particiones): self.particiones = particiones
+    def map(self, f): return MiniRDD([[f(x) for x in p] for p in self.particiones])           # angosta
+    def filter(self, f): return MiniRDD([[x for x in p if f(x)] for p in self.particiones])   # angosta
+    def _shuffle(self, pares, P):
+        destino = [[] for _ in range(P)]
+        for k, v in pares: destino[int(hashlib.md5(str(k).encode()).hexdigest()[:8], 16) % P].append((k, v))
+        return destino
+    def groupByKey(self, P):                       # ancha: manda cada par tal cual
+        enviados = [kv for p in self.particiones for kv in p]
+        return enviados, self._shuffle(enviados, P)
+    def reduceByKey(self, f, P):                   # ancha, pero combina dentro de cada partición antes
+        enviados = []
+        for p in self.particiones:
+            parcial = {}
+            for k, v in p: parcial[k] = f(parcial[k], v) if k in parcial else v
+            enviados += list(parcial.items())
+        return enviados, self._shuffle(enviados, P)
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+rdd = MiniRDD([list(p) for p in np.array_split(df[&#x27;comuna&#x27;].to_numpy(dtype=object), 6)])
+pares = rdd.map(lambda c: (c, 1))
+env_g, _ = pares.groupByKey(4)
+env_r, _ = pares.reduceByKey(lambda a, b: a + b, 4)
+resultado = [len(env_g), len(env_r)]</code></pre></div><script type="text/plain" class="solcode">
+import hashlib
+class MiniRDD:
+    # Un RDD de juguete: una lista de particiones; cuenta los registros que cruzan la red.
+    def __init__(self, particiones): self.particiones = particiones
+    def map(self, f): return MiniRDD([[f(x) for x in p] for p in self.particiones])           # angosta
+    def filter(self, f): return MiniRDD([[x for x in p if f(x)] for p in self.particiones])   # angosta
+    def _shuffle(self, pares, P):
+        destino = [[] for _ in range(P)]
+        for k, v in pares: destino[int(hashlib.md5(str(k).encode()).hexdigest()[:8], 16) % P].append((k, v))
+        return destino
+    def groupByKey(self, P):                       # ancha: manda cada par tal cual
+        enviados = [kv for p in self.particiones for kv in p]
+        return enviados, self._shuffle(enviados, P)
+    def reduceByKey(self, f, P):                   # ancha, pero combina dentro de cada partición antes
+        enviados = []
+        for p in self.particiones:
+            parcial = {}
+            for k, v in p: parcial[k] = f(parcial[k], v) if k in parcial else v
+            enviados += list(parcial.items())
+        return enviados, self._shuffle(enviados, P)
+df = pd.read_csv('estudiantes.csv')
+rdd = MiniRDD([list(p) for p in np.array_split(df['comuna'].to_numpy(dtype=object), 6)])
+pares = rdd.map(lambda c: (c, 1))
+env_g, _ = pares.groupByKey(4)
+env_r, _ = pares.reduceByKey(lambda a, b: a + b, 4)
+resultado = [len(env_g), len(env_r)]</script></div><div class="ej" data-tipo="py" data-id="particiones-3" data-orden="1" data-rt="0.001" data-pista="particion = df[&quot;comuna&quot;].map(lambda c: h(c) % 4)."><div class="en"><span class="pill">Ejercicio 3</span><p>Particionado por hash <b>estable</b>: asigna cada comuna a una de 4 particiones con <code>int(md5(comuna)[:8], 16) % 4</code> y calcula cuántos estudiantes caen en cada partición y el desbalance (máximo / promedio). Con solo 20 llaves de tamaños distintos, el hash no reparte parejo. Guarda los 4 tamaños y el desbalance.</p></div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import hashlib
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+def h(s): return int(hashlib.md5(s.encode()).hexdigest()[:8], 16)
+particion = df[&#x27;comuna&#x27;].map(lambda c: ...)
+tam = particion.value_counts().sort_index().to_numpy()
+resultado = np.concatenate([tam, [tam.max() / tam.mean()]])</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import hashlib
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+def h(s): return int(hashlib.md5(s.encode()).hexdigest()[:8], 16)
+particion = df[&#x27;comuna&#x27;].map(lambda c: h(c) % 4)
+tam = particion.value_counts().sort_index().to_numpy()
+resultado = np.concatenate([tam, [tam.max() / tam.mean()]])</code></pre></div><script type="text/plain" class="solcode">
+import hashlib
+df = pd.read_csv('estudiantes.csv')
+def h(s): return int(hashlib.md5(s.encode()).hexdigest()[:8], 16)
+particion = df['comuna'].map(lambda c: h(c) % 4)
+tam = particion.value_counts().sort_index().to_numpy()
+resultado = np.concatenate([tam, [tam.max() / tam.mean()]])</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Un trabajo lee datos (paralelo, 60 % del tiempo), hace un shuffle (40 %, del que la mitad es una coordinación secuencial). ¿Qué aceleración máxima puedes esperar? ¿Y con 20 máquinas?<details class="pauta"><summary>Ver pauta</summary><div>Secuencial \(1-p=0{,}2\), paralelo \(p=0{,}8\). Máximo \(1/0{,}2=5\)×. Con 20: \(1/(0{,}2+0{,}8/20)=1/0{,}24\approx4{,}17\)×.</div></details></li><li>Cuenta las etapas de este plan: leer → filter → map → reduceByKey → map → join con otra tabla (no particionada igual) → count.<details class="pauta"><summary>Ver pauta</summary><div>Hay dos shuffles (reduceByKey y join), así que 3 etapas: (1) leer, filter, map y escritura del shuffle; (2) lectura, reducción, map y escritura para el join; (3) join y count. La otra tabla agrega su propia etapa de lectura y escritura del shuffle, que corre en paralelo con las primeras.</div></details></li><li>Con \(n\) registros y \(K\) llaves distintas repartidos en \(P\) particiones, ¿cuántos pares envía groupByKey y cuántos, como máximo, reduceByKey? Evalúa para el ejercicio.<details class="pauta"><summary>Ver pauta</summary><div>groupByKey: \(n\). reduceByKey: a lo más \(\min(n,\ P\cdot K)\), una pareja por llave distinta en cada partición. En el ejercicio: 3.000 contra \(6\cdot20=120\) (todas las comunas aparecen en todas las particiones).</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Qué separa a dos etapas de Spark?<details class="pauta"><summary>Respuesta</summary><div>Un shuffle, causado por una transformación ancha.</div></details></li><li>¿Por qué reduceByKey es mejor que groupByKey y sumar?<details class="pauta"><summary>Respuesta</summary><div>Porque combina dentro de cada partición antes del shuffle y manda muchos menos registros.</div></details></li><li>Si 5 % del trabajo es secuencial, ¿cuánto es lo máximo que puedes acelerar?<details class="pauta"><summary>Respuesta</summary><div>20 veces, por la ley de Amdahl.</div></details></li></ol></div></div></details><details class="lec" id="columnar"><summary><span class="num">7</span><span>Formatos columnares y compresión</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>Un formato por <b>filas</b> (CSV, JSON, Avro) guarda cada registro junto; uno <b>columnar</b> (Parquet, ORC) guarda cada columna junta. Para análisis, que leen pocas columnas de muchas filas, el columnar lee mucho menos.</li><li>Una columna tiene valores del mismo tipo y a menudo repetidos: se comprime mucho mejor que una fila. Las codificaciones típicas son <b>diccionario</b>, <b>corridas</b> (RLE), empaquetado de bits y deltas.</li><li>La entropía de Shannon es la cota inferior de bits por valor para cualquier código que comprima valores independientes.</li><li>Parquet guarda el mínimo y el máximo de cada bloque: un filtro puede saltarse bloques enteros sin leerlos. Funciona mucho mejor si los datos están ordenados por la columna del filtro.</li></ul></div><h3>Por qué columnas</h3><p>Una tabla de \(m\) columnas de igual tamaño de la que una consulta usa \(k\): con filas hay que leer todo; con columnas, una fracción \(k/m\) (más algo de metadatos). Con 50 columnas y una consulta que usa 3, es leer 6 % de los datos. Escribir o actualizar un registro, en cambio, es más caro en columnar: por eso las bases transaccionales (OLTP) guardan por filas y los almacenes de datos y lagos de datos (OLAP), por columnas.</p><h3>Parquet por dentro</h3><p>Un archivo Parquet se divide en <b>grupos de filas</b> (row groups, típicamente de decenas a cientos de MB); dentro de cada uno, cada columna es un <b>trozo de columna</b> dividido en <b>páginas</b>. Al pie del archivo van el esquema y estadísticas por trozo (mínimo, máximo, número de nulos). Cada página se codifica (diccionario, RLE, deltas) y después se comprime con un códec general (Snappy, el predeterminado de Spark; gzip o Zstandard).</p><div class="tw"><table><thead><tr><th>codificación</th><th>idea</th><th>sirve para</th></tr></thead><tbody><tr><td>diccionario</td><td>guardar cada valor distinto una vez y la columna como índices de \(\lceil\log_2K\rceil\) bits</td><td>textos repetidos: comuna, estado, categoría</td></tr><tr><td>corridas (RLE)</td><td>guardar (valor, cuántas veces seguidas)</td><td>columnas ordenadas o con largos tramos iguales</td></tr><tr><td>delta</td><td>guardar la diferencia con el anterior</td><td>fechas, identificadores crecientes</td></tr><tr><td>empaquetado de bits</td><td>usar solo los bits necesarios</td><td>enteros chicos, índices de diccionario</td></tr></tbody></table></div><div class="formula"><b>Cota de Shannon para codificar valores</b>\[H(X) = -\sum_x p(x)\log_2 p(x)\qquad\Rightarrow\qquad \text{bits promedio por valor}\ \ge\ H(X)\]<p class="nota">Vale para códigos que codifican valores independientes de esa distribución. Un diccionario con índices de largo fijo usa ⌈log₂ K⌉ ≥ H bits; un código de Huffman o aritmético se acerca a H. Las corridas aprovechan la dependencia entre valores vecinos y por eso pueden bajar de H.</p></div><details class="deriv"><summary>✍️ Derivación: cuántas corridas tiene una columna</summary><div><p>El número de corridas es \(1+\#\{i: x_i\ne x_{i-1}\}\). Si los valores están en orden aleatorio con proporciones \(p_x\), cada par vecino difiere con probabilidad \(1-\sum_x p_x^2\), así que esperamos \(1+(n-1)(1-\sum_xp_x^2)\) corridas: casi una por fila. Si se ordena por esa columna, quedan exactamente \(K\) corridas, una por valor distinto. Ordenar primero por la columna con menos valores distintos y después por la siguiente maximiza las corridas largas en ambas.</p></div></details><h3>Saltar bloques: mapas de zona</h3><p>Con el mínimo y el máximo de una columna en cada bloque, un filtro <code>paes_mat &gt; 800</code> puede descartar sin leerlo cualquier bloque cuyo máximo sea \(\le800\). Si los datos están en orden aleatorio, casi todos los bloques tienen algún valor alto y no se salta nada; ordenados (o agrupados) por la columna, se salta casi todo. Es la misma idea del "empuje de predicados" (predicate pushdown) de Spark: llevar el filtro hasta la lectura.</p><div class="ojo"><b>Ojo.</b> Comprimir no es gratis: descomprimir usa CPU. Los códecs rápidos (Snappy, LZ4) comprimen menos pero se leen más rápido; gzip y Zstandard en niveles altos comprimen más. Y un CSV comprimido con gzip no se puede partir entre máquinas: hay que leerlo desde el comienzo.</div><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Los mismos datos en texto, comprimidos por filas y por columnas: juntar valores parecidos ayuda al compresor.</div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import zlib
+df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+filas = df.to_csv(index=False).encode()
+columnas = b&#x27;&#x27;.join(df[c].astype(str).str.cat(sep=&#x27;\n&#x27;).encode() + b&#x27;\n&#x27; for c in df.columns)
+print(&#x27;bytes en texto:&#x27;, len(filas))
+print(&#x27;gzip por filas:   &#x27;, len(zlib.compress(filas, 6)))
+print(&#x27;gzip por columnas:&#x27;, len(zlib.compress(columnas, 6)))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="columnar-1" data-orden="1" data-rt="0.001" data-pista="Diccionario: n·ceil(log2 K)/8 + bytes de los nombres; entropía: n·H/8 con H = −Σ p log2 p."><div class="en"><span class="pill">Ejercicio 1</span><p>Codificación por diccionario de <code>comuna</code>: calcula (1) los bytes de la columna como texto UTF-8 (sin separadores), (2) los bytes con diccionario: \(n\lceil\log_2K\rceil/8\) más los bytes de los \(K\) nombres distintos, y (3) la cota de entropía \(nH/8\) en bytes. Guarda las tres cifras.</p></div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+s = df[&#x27;comuna&#x27;]
+n, K = len(s), s.nunique()
+texto = s.str.encode(&#x27;utf-8&#x27;).str.len().sum()
+diccionario = ...
+p = s.value_counts(normalize=True)
+entropia = ...
+resultado = [texto, diccionario, entropia]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+s = df[&#x27;comuna&#x27;]
+n, K = len(s), s.nunique()
+texto = s.str.encode(&#x27;utf-8&#x27;).str.len().sum()
+diccionario = n * np.ceil(np.log2(K)) / 8 + sum(len(c.encode()) for c in s.unique())
+p = s.value_counts(normalize=True)
+entropia = n * (-(p * np.log2(p)).sum()) / 8
+resultado = [texto, diccionario, entropia]</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+s = df['comuna']
+n, K = len(s), s.nunique()
+texto = s.str.encode('utf-8').str.len().sum()
+diccionario = n * np.ceil(np.log2(K)) / 8 + sum(len(c.encode()) for c in s.unique())
+p = s.value_counts(normalize=True)
+entropia = n * (-(p * np.log2(p)).sum()) / 8
+resultado = [texto, diccionario, entropia]</script></div><div class="ej" data-tipo="py" data-id="columnar-2" data-orden="1" data-rt="0.001" data-pista="1 + número de posiciones donde el valor cambia respecto del anterior."><div class="en"><span class="pill">Ejercicio 2</span><p>Cuenta las corridas de la columna <code>region</code> en el orden original y después de ordenarla. Guarda <code>[corridas_original, corridas_ordenada]</code>.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+def corridas(x):
+    x = np.asarray(x)
+    return ...
+resultado = [corridas(df[&#x27;region&#x27;]), corridas(np.sort(df[&#x27;region&#x27;].to_numpy()))]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+def corridas(x):
+    x = np.asarray(x)
+    return int(1 + np.sum(x[1:] != x[:-1]))
+resultado = [corridas(df[&#x27;region&#x27;]), corridas(np.sort(df[&#x27;region&#x27;].to_numpy()))]</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+def corridas(x):
+    x = np.asarray(x)
+    return int(1 + np.sum(x[1:] != x[:-1]))
+resultado = [corridas(df['region']), corridas(np.sort(df['region'].to_numpy()))]</script></div><div class="ej" data-tipo="py" data-id="columnar-3" data-orden="1" data-rt="0.001" data-pista="Un bloque se salta si su máximo es ≤ 800: int((maximos &lt;= 800).sum())."><div class="en"><span class="pill">Ejercicio 3</span><p>Mapas de zona: divide los estudiantes con <code>paes_mat</code> en bloques de 250 filas (en el orden en que están) y cuenta cuántos bloques se pueden saltar con el filtro <code>paes_mat &gt; 800</code> (los que tienen máximo \(\le800\)). Repite con los datos ordenados por <code>paes_mat</code>. Guarda <code>[saltados_original, saltados_ordenado, total_bloques]</code>.</p></div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+d = df.dropna(subset=[&#x27;paes_mat&#x27;])
+def saltables(datos, tam=250):
+    bloque = np.arange(len(datos)) // tam
+    maximos = datos[&#x27;paes_mat&#x27;].groupby(bloque).max()
+    return ...
+resultado = [saltables(d), saltables(d.sort_values(&#x27;paes_mat&#x27;)), int(np.ceil(len(d) / 250))]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>df = pd.read_csv(&#x27;estudiantes.csv&#x27;)
+d = df.dropna(subset=[&#x27;paes_mat&#x27;])
+def saltables(datos, tam=250):
+    bloque = np.arange(len(datos)) // tam
+    maximos = datos[&#x27;paes_mat&#x27;].groupby(bloque).max()
+    return int((maximos &lt;= 800).sum())
+resultado = [saltables(d), saltables(d.sort_values(&#x27;paes_mat&#x27;)), int(np.ceil(len(d) / 250))]</code></pre></div><script type="text/plain" class="solcode">
+df = pd.read_csv('estudiantes.csv')
+d = df.dropna(subset=['paes_mat'])
+def saltables(datos, tam=250):
+    bloque = np.arange(len(datos)) // tam
+    maximos = datos['paes_mat'].groupby(bloque).max()
+    return int((maximos <= 800).sum())
+resultado = [saltables(d), saltables(d.sort_values('paes_mat')), int(np.ceil(len(d) / 250))]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Una tabla de 2.000 millones de filas tiene 40 columnas de 8 bytes. Una consulta usa 4 columnas y su filtro deja 1 % de las filas, que están agrupadas por la columna del filtro. Estima cuánto se lee en CSV (sin comprimir) y en Parquet con mapas de zona.<details class="pauta"><summary>Ver pauta</summary><div>Total: \(2\cdot10^9\cdot40\cdot8=640\) GB; el CSV lee todo (algo más, por el texto). Parquet: 4 columnas son \(64\) GB, y si los datos están agrupados por el filtro, se lee cerca del 1 % de los bloques: unos 0,64 GB (más metadatos). Mil veces menos.</div></details></li><li>Una columna toma 4 valores con probabilidades 1/2, 1/4, 1/8, 1/8. Calcula su entropía, los bits por valor con un diccionario de largo fijo y con el código de Huffman 0, 10, 110, 111.<details class="pauta"><summary>Ver pauta</summary><div>\(H=\tfrac12\cdot1+\tfrac14\cdot2+\tfrac18\cdot3+\tfrac18\cdot3=1{,}75\) bits. Diccionario: \(\lceil\log_24\rceil=2\) bits. Huffman: \(\tfrac12\cdot1+\tfrac14\cdot2+\tfrac14\cdot3=1{,}75\) bits: alcanza la cota porque las probabilidades son potencias de 1/2.</div></details></li><li>En el ejercicio, <code>region</code> tiene 1.957 corridas en el orden original. Compáralo con lo esperado en orden aleatorio y explica qué pasaría con las corridas de <code>comuna</code> si se ordena por región y después por comuna.<details class="pauta"><summary>Ver pauta</summary><div>Con las proporciones de regiones (la Metropolitana es 56 %), \(\sum p^2\approx0{,}34\), así que se esperan \(1+2999\cdot0{,}66\approx1968\) corridas: calza con 1.957 (los datos están en orden aleatorio). Ordenando por región y comuna, la comuna queda con 20 corridas (cada comuna pertenece a una sola región).</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Por qué Parquet es mejor que CSV para análisis?<details class="pauta"><summary>Respuesta</summary><div>Lee solo las columnas que se usan, comprime mejor cada columna y permite saltar bloques con estadísticas.</div></details></li><li>¿Qué cota da la entropía?<details class="pauta"><summary>Respuesta</summary><div>El mínimo de bits promedio por valor para codificar valores independientes con esa distribución.</div></details></li><li>¿Cuándo sirven los mapas de zona?<details class="pauta"><summary>Respuesta</summary><div>Cuando los datos están ordenados o agrupados por la columna del filtro, para que muchos bloques queden fuera del rango.</div></details></li></ol></div></div></details><details class="lec" id="almacen"><summary><span class="num">8</span><span>Data warehousing: esquema estrella y cubos OLAP</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>Un almacén de datos (data warehouse) reúne datos de muchos sistemas en un modelo pensado para <b>analizar</b>, no para registrar transacciones.</li><li>El <b>esquema estrella</b> (Kimball) tiene una tabla de <b>hechos</b> (eventos medibles, con una granularidad clara) rodeada de tablas de <b>dimensiones</b> (quién, qué, dónde, cuándo).</li><li>Las medidas pueden ser aditivas (montos, unidades), semiaditivas (saldos: se suman entre cuentas pero no en el tiempo) o no aditivas (tasas, promedios): estas se calculan desde sus componentes aditivos.</li><li>Un cubo OLAP precalcula agregados para todas las combinaciones de dimensiones: con \(d\) dimensiones hay \(2^d\) agrupaciones. Roll-up sube de nivel, drill-down baja, slice y dice filtran.</li></ul></div><h3>OLTP contra OLAP</h3><div class="tw"><table><thead><tr><th></th><th>transaccional (OLTP)</th><th>analítico (OLAP)</th></tr></thead><tbody><tr><td>ejemplo</td><td>el sistema de pedidos de la tienda</td><td>el almacén donde se analizan las ventas</td></tr><tr><td>operaciones</td><td>muchas lecturas y escrituras de pocas filas</td><td>pocas consultas que leen millones de filas</td></tr><tr><td>modelo</td><td>normalizado (sin redundancia)</td><td>dimensional (estrella), con redundancia controlada</td></tr><tr><td>almacenamiento</td><td>por filas</td><td>por columnas</td></tr><tr><td>historia</td><td>el estado actual</td><td>la historia completa</td></tr></tbody></table></div><h3>El esquema estrella</h3><p>Ralph Kimball (<i>The Data Warehouse Toolkit</i>) propuso diseñar en cuatro pasos: elegir el proceso de negocio, declarar la <b>granularidad</b> (qué es exactamente una fila de hechos), elegir las dimensiones y elegir las medidas. Para la tienda: proceso "ventas", granularidad "un producto dentro de un pedido", dimensiones fecha, cliente (con su región) y producto (con su categoría), medidas unidades y monto.</p><pre><code>        dim_fecha (fecha, mes, trimestre, año)
+                    |
+dim_cliente ---- hechos_ventas ---- dim_producto
+(cliente, comuna,  (fecha, cliente, producto,  (producto, categoría,
+ región)            pedido, unidades, monto)     precio de lista)</code></pre><p>Las dimensiones se unen a los hechos por <b>llaves sustitutas</b> (enteros propios del almacén), que no cambian aunque cambie el código en el sistema de origen. Si se normalizan las dimensiones (región en su propia tabla), el esquema se llama <b>copo de nieve</b>: ahorra espacio pero agrega joins.</p><h3>Dimensiones que cambian lentamente</h3><p>Si un cliente se cambia de región, ¿sus ventas pasadas son de la región antigua o de la nueva? Kimball clasificó las respuestas: <b>tipo 1</b> sobrescribe (se pierde la historia); <b>tipo 2</b> agrega una fila nueva con fechas de vigencia (las ventas antiguas siguen en la región antigua); <b>tipo 3</b> guarda el valor anterior en una columna extra. El tipo 2 es el más usado cuando la historia importa.</p><h3>Cubos y operaciones OLAP</h3><div class="formula"><b>Tamaño de un cubo</b>\[\text{agrupaciones} = 2^d\qquad\text{con jerarquías de } L_i \text{ niveles: } \prod_{i=1}^d (L_i+1)\]<p class="nota">Cada dimensión puede estar en uno de sus niveles o "todo" (agregada). Con fecha (día, mes, año), lugar (comuna, región) y producto (producto, categoría): 4·3·3 = 36 agrupaciones. Gray y coautores (1997) introdujeron el operador CUBE en SQL.</p></div><div class="tw"><table><thead><tr><th>operación</th><th>qué hace</th><th>ejemplo</th></tr></thead><tbody><tr><td>roll-up</td><td>sube de nivel en una jerarquía (agrega)</td><td>de ventas por comuna a por región</td></tr><tr><td>drill-down</td><td>baja de nivel (desagrega)</td><td>de año a mes</td></tr><tr><td>slice</td><td>fija una dimensión</td><td>solo 2026</td></tr><tr><td>dice</td><td>filtra varias dimensiones</td><td>2026, región Metropolitana, Electrónica</td></tr><tr><td>pivot</td><td>rota filas y columnas</td><td>categorías en columnas</td></tr></tbody></table></div><p>En SQL estándar se escriben con <code>GROUP BY ROLLUP(anio, categoria)</code> (subtotales jerárquicos), <code>GROUP BY CUBE(...)</code> (todas las combinaciones) o <code>GROUPING SETS</code>. SQLite, que corre en tu navegador, no los tiene: se emulan uniendo varios <code>GROUP BY</code> con <code>UNION ALL</code>, que es exactamente lo que hacen por dentro.</p><div class="ojo"><b>Ojo.</b> Nunca promedies promedios ni sumes tasas en un roll-up. El ticket promedio por región es <code>SUM(monto) / COUNT(DISTINCT pedido)</code> de esa región, no el promedio de los tickets de sus comunas. Guarda en los hechos las medidas aditivas y calcula las razones al final.</div><div class="ej demo" data-tipo="sql"><div class="en"><span class="pill">Ejemplo</span>La tabla de hechos de la tienda como CTE y un primer roll-up por año.</div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH hechos AS (                 -- tabla de hechos: una fila por producto dentro de un pedido no cancelado
+  SELECT p.id AS pedido_id, substr(p.fecha, 1, 4) AS anio, c.region, pr.categoria,
+         d.cantidad AS unidades, d.cantidad * pr.precio AS monto
+  FROM detalle d
+  JOIN pedidos p ON p.id = d.pedido_id
+  JOIN clientes c ON c.id = p.cliente_id
+  JOIN productos pr ON pr.id = d.producto_id
+  WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT anio, COUNT(DISTINCT pedido_id) AS pedidos, SUM(unidades) AS unidades, SUM(monto) AS ingreso
+FROM hechos GROUP BY anio ORDER BY anio</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="sql" data-id="almacen-1" data-orden="0" data-rt="0.001" data-pista="SUM(monto) con GROUP BY anio, categoria."><div class="en"><span class="pill">Ejercicio 1</span><p>Con la tabla de hechos, calcula el ingreso por año y categoría (columnas <code>anio</code>, <code>categoria</code>, <code>ingreso</code>).</p></div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH hechos AS (                 -- tabla de hechos: una fila por producto dentro de un pedido no cancelado
+  SELECT p.id AS pedido_id, substr(p.fecha, 1, 4) AS anio, c.region, pr.categoria,
+         d.cantidad AS unidades, d.cantidad * pr.precio AS monto
+  FROM detalle d
+  JOIN pedidos p ON p.id = d.pedido_id
+  JOIN clientes c ON c.id = p.cliente_id
+  JOIN productos pr ON pr.id = d.producto_id
+  WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT anio, categoria, ... AS ingreso
+FROM hechos</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH hechos AS (                 -- tabla de hechos: una fila por producto dentro de un pedido no cancelado
+  SELECT p.id AS pedido_id, substr(p.fecha, 1, 4) AS anio, c.region, pr.categoria,
+         d.cantidad AS unidades, d.cantidad * pr.precio AS monto
+  FROM detalle d
+  JOIN pedidos p ON p.id = d.pedido_id
+  JOIN clientes c ON c.id = p.cliente_id
+  JOIN productos pr ON pr.id = d.producto_id
+  WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT anio, categoria, SUM(monto) AS ingreso
+FROM hechos
+GROUP BY anio, categoria</code></pre></div><script type="text/plain" class="solcode">
+WITH hechos AS (                 -- tabla de hechos: una fila por producto dentro de un pedido no cancelado
+  SELECT p.id AS pedido_id, substr(p.fecha, 1, 4) AS anio, c.region, pr.categoria,
+         d.cantidad AS unidades, d.cantidad * pr.precio AS monto
+  FROM detalle d
+  JOIN pedidos p ON p.id = d.pedido_id
+  JOIN clientes c ON c.id = p.cliente_id
+  JOIN productos pr ON pr.id = d.producto_id
+  WHERE p.estado <> 'cancelado'
+)
+SELECT anio, categoria, SUM(monto) AS ingreso
+FROM hechos
+GROUP BY anio, categoria</script></div><div class="ej" data-tipo="sql" data-id="almacen-2" data-orden="0" data-rt="0.001" data-pista="Subtotal: SELECT anio, &#x27;TOTAL&#x27;, SUM(monto) ... GROUP BY anio. Total: SELECT &#x27;TOTAL&#x27;, &#x27;TOTAL&#x27;, SUM(monto) FROM hechos."><div class="en"><span class="pill">Ejercicio 2</span><p>Emula <code>GROUP BY ROLLUP(anio, categoria)</code>: el detalle por año y categoría, más un subtotal por año (categoría <code>&#x27;TOTAL&#x27;</code>) y el total general (año y categoría <code>&#x27;TOTAL&#x27;</code>). Usa <code>UNION ALL</code>.</p></div><textarea class="code" rows="15" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH hechos AS (                 -- tabla de hechos: una fila por producto dentro de un pedido no cancelado
+  SELECT p.id AS pedido_id, substr(p.fecha, 1, 4) AS anio, c.region, pr.categoria,
+         d.cantidad AS unidades, d.cantidad * pr.precio AS monto
+  FROM detalle d
+  JOIN pedidos p ON p.id = d.pedido_id
+  JOIN clientes c ON c.id = p.cliente_id
+  JOIN productos pr ON pr.id = d.producto_id
+  WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT anio, categoria, SUM(monto) AS ingreso FROM hechos GROUP BY anio, categoria
+UNION ALL
+SELECT ...
+UNION ALL
+SELECT ...</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH hechos AS (                 -- tabla de hechos: una fila por producto dentro de un pedido no cancelado
+  SELECT p.id AS pedido_id, substr(p.fecha, 1, 4) AS anio, c.region, pr.categoria,
+         d.cantidad AS unidades, d.cantidad * pr.precio AS monto
+  FROM detalle d
+  JOIN pedidos p ON p.id = d.pedido_id
+  JOIN clientes c ON c.id = p.cliente_id
+  JOIN productos pr ON pr.id = d.producto_id
+  WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT anio, categoria, SUM(monto) AS ingreso FROM hechos GROUP BY anio, categoria
+UNION ALL
+SELECT anio, &#x27;TOTAL&#x27;, SUM(monto) FROM hechos GROUP BY anio
+UNION ALL
+SELECT &#x27;TOTAL&#x27;, &#x27;TOTAL&#x27;, SUM(monto) FROM hechos</code></pre></div><script type="text/plain" class="solcode">
+WITH hechos AS (                 -- tabla de hechos: una fila por producto dentro de un pedido no cancelado
+  SELECT p.id AS pedido_id, substr(p.fecha, 1, 4) AS anio, c.region, pr.categoria,
+         d.cantidad AS unidades, d.cantidad * pr.precio AS monto
+  FROM detalle d
+  JOIN pedidos p ON p.id = d.pedido_id
+  JOIN clientes c ON c.id = p.cliente_id
+  JOIN productos pr ON pr.id = d.producto_id
+  WHERE p.estado <> 'cancelado'
+)
+SELECT anio, categoria, SUM(monto) AS ingreso FROM hechos GROUP BY anio, categoria
+UNION ALL
+SELECT anio, 'TOTAL', SUM(monto) FROM hechos GROUP BY anio
+UNION ALL
+SELECT 'TOTAL', 'TOTAL', SUM(monto) FROM hechos</script></div><div class="ej" data-tipo="sql" data-id="almacen-3" data-orden="1" data-rt="0.001" data-pista="COUNT(DISTINCT pedido_id) y ROUND(1.0 * SUM(monto) / COUNT(DISTINCT pedido_id)). El 1.0 evita la división entera."><div class="en"><span class="pill">Ejercicio 3</span><p>Una medida no aditiva: el ticket promedio por región, calculado como ingreso dividido por pedidos distintos de esa región (redondeado a entero con <code>ROUND</code>). Columnas <code>region</code>, <code>ingreso</code>, <code>pedidos</code>, <code>ticket</code>, ordenado por ingreso de mayor a menor.</p></div><textarea class="code" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">WITH hechos AS (                 -- tabla de hechos: una fila por producto dentro de un pedido no cancelado
+  SELECT p.id AS pedido_id, substr(p.fecha, 1, 4) AS anio, c.region, pr.categoria,
+         d.cantidad AS unidades, d.cantidad * pr.precio AS monto
+  FROM detalle d
+  JOIN pedidos p ON p.id = d.pedido_id
+  JOIN clientes c ON c.id = p.cliente_id
+  JOIN productos pr ON pr.id = d.producto_id
+  WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT region, SUM(monto) AS ingreso, ... AS pedidos, ... AS ticket
+FROM hechos GROUP BY region
+ORDER BY ingreso DESC</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>WITH hechos AS (                 -- tabla de hechos: una fila por producto dentro de un pedido no cancelado
+  SELECT p.id AS pedido_id, substr(p.fecha, 1, 4) AS anio, c.region, pr.categoria,
+         d.cantidad AS unidades, d.cantidad * pr.precio AS monto
+  FROM detalle d
+  JOIN pedidos p ON p.id = d.pedido_id
+  JOIN clientes c ON c.id = p.cliente_id
+  JOIN productos pr ON pr.id = d.producto_id
+  WHERE p.estado &lt;&gt; &#x27;cancelado&#x27;
+)
+SELECT region, SUM(monto) AS ingreso, COUNT(DISTINCT pedido_id) AS pedidos,
+       ROUND(1.0 * SUM(monto) / COUNT(DISTINCT pedido_id)) AS ticket
+FROM hechos GROUP BY region
+ORDER BY ingreso DESC</code></pre></div><script type="text/plain" class="solcode">
+WITH hechos AS (                 -- tabla de hechos: una fila por producto dentro de un pedido no cancelado
+  SELECT p.id AS pedido_id, substr(p.fecha, 1, 4) AS anio, c.region, pr.categoria,
+         d.cantidad AS unidades, d.cantidad * pr.precio AS monto
+  FROM detalle d
+  JOIN pedidos p ON p.id = d.pedido_id
+  JOIN clientes c ON c.id = p.cliente_id
+  JOIN productos pr ON pr.id = d.producto_id
+  WHERE p.estado <> 'cancelado'
+)
+SELECT region, SUM(monto) AS ingreso, COUNT(DISTINCT pedido_id) AS pedidos,
+       ROUND(1.0 * SUM(monto) / COUNT(DISTINCT pedido_id)) AS ticket
+FROM hechos GROUP BY region
+ORDER BY ingreso DESC</script></div><div class="ej" data-tipo="py" data-id="almacen-4" data-orden="1" data-rt="0.001" data-pista="El grupo vacío aporta 1 fila (el total); los demás, h.groupby(list(grupo)).ngroups."><div class="en"><span class="pill">Ejercicio 4</span><p>El cubo completo en pandas: para cada subconjunto de <code>[&#x27;anio&#x27;, &#x27;region&#x27;, &#x27;categoria&#x27;]</code> (los 8, incluido el vacío, que es el total), cuenta cuántas filas tiene su agregación. Guarda el total de filas del cubo y compáralo con el máximo teórico \((3+1)(11+1)(5+1)\), que supone que toda combinación aparece.</p></div><textarea class="code" rows="15" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import itertools
+ped, det = pd.read_csv(&#x27;pedidos.csv&#x27;), pd.read_csv(&#x27;detalle.csv&#x27;)
+prod, cli = pd.read_csv(&#x27;productos.csv&#x27;), pd.read_csv(&#x27;clientes.csv&#x27;)
+h = (det.merge(ped[ped[&#x27;estado&#x27;] != &#x27;cancelado&#x27;], left_on=&#x27;pedido_id&#x27;, right_on=&#x27;id&#x27;)
+        .merge(cli[[&#x27;id&#x27;, &#x27;region&#x27;]], left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_c&#x27;))
+        .merge(prod[[&#x27;id&#x27;, &#x27;categoria&#x27;, &#x27;precio&#x27;]], left_on=&#x27;producto_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_p&#x27;)))
+h[&#x27;anio&#x27;] = h[&#x27;fecha&#x27;].str[:4]
+h[&#x27;monto&#x27;] = h[&#x27;cantidad&#x27;] * h[&#x27;precio&#x27;]
+dims = [&#x27;anio&#x27;, &#x27;region&#x27;, &#x27;categoria&#x27;]
+filas = 0
+for r in range(len(dims) + 1):
+    for grupo in itertools.combinations(dims, r):
+        filas += ...
+resultado = [filas, (h[&#x27;anio&#x27;].nunique() + 1) * (h[&#x27;region&#x27;].nunique() + 1) * (h[&#x27;categoria&#x27;].nunique() + 1)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import itertools
+ped, det = pd.read_csv(&#x27;pedidos.csv&#x27;), pd.read_csv(&#x27;detalle.csv&#x27;)
+prod, cli = pd.read_csv(&#x27;productos.csv&#x27;), pd.read_csv(&#x27;clientes.csv&#x27;)
+h = (det.merge(ped[ped[&#x27;estado&#x27;] != &#x27;cancelado&#x27;], left_on=&#x27;pedido_id&#x27;, right_on=&#x27;id&#x27;)
+        .merge(cli[[&#x27;id&#x27;, &#x27;region&#x27;]], left_on=&#x27;cliente_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_c&#x27;))
+        .merge(prod[[&#x27;id&#x27;, &#x27;categoria&#x27;, &#x27;precio&#x27;]], left_on=&#x27;producto_id&#x27;, right_on=&#x27;id&#x27;, suffixes=(&#x27;&#x27;, &#x27;_p&#x27;)))
+h[&#x27;anio&#x27;] = h[&#x27;fecha&#x27;].str[:4]
+h[&#x27;monto&#x27;] = h[&#x27;cantidad&#x27;] * h[&#x27;precio&#x27;]
+dims = [&#x27;anio&#x27;, &#x27;region&#x27;, &#x27;categoria&#x27;]
+filas = 0
+for r in range(len(dims) + 1):
+    for grupo in itertools.combinations(dims, r):
+        filas += 1 if not grupo else h.groupby(list(grupo)).ngroups
+resultado = [filas, (h[&#x27;anio&#x27;].nunique() + 1) * (h[&#x27;region&#x27;].nunique() + 1) * (h[&#x27;categoria&#x27;].nunique() + 1)]</code></pre></div><script type="text/plain" class="solcode">
+import itertools
+ped, det = pd.read_csv('pedidos.csv'), pd.read_csv('detalle.csv')
+prod, cli = pd.read_csv('productos.csv'), pd.read_csv('clientes.csv')
+h = (det.merge(ped[ped['estado'] != 'cancelado'], left_on='pedido_id', right_on='id')
+        .merge(cli[['id', 'region']], left_on='cliente_id', right_on='id', suffixes=('', '_c'))
+        .merge(prod[['id', 'categoria', 'precio']], left_on='producto_id', right_on='id', suffixes=('', '_p')))
+h['anio'] = h['fecha'].str[:4]
+h['monto'] = h['cantidad'] * h['precio']
+dims = ['anio', 'region', 'categoria']
+filas = 0
+for r in range(len(dims) + 1):
+    for grupo in itertools.combinations(dims, r):
+        filas += 1 if not grupo else h.groupby(list(grupo)).ngroups
+resultado = [filas, (h['anio'].nunique() + 1) * (h['region'].nunique() + 1) * (h['categoria'].nunique() + 1)]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Diseña el esquema estrella para las asistencias de un sistema escolar: proceso, granularidad, dimensiones y medidas. ¿Es aditiva la "tasa de asistencia"?<details class="pauta"><summary>Ver pauta</summary><div>Proceso: asistencia diaria. Granularidad: un estudiante en un día (o en un bloque de clase). Dimensiones: fecha, estudiante (con curso, nivel, quintil), establecimiento (con comuna, región, dependencia). Medidas: días presentes y días hábiles (aditivas). La tasa no es aditiva: se calcula como suma de presentes dividido por suma de hábiles en el nivel que se pida.</div></details></li><li>Un cubo tiene fecha (día, mes, trimestre, año), cliente (cliente, comuna, región) y producto (producto, subcategoría, categoría). ¿Cuántas agrupaciones tiene? Si materializarlas todas es caro, ¿cuáles priorizarías?<details class="pauta"><summary>Ver pauta</summary><div>\((4+1)(3+1)(3+1)=80\). Se priorizan las que se consultan más y las que permiten calcular otras rápido (Harinarayan, Rajaraman y Ullman, 1996, dieron un algoritmo voraz para elegirlas): por ejemplo (mes, región, categoría), desde la cual se obtienen por roll-up todas las agrupaciones más gruesas.</div></details></li><li>El saldo de una cuenta bancaria es una medida semiaditiva. ¿Qué agregación tiene sentido en el tiempo y cuál entre cuentas? Da un ejemplo de error.<details class="pauta"><summary>Ver pauta</summary><div>Entre cuentas se suma (el saldo total del banco un día). En el tiempo no: sumar los saldos diarios de enero da un número sin sentido; se usa el saldo al cierre del período o el promedio diario. Error típico: un roll-up de "saldo" de días a mes con SUM, que multiplica el saldo por unos 30.</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Qué es la granularidad de una tabla de hechos?<details class="pauta"><summary>Respuesta</summary><div>Lo que representa exactamente una fila; se declara antes de elegir dimensiones y medidas.</div></details></li><li>¿Qué hace una dimensión de tipo 2?<details class="pauta"><summary>Respuesta</summary><div>Agrega una fila nueva con fechas de vigencia cuando cambia un atributo, para conservar la historia.</div></details></li><li>¿Cuántas agrupaciones tiene un cubo de 4 dimensiones sin jerarquías?<details class="pauta"><summary>Respuesta</summary><div>2⁴ = 16.</div></details></li></ol></div></div></details><div class="lvl">Avanzado</div><details class="lec" id="streaming"><summary><span class="num">9</span><span>Datos en flujo (streaming)</span><i class="chev">›</i></summary><div class="panel"><p>En <b>streaming</b> los datos llegan sin parar (clics, sensores, transacciones) y no se pueden guardar todos. Herramientas como Kafka transportan los eventos y Spark Streaming o Flink los procesan. Las técnicas clave:</p>
 <ul><li><b>Estadísticas en línea</b>: actualizar con cada dato sin guardar los anteriores. Promedio: <code>m ← m + (x − m) / n</code>. El algoritmo de Welford hace lo mismo para la varianza.</li><li><b>Ventanas</b>: calcular sobre los últimos 5 minutos, o por bloques de una hora.</li><li><b>Muestreo de reservorio</b>: mantener una muestra al azar de tamaño k de un flujo de largo desconocido. El elemento número i entra con probabilidad k/i, reemplazando a uno al azar.</li><li><b>Estructuras aproximadas</b>: Bloom filters (¿ya vi este elemento?), HyperLogLog (¿cuántos distintos?), Count-Min Sketch (¿cuántas veces?). Usan muy poca memoria a cambio de un error pequeño y conocido.</li></ul><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">m, n = 0.0, 0
 for x in pd.read_csv(&#x27;estudiantes.csv&#x27;)[&#x27;nem&#x27;]:
     n += 1
@@ -147,7 +590,7 @@ for x in x_todos:
     delta = x - media
     media += delta / n
     M2 += delta * (x - media)
-resultado = M2 / (n - 1)</script></div></div></details><details class="lec" id="nosql"><summary><span class="num">6</span><span>Bases NoSQL</span><i class="chev">›</i></summary><div class="panel"><p>Las bases relacionales no son la única opción. Las <b>NoSQL</b> sacrifican algo (uniones, transacciones completas o un esquema fijo) a cambio de escalar o de modelar mejor cierto tipo de datos:</p>
+resultado = M2 / (n - 1)</script></div></div></details><details class="lec" id="nosql"><summary><span class="num">10</span><span>Bases NoSQL</span><i class="chev">›</i></summary><div class="panel"><p>Las bases relacionales no son la única opción. Las <b>NoSQL</b> sacrifican algo (uniones, transacciones completas o un esquema fijo) a cambio de escalar o de modelar mejor cierto tipo de datos:</p>
 <div class="tw"><table><thead><tr><th>tipo</th><th>ejemplo</th><th>bueno para</th></tr></thead><tbody><tr><td>clave-valor</td><td>Redis</td><td>cachés, sesiones, contadores rápidos</td></tr><tr><td>documentos</td><td>MongoDB</td><td>objetos con estructura variable (un producto con atributos distintos según categoría)</td></tr><tr><td>columnas anchas</td><td>Cassandra</td><td>escrituras masivas, series de tiempo</td></tr><tr><td>grafos</td><td>Neo4j</td><td>relaciones: redes sociales, recomendaciones, fraude</td></tr></tbody></table></div>
 <p>El <b>teorema CAP</b> dice que, si la red se parte, un sistema distribuido debe elegir entre responder siempre (disponibilidad) o responder solo datos al día (consistencia). Muchas NoSQL eligen disponibilidad con <b>consistencia eventual</b>: tarde o temprano todas las copias coinciden.</p>
 <p>Una base de documentos guarda algo parecido a un JSON. Lo practicas en la sección de Web de datos.</p><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Pruébalo y cámbialo.</div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import json
@@ -159,5 +602,1045 @@ cat = json.load(open(&#x27;catalogo.json&#x27;))
 resultado = sum(any(s[&#x27;bodega&#x27;] == &#x27;Santiago&#x27; and s[&#x27;unidades&#x27;] &gt; 20 for s in p[&#x27;stock&#x27;]) for p in cat[&#x27;productos&#x27;])</code></pre></div><script type="text/plain" class="solcode">
 import json
 cat = json.load(open('catalogo.json'))
-resultado = sum(any(s['bodega'] == 'Santiago' and s['unidades'] > 20 for s in p['stock']) for p in cat['productos'])</script></div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">¿Por qué no se puede promediar los promedios de cada pedazo de datos?</div><button class="op" data-ok="0">Sí se puede siempre</button><button class="op" data-ok="1">Porque los pedazos pueden tener distinto tamaño; hay que combinar sumas y conteos</button><button class="op" data-ok="0">Porque los promedios son inexactos</button><button class="op" data-ok="0">Porque se pierde la mediana</button><div class="exp">El promedio de promedios solo coincide si todos los pedazos tienen el mismo tamaño.</div></div><div class="q"><div class="p">En MapReduce, ¿qué paso suele ser el más caro?</div><button class="op" data-ok="0">Map</button><button class="op" data-ok="1">El shuffle: mover pares por la red hasta su reducer</button><button class="op" data-ok="0">Reduce</button><button class="op" data-ok="0">Leer el código</button><div class="exp">Por eso se usan combiners y se filtra lo antes posible.</div></div><div class="q"><div class="p">En Spark, llamas a <code>df.filter(...)</code> y no pasa nada. ¿Por qué?</div><button class="op" data-ok="0">Hay un error</button><button class="op" data-ok="1">Las transformaciones son perezosas: se ejecutan con una acción como count o write</button><button class="op" data-ok="0">Spark está caído</button><button class="op" data-ok="0">Faltan datos</button><div class="exp">Spark arma el plan completo y lo optimiza antes de ejecutar.</div></div><div class="q"><div class="p">Quieres contar visitantes distintos de un sitio con millones de visitas por hora usando poca memoria. ¿Qué usas?</div><button class="op" data-ok="0">Guardar todos los ids en una lista</button><button class="op" data-ok="1">HyperLogLog</button><button class="op" data-ok="0">Un promedio móvil</button><button class="op" data-ok="0">Un join</button><div class="exp">HyperLogLog estima cuántos distintos hay con unos pocos kilobytes y un error del orden de 1 %.</div></div><div class="q"><div class="p">Modelas una red de "quién conoce a quién" para recomendar contactos. ¿Qué tipo de base encaja mejor?</div><button class="op" data-ok="0">Clave-valor</button><button class="op" data-ok="1">Grafos</button><button class="op" data-ok="0">Columnas anchas</button><button class="op" data-ok="0">Hoja de cálculo</button><div class="exp">Las consultas de caminos (amigos de amigos) son naturales y rápidas en una base de grafos.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.<br><a class="estrella" href="https://github.com/julitonazar/aprende.datos" target="_blank" rel="noopener">⭐ Apóyame con una estrellita en GitHub</a></footer>
+resultado = sum(any(s['bodega'] == 'Santiago' and s['unidades'] > 20 for s in p['stock']) for p in cat['productos'])</script></div></div></details><details class="lec" id="reservorio"><summary><span class="num">11</span><span>Muestrear un flujo y calcular en ventanas</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>El <b>muestreo de reservorio</b> mantiene una muestra uniforme de tamaño \(k\) de un flujo cuyo largo no se conoce, usando memoria \(O(k)\).</li><li>La demostración es por inducción: después de ver \(t\) elementos, cada uno está en el reservorio con probabilidad exactamente \(k/t\).</li><li>En streaming no se calcula "sobre todo", sino en <b>ventanas</b>: fijas (cada 15 minutos), deslizantes (los últimos 30 minutos, cada 15) o de sesión (hasta que hay un silencio).</li><li>El tiempo del evento no es el tiempo en que llega: hay eventos atrasados. Las <b>marcas de agua</b> (watermarks) dicen hasta cuándo esperar antes de cerrar una ventana.</li></ul></div><h3>Algoritmo R</h3><div class="receta"><b>Muestreo de reservorio (Algoritmo R)</b><ol><li>Guarda los primeros \(k\) elementos.</li><li>Para el elemento \(t&gt;k\), sortea \(j\) uniforme en \(\{0,\dots,t-1\}\).</li><li>Si \(j&lt;k\), reemplaza la posición \(j\) del reservorio por el elemento \(t\) (esto pasa con probabilidad \(k/t\)).</li></ol></div><p>Vitter (1985) lo llamó Algoritmo R y propuso versiones más rápidas que, en vez de sortear para cada elemento, sortean cuántos elementos saltarse.</p><details class="deriv"><summary>✍️ Demostración: cada elemento queda con probabilidad k/t</summary><div><p>Sea \(P_t(i)\) la probabilidad de que el elemento \(i\le t\) esté en el reservorio después de procesar \(t\) elementos. Afirmamos \(P_t(i)=k/t\) para \(t\ge k\).</p><p><b>Base:</b> con \(t=k\) todos están, \(P_k(i)=1=k/k\). <b>Paso:</b> el elemento nuevo \(t\) entra con probabilidad \(k/t\). Un elemento antiguo \(i\) sale solo si entra el nuevo <i>y</i> se elige su posición (probabilidad \(1/k\)), así que sobrevive con probabilidad \(1-\frac kt\cdot\frac1k=\frac{t-1}{t}\):</p>\[P_t(i) = P_{t-1}(i)\cdot\frac{t-1}{t} = \frac{k}{t-1}\cdot\frac{t-1}{t} = \frac kt.\]<p>Además todos los subconjuntos de tamaño \(k\) son igualmente probables (se prueba igual, con la misma inducción sobre conjuntos), así que es una muestra aleatoria simple sin reemplazo.</p></div></details><p><b>Con pesos.</b> Efraimidis y Spirakis (2006) mostraron que, si a cada elemento con peso \(w_i\) se le asigna la llave \(u_i^{1/w_i}\) con \(u_i\sim U(0,1)\) y se guardan las \(k\) llaves más grandes (con un montículo), se obtiene una muestra donde cada elemento entra con probabilidad proporcional a su peso, en un solo pase.</p><h3>Ventanas</h3><div class="tw"><table><thead><tr><th>ventana</th><th>definición</th><th>ejemplo</th></tr></thead><tbody><tr><td>fija (tumbling)</td><td>intervalos consecutivos sin traslape</td><td>pedidos por cada 15 minutos</td></tr><tr><td>deslizante (hopping, sliding)</td><td>largo \(L\), avanza cada \(s&lt;L\); cada evento cae en \(L/s\) ventanas</td><td>últimos 30 minutos, recalculado cada 15</td></tr><tr><td>de sesión</td><td>se cierra tras un silencio mayor que \(g\)</td><td>una visita de un usuario a la web</td></tr></tbody></table></div><p>Akidau y coautores (2015, el modelo Dataflow, base de Apache Beam y de Flink) separaron <b>qué</b> se calcula, <b>dónde</b> en el tiempo del evento (ventanas), <b>cuándo</b> se emite el resultado (disparadores y marcas de agua) y <b>cómo</b> se corrigen resultados ya emitidos cuando llegan datos atrasados. Una marca de agua de \(w\) minutos declara "ya no espero eventos con tiempo anterior a ahora menos \(w\)": una ventana se cierra cuando la marca de agua la pasa, y lo que llega después se descarta o se usa para corregir.</p><div class="formula"><b>Promedio móvil exponencial</b>\[m_t = \alpha\,x_t + (1-\alpha)\,m_{t-1}\quad\Longrightarrow\quad m_t = \sum_{j\ge0}\alpha(1-\alpha)^j x_{t-j}\]<p class="nota">No guarda ventana: los pesos decaen geométricamente. La "edad" promedio de lo que pesa es (1 − α)/α y la vida media (donde el peso cae a la mitad) es ln 2 / (−ln(1 − α)).</p></div><div class="ojo"><b>Ojo.</b> Con una ventana de sesión, el número de sesiones depende fuertemente del umbral de silencio \(g\): no es un dato, es una decisión. Y con eventos atrasados, una ventana fija calculada "en tiempo de llegada" puede cambiar mucho respecto de la calculada en tiempo del evento.</div><div class="ej demo" data-tipo="py" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejemplo</span>Ventanas fijas y deslizantes sobre 500 eventos simulados.</div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">rng = np.random.default_rng(5)
+seg = np.sort(rng.uniform(0, 3 * 3600, 500))          # 500 eventos en 3 horas
+ts = pd.Timestamp(&#x27;2026-12-01 09:00&#x27;) + pd.to_timedelta(seg, unit=&#x27;s&#x27;)
+ev = pd.Series(1, index=ts)
+import matplotlib.pyplot as plt
+fijas = ev.resample(&#x27;15min&#x27;).sum()
+desliz = fijas.rolling(2).sum()        # ventanas de 30 minutos que avanzan cada 15
+fig, ax = plt.subplots(figsize=(7, 3))
+ax.bar(fijas.index, fijas.values, width=0.009, color=&#x27;#b3bcc6&#x27;, label=&#x27;fija 15 min&#x27;)
+ax.plot(desliz.index, desliz.values / 2, color=&#x27;#264653&#x27;, marker=&#x27;o&#x27;, label=&#x27;deslizante 30 min (por 15 min)&#x27;)
+ax.legend(); plt.show()</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="reservorio-1" data-orden="1" data-rt="0.001" data-pista="if j &lt; k: res[j] = t."><div class="en"><span class="pill">Ejercicio 1</span><p>Implementa el Algoritmo R y verifica la probabilidad \(k/t\): flujo <code>1, 2, …, 200</code>, \(k=10\), 500 repeticiones con el mismo generador (en cada paso se sortea <code>j = rng.integers(0, t)</code>). Guarda la frecuencia promedio de inclusión de los elementos 1–10, 11–100 y 101–200. Las tres deberían estar cerca de 0,05.</p></div><textarea class="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">rng = np.random.default_rng(0)
+k, N, reps = 10, 200, 500
+cuenta = np.zeros(N + 1)
+for _ in range(reps):
+    res = list(range(1, k + 1))
+    for t in range(k + 1, N + 1):
+        j = rng.integers(0, t)
+        ...
+    cuenta[res] += 1
+frec = cuenta / reps
+resultado = [frec[1:11].mean(), frec[11:101].mean(), frec[101:201].mean()]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>rng = np.random.default_rng(0)
+k, N, reps = 10, 200, 500
+cuenta = np.zeros(N + 1)
+for _ in range(reps):
+    res = list(range(1, k + 1))
+    for t in range(k + 1, N + 1):
+        j = rng.integers(0, t)
+        if j &lt; k:
+            res[j] = t
+    cuenta[res] += 1
+frec = cuenta / reps
+resultado = [frec[1:11].mean(), frec[11:101].mean(), frec[101:201].mean()]</code></pre></div><script type="text/plain" class="solcode">
+rng = np.random.default_rng(0)
+k, N, reps = 10, 200, 500
+cuenta = np.zeros(N + 1)
+for _ in range(reps):
+    res = list(range(1, k + 1))
+    for t in range(k + 1, N + 1):
+        j = rng.integers(0, t)
+        if j < k:
+            res[j] = t
+    cuenta[res] += 1
+frec = cuenta / reps
+resultado = [frec[1:11].mean(), frec[11:101].mean(), frec[101:201].mean()]</script></div><div class="ej" data-tipo="py" data-id="reservorio-2" data-orden="1" data-rt="0.001" data-pista="Cada silencio de más de 60 segundos abre una sesión nueva: 1 + (silencios &gt; 60).sum()."><div class="en"><span class="pill">Ejercicio 2</span><p>Con 500 eventos simulados en 3 horas, calcula: el número de ventanas fijas de 15 minutos, el máximo de eventos en una de ellas y el número de <b>sesiones</b> si una sesión se corta tras más de 1 minuto sin eventos. Guarda las tres cifras.</p></div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">rng = np.random.default_rng(5)
+seg = np.sort(rng.uniform(0, 3 * 3600, 500))          # 500 eventos en 3 horas
+ts = pd.Timestamp(&#x27;2026-12-01 09:00&#x27;) + pd.to_timedelta(seg, unit=&#x27;s&#x27;)
+ev = pd.Series(1, index=ts)
+fijas = ev.resample(&#x27;15min&#x27;).sum()
+silencios = np.diff(seg)              # segundos entre eventos consecutivos
+sesiones = ...
+resultado = [len(fijas), fijas.max(), sesiones]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>rng = np.random.default_rng(5)
+seg = np.sort(rng.uniform(0, 3 * 3600, 500))          # 500 eventos en 3 horas
+ts = pd.Timestamp(&#x27;2026-12-01 09:00&#x27;) + pd.to_timedelta(seg, unit=&#x27;s&#x27;)
+ev = pd.Series(1, index=ts)
+fijas = ev.resample(&#x27;15min&#x27;).sum()
+silencios = np.diff(seg)              # segundos entre eventos consecutivos
+sesiones = int(1 + (silencios &gt; 60).sum())
+resultado = [len(fijas), fijas.max(), sesiones]</code></pre></div><script type="text/plain" class="solcode">
+rng = np.random.default_rng(5)
+seg = np.sort(rng.uniform(0, 3 * 3600, 500))          # 500 eventos en 3 horas
+ts = pd.Timestamp('2026-12-01 09:00') + pd.to_timedelta(seg, unit='s')
+ev = pd.Series(1, index=ts)
+fijas = ev.resample('15min').sum()
+silencios = np.diff(seg)              # segundos entre eventos consecutivos
+sesiones = int(1 + (silencios > 60).sum())
+resultado = [len(fijas), fijas.max(), sesiones]</script></div><div class="ej" data-tipo="py" data-id="reservorio-3" data-orden="1" data-rt="0.001" data-pista="m = a·v + (1 − a)·m; vida media = ln 2 / (−ln(1 − a))."><div class="en"><span class="pill">Ejercicio 3</span><p>Calcula el promedio móvil exponencial de <code>paes_lec</code> recorriendo los valores uno a uno con \(\alpha=0{,}05\) (partiendo de \(m_1=x_1\)), compáralo con <code>ewm(alpha=0.05, adjust=False)</code> de pandas y calcula la vida media en número de observaciones. Guarda <code>[m_final, vida_media]</code>.</p></div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">x = pd.read_csv(&#x27;estudiantes.csv&#x27;)[&#x27;paes_lec&#x27;].to_numpy(float)
+a = 0.05
+m = x[0]
+for v in x[1:]:
+    m = ...
+print(pd.Series(x).ewm(alpha=a, adjust=False).mean().iloc[-1])
+vida_media = ...
+resultado = [m, vida_media]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>x = pd.read_csv(&#x27;estudiantes.csv&#x27;)[&#x27;paes_lec&#x27;].to_numpy(float)
+a = 0.05
+m = x[0]
+for v in x[1:]:
+    m = a * v + (1 - a) * m
+print(pd.Series(x).ewm(alpha=a, adjust=False).mean().iloc[-1])
+vida_media = np.log(2) / -np.log(1 - a)
+resultado = [m, vida_media]</code></pre></div><script type="text/plain" class="solcode">
+x = pd.read_csv('estudiantes.csv')['paes_lec'].to_numpy(float)
+a = 0.05
+m = x[0]
+for v in x[1:]:
+    m = a * v + (1 - a) * m
+print(pd.Series(x).ewm(alpha=a, adjust=False).mean().iloc[-1])
+vida_media = np.log(2) / -np.log(1 - a)
+resultado = [m, vida_media]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>En el Algoritmo R con \(k=1\), ¿con qué probabilidad el elemento \(t\) reemplaza al guardado? Demuestra directamente que al final de un flujo de largo \(n\) cada elemento quedó con probabilidad \(1/n\).<details class="pauta"><summary>Ver pauta</summary><div>Con probabilidad \(1/t\). El elemento \(i\) queda si entra (\(1/i\)) y no lo reemplaza ninguno posterior: \(\frac1i\prod_{t=i+1}^{n}\Big(1-\frac1t\Big)=\frac1i\prod_{t=i+1}^n\frac{t-1}{t}=\frac1i\cdot\frac in=\frac1n\) (producto telescópico).</div></details></li><li>Una ventana deslizante de 1 hora que avanza cada 5 minutos: ¿en cuántas ventanas cae cada evento? Si se calcula ingenuamente, ¿cuánto trabajo extra es respecto de ventanas fijas de 5 minutos? ¿Cómo se evita?<details class="pauta"><summary>Ver pauta</summary><div>En \(60/5=12\) ventanas: 12 veces el trabajo. Se evita calculando agregados de los 12 tramos de 5 minutos y sumando los últimos 12 (posible porque la suma se combina); o manteniendo una suma que agrega el tramo que entra y resta el que sale.</div></details></li><li>Muestra que en el promedio exponencial los pesos \(\alpha(1-\alpha)^j\) suman 1 y que la edad promedio es \((1-\alpha)/\alpha\). ¿Qué \(\alpha\) da una edad promedio de 19 observaciones?<details class="pauta"><summary>Ver pauta</summary><div>Serie geométrica: \(\alpha\sum_j(1-\alpha)^j=\alpha/\alpha=1\). Edad promedio \(\sum_j j\,\alpha(1-\alpha)^j = \alpha\frac{1-\alpha}{\alpha^2}=\frac{1-\alpha}{\alpha}\) (usando \(\sum_j jq^j=q/(1-q)^2\)). Con 19: \(\alpha=1/20=0{,}05\).</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Con qué probabilidad entra al reservorio el elemento número 1.000 si k = 50?<details class="pauta"><summary>Respuesta</summary><div>50/1.000 = 5 %.</div></details></li><li>¿Qué diferencia hay entre una ventana fija y una deslizante?<details class="pauta"><summary>Respuesta</summary><div>Las fijas no se traslapan; las deslizantes sí, y cada evento cae en varias.</div></details></li><li>¿Para qué sirve una marca de agua?<details class="pauta"><summary>Respuesta</summary><div>Para decidir cuándo cerrar una ventana en tiempo del evento, aceptando que puede llegar algún dato atrasado.</div></details></li></ol></div></div></details><details class="lec" id="bloom"><summary><span class="num">12</span><span>Filtros de Bloom</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>Un filtro de Bloom (Bloom, 1970) responde "¿ya vi este elemento?" con un arreglo de \(m\) bits y \(k\) funciones de hash.</li><li>Nunca da falsos negativos: si dice "no", es no. Puede dar falsos positivos con una tasa que se controla con \(m/n\) (bits por elemento) y \(k\).</li><li>La tasa es \(\approx(1-e^{-kn/m})^k\), minimizada en \(k^*=(m/n)\ln2\): con 9,6 bits por elemento se logra 1 %, sin importar cuán grandes sean los elementos.</li><li>Se usa para evitar lecturas a disco que no encontrarían nada (Cassandra, HBase, Bigtable), para no repetir URLs en un rastreador web y en joins distribuidos.</li></ul></div><div class="receta"><b>Cómo funciona</b><ol><li>Arreglo de \(m\) bits en 0 y \(k\) funciones de hash \(h_1,\dots,h_k\) con valores en \(\{0,\dots,m-1\}\).</li><li><b>Insertar</b> \(x\): poner en 1 los bits \(h_1(x),\dots,h_k(x)\).</li><li><b>Consultar</b> \(y\): responder "quizás está" si los \(k\) bits están en 1; "no está" si alguno es 0.</li></ol></div><details class="deriv"><summary>✍️ Derivación: la tasa de falsos positivos y el k óptimo</summary><div><p>Suponemos hashes independientes y uniformes. Tras insertar \(n\) elementos se hicieron \(kn\) marcas; un bit dado sigue en 0 con probabilidad</p>\[p_0 = \Big(1-\frac1m\Big)^{kn}\approx e^{-kn/m}.\]<p>Un elemento que no se insertó da falso positivo si sus \(k\) bits están en 1. Aproximando esos eventos como independientes (con \(m\) grande es muy buena aproximación):</p>\[\varepsilon(k) \approx \big(1-e^{-kn/m}\big)^k.\]<p>Para optimizar en \(k\), escribe \(q=e^{-kn/m}\), es decir \(k=-\frac mn\ln q\). Entonces \(\ln\varepsilon = k\ln(1-q) = -\frac mn\ln q\,\ln(1-q)\), que es simétrico en \(q\leftrightarrow1-q\) y se minimiza en \(q=\tfrac12\) (la mitad de los bits en 1). Así</p>\[k^* = \frac mn\ln2,\qquad \varepsilon^* = 2^{-k^*} = \big(2^{-\ln2}\big)^{m/n}\approx 0{,}6185^{\,m/n}.\]<p>Despejando \(m\) para una tasa objetivo \(\varepsilon\): \(m = -\frac{n\ln\varepsilon}{(\ln 2)^2}\approx 1{,}44\,n\log_2\frac1\varepsilon\). Para 1 % son 9,59 bits por elemento y \(k\approx7\); para 0,1 %, 14,4 bits y \(k\approx10\).</p></div></details><p><b>Hashes en la práctica.</b> En vez de \(k\) funciones independientes, Kirsch y Mitzenmacher (2006) mostraron que basta \(g_i(x)=h_1(x)+i\,h_2(x)\bmod m\) con dos hashes, sin empeorar la tasa asintótica. <b>Borrar</b> no se puede (apagar un bit puede borrar otros elementos); el filtro de Bloom con contadores guarda un contador de pocos bits por posición y permite restar. <b>Unir</b> dos filtros del mismo tamaño y hashes es el OR de sus bits.</p><div class="ojo"><b>Ojo.</b> El filtro no guarda los elementos: no se puede listar lo que contiene. Y la tasa de falsos positivos sube rápido si insertas más elementos de los \(n\) para los que lo dimensionaste: con el doble de elementos y el mismo \(m\) y \(k\), 1 % pasa a casi 16 %.</div><div class="ej demo" data-tipo="py" data-pkgs="matplotlib"><div class="en"><span class="pill">Ejemplo</span>La tasa de falsos positivos según los bits por elemento: cada k tiene su zona y la envolvente es el k óptimo.</div><textarea class="code" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">m_n = np.linspace(2, 20, 100)
+import matplotlib.pyplot as plt
+fig, ax = plt.subplots(figsize=(6, 3.2))
+for k in [1, 3, 7]:
+    ax.plot(m_n, (1 - np.exp(-k / m_n))**k, label=f&#x27;k = {k}&#x27;)
+ax.plot(m_n, 0.6185**m_n, &#x27;k--&#x27;, label=&#x27;k óptimo&#x27;)
+ax.set_yscale(&#x27;log&#x27;); ax.set_xlabel(&#x27;bits por elemento (m/n)&#x27;); ax.set_ylabel(&#x27;falsos positivos&#x27;); ax.legend(); plt.show()</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="bloom-1" data-orden="1" data-rt="0.001" data-pista="m = ceil(−n·ln ε / (ln 2)²); k = round(m/n · ln 2)."><div class="en"><span class="pill">Ejercicio 1</span><p>Dimensiona un filtro para \(n=1000\) elementos con tasa objetivo \(\varepsilon=0{,}01\): \(m=\lceil -n\ln\varepsilon/(\ln2)^2\rceil\) y \(k=\mathrm{round}((m/n)\ln2)\). Guarda <code>[m, k, m/n]</code>.</p></div><textarea class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">n, eps = 1000, 0.01
+m = ...
+k = ...
+resultado = [m, k, m / n]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>n, eps = 1000, 0.01
+m = int(np.ceil(-n * np.log(eps) / np.log(2)**2))
+k = int(round(m / n * np.log(2)))
+resultado = [m, k, m / n]</code></pre></div><script type="text/plain" class="solcode">
+n, eps = 1000, 0.01
+m = int(np.ceil(-n * np.log(eps) / np.log(2)**2))
+k = int(round(m / n * np.log(2)))
+resultado = [m, k, m / n]</script></div><div class="ej" data-tipo="py" data-id="bloom-2" data-orden="1" data-rt="0.001" data-pista="Insertar es poner en True las posiciones de todos los insertados: bits[posiciones(insertados).ravel()] = True."><div class="en"><span class="pill">Ejercicio 2</span><p>Implementa el filtro con esas cifras: inserta 1.000 identificadores al azar, consulta 20.000 que no insertaste y mide la tasa empírica de falsos positivos; compárala con la teórica. Verifica también que no hay falsos negativos. Guarda <code>[fp_empirica, fp_teorica, sin_falsos_negativos]</code>.</p></div><textarea class="code" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">n, m, k = 1000, 9586, 7
+P = 2_147_483_647                          # un primo (2^31 − 1)
+rng = np.random.default_rng(42)
+A, B = rng.integers(1, P, k), rng.integers(0, P, k)   # k funciones de hash h_i(x) = ((a_i x + b_i) mod P) mod m
+def posiciones(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * (x[None, :] % P) + B[:, None]) % P) % m
+bits = np.zeros(m, dtype=bool)
+insertados = rng.choice(10**9, n, replace=False)          # se sortean después de los hashes
+otros = rng.choice(10**9, 20_000, replace=False)
+otros = otros[~np.isin(otros, insertados)]
+bits[...] = True
+quizas = bits[posiciones(otros)].all(axis=0)
+fp_teo = (1 - np.exp(-k * n / m))**k
+resultado = [quizas.mean(), fp_teo, bool(bits[posiciones(insertados)].all())]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>n, m, k = 1000, 9586, 7
+P = 2_147_483_647                          # un primo (2^31 − 1)
+rng = np.random.default_rng(42)
+A, B = rng.integers(1, P, k), rng.integers(0, P, k)   # k funciones de hash h_i(x) = ((a_i x + b_i) mod P) mod m
+def posiciones(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * (x[None, :] % P) + B[:, None]) % P) % m
+bits = np.zeros(m, dtype=bool)
+insertados = rng.choice(10**9, n, replace=False)          # se sortean después de los hashes
+otros = rng.choice(10**9, 20_000, replace=False)
+otros = otros[~np.isin(otros, insertados)]
+bits[posiciones(insertados).ravel()] = True
+quizas = bits[posiciones(otros)].all(axis=0)
+fp_teo = (1 - np.exp(-k * n / m))**k
+resultado = [quizas.mean(), fp_teo, bool(bits[posiciones(insertados)].all())]</code></pre></div><script type="text/plain" class="solcode">
+n, m, k = 1000, 9586, 7
+P = 2_147_483_647                          # un primo (2^31 − 1)
+rng = np.random.default_rng(42)
+A, B = rng.integers(1, P, k), rng.integers(0, P, k)   # k funciones de hash h_i(x) = ((a_i x + b_i) mod P) mod m
+def posiciones(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * (x[None, :] % P) + B[:, None]) % P) % m
+bits = np.zeros(m, dtype=bool)
+insertados = rng.choice(10**9, n, replace=False)          # se sortean después de los hashes
+otros = rng.choice(10**9, 20_000, replace=False)
+otros = otros[~np.isin(otros, insertados)]
+bits[posiciones(insertados).ravel()] = True
+quizas = bits[posiciones(otros)].all(axis=0)
+fp_teo = (1 - np.exp(-k * n / m))**k
+resultado = [quizas.mean(), fp_teo, bool(bits[posiciones(insertados)].all())]</script></div><div class="ej" data-tipo="py" data-id="bloom-3" data-orden="1" data-rt="0.001" data-pista="eps = (1 − exp(−k/8))**k."><div class="en"><span class="pill">Ejercicio 3</span><p>El \(k\) óptimo continuo no es entero. Con \(m/n=8\), evalúa \(\varepsilon(k)=(1-e^{-k/8})^k\) para \(k=1,\dots,15\) y guarda <code>[k_mejor, eps_min, k_continuo]</code> con \(k_{\text{continuo}}=8\ln2\).</p></div><textarea class="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">k = np.arange(1, 16)
+eps = ...
+resultado = [k[np.argmin(eps)], eps.min(), 8 * np.log(2)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>k = np.arange(1, 16)
+eps = (1 - np.exp(-k / 8))**k
+resultado = [k[np.argmin(eps)], eps.min(), 8 * np.log(2)]</code></pre></div><script type="text/plain" class="solcode">
+k = np.arange(1, 16)
+eps = (1 - np.exp(-k / 8))**k
+resultado = [k[np.argmin(eps)], eps.min(), 8 * np.log(2)]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Un rastreador web quiere recordar 1.000 millones de URL con 1 % de falsos positivos. ¿Cuánta memoria usa el filtro? Compáralo con guardar las URL (unos 80 bytes cada una).<details class="pauta"><summary>Ver pauta</summary><div>\(m\approx9{,}59\cdot10^9\) bits \(\approx1{,}2\) GB, con 7 hashes. Guardar las URL: 80 GB (más la estructura de búsqueda). Un falso positivo solo significa no visitar una URL nueva, un costo aceptable.</div></details></li><li>Un filtro se dimensionó para \(n\) elementos con \(m/n=9{,}6\) y \(k=7\). ¿Qué tasa de falsos positivos tiene si se insertan \(2n\)?<details class="pauta"><summary>Ver pauta</summary><div>Con el doble, \(kn/m\) pasa a \(7\cdot2/9{,}6=1{,}458\): \((1-e^{-1{,}458})^7=(0{,}767)^7\approx0{,}156\). De 1 % a 15,6 %.</div></details></li><li>Explica por qué un filtro de Bloom nunca da falsos negativos y por qué no se puede borrar un elemento apagando sus bits.<details class="pauta"><summary>Ver pauta</summary><div>Al insertar \(x\) sus \(k\) bits quedan en 1 y nada los apaga, así que consultar \(x\) siempre encuentra todos en 1. Si se apagaran los bits de \(x\), alguno podría ser compartido con otro elemento \(y\) insertado, y entonces \(y\) daría "no está": un falso negativo.</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Qué errores puede cometer un filtro de Bloom?<details class="pauta"><summary>Respuesta</summary><div>Solo falsos positivos; nunca falsos negativos.</div></details></li><li>¿Cuántos bits por elemento necesita para 1 % de falsos positivos?<details class="pauta"><summary>Respuesta</summary><div>Cerca de 9,6, con 7 funciones de hash.</div></details></li><li>¿Qué fracción de bits queda en 1 con el k óptimo?<details class="pauta"><summary>Respuesta</summary><div>La mitad.</div></details></li></ol></div></div></details><details class="lec" id="sketches"><summary><span class="num">13</span><span>Contar en flujos: Count-Min Sketch y HyperLogLog</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>Un <b>sketch</b> es un resumen chico de un flujo que responde preguntas aproximadas con error controlado. Se pueden <b>combinar</b>: el sketch de dos flujos es una operación simple de los sketches de cada uno.</li><li>El <b>Count-Min Sketch</b> (Cormode y Muthukrishnan, 2005) estima cuántas veces apareció cada elemento. Nunca subestima, y con \(w=\lceil e/\varepsilon\rceil\) columnas y \(d=\lceil\ln(1/\delta)\rceil\) filas el error supera \(\varepsilon N\) con probabilidad a lo más \(\delta\).</li><li><b>HyperLogLog</b> (Flajolet y coautores, 2007) estima cuántos elementos <b>distintos</b> hay con un error relativo cercano a \(1{,}04/\sqrt m\) usando \(m\) registros de 5 o 6 bits: con 16.384 registros (12 KB), 0,8 %.</li></ul></div><h3>Count-Min Sketch</h3><div class="receta"><b>Cómo funciona</b><ol><li>Una tabla de \(d\times w\) contadores en 0 y una función de hash \(h_j\) por fila.</li><li>Al llegar \(x\): suma 1 en \(T[j, h_j(x)]\) para cada fila \(j\).</li><li>Para estimar la frecuencia de \(x\): \(\hat f_x = \min_j T[j,h_j(x)]\).</li></ol></div><details class="deriv"><summary>✍️ Derivación: la cota de error</summary><div><p>En la fila \(j\), la celda de \(x\) tiene \(f_x + X_j\), donde \(X_j=\sum_{y\ne x}f_y\,\mathbb 1[h_j(y)=h_j(x)]\ge0\) son los choques. Por eso \(\hat f_x\ge f_x\): nunca subestima.</p><p>Con hashes de una familia universal (dos valores distintos chocan con probabilidad \(\le1/w\)), \(\mathbb E[X_j]\le\sum_{y\ne x}f_y/w\le N/w\). Por la desigualdad de Markov, con \(w=\lceil e/\varepsilon\rceil\):</p>\[P\big(X_j\ge\varepsilon N\big)\le\frac{\mathbb E[X_j]}{\varepsilon N}\le\frac{1}{w\varepsilon}\le\frac1e.\]<p>El mínimo supera \(f_x+\varepsilon N\) solo si <b>todas</b> las filas lo superan; con hashes independientes entre filas:</p>\[P\big(\hat f_x &gt; f_x+\varepsilon N\big)\le e^{-d}\le\delta\quad\text{si } d=\lceil\ln(1/\delta)\rceil.\]<p>La memoria es \(O\big(\tfrac1\varepsilon\log\tfrac1\delta\big)\) contadores, independiente del número de elementos distintos. El error es relativo a \(N\) (el total), así que es excelente para los elementos frecuentes (encontrar los "más vistos") y malo para los raros.</p></div></details><h3>HyperLogLog</h3><p>Para contar distintos sin guardarlos, se aplica un hash uniforme a cada elemento (los repetidos dan el mismo hash, así que no cuentan dos veces) y se mira el patrón de bits.</p><details class="deriv"><summary>✍️ La idea: rachas de ceros</summary><div><p>Sea \(\rho\) la posición del primer 1 en los bits del hash (1 si el primer bit es 1). Para un hash uniforme, \(P(\rho\ge r)=2^{-(r-1)}\): es como pedir \(r-1\) sellos seguidos al lanzar una moneda. Entre \(n\) valores distintos, el máximo de \(\rho\) anda cerca de \(\log_2 n\), así que \(2^{\max\rho}\) estima \(n\) (la idea de Flajolet y Martin, 1985).</p><p>Un solo máximo tiene una varianza enorme (puede equivocarse por un factor 2 o más). HyperLogLog hace <b>promedio estocástico</b>: usa los primeros \(p\) bits del hash para elegir uno de \(m=2^p\) registros y guarda en el registro \(M_j\) el máximo \(\rho\) de los bits restantes. Cada registro ve unos \(n/m\) valores distintos, y se combinan con una media armónica, poco sensible a los registros con valores grandes:</p>\[\hat n = \alpha_m\, m^2\Big(\sum_{j=1}^m 2^{-M_j}\Big)^{-1},\qquad \alpha_m\approx\frac{0{,}7213}{1+1{,}079/m}\ (m\ge128),\qquad \frac{\mathrm{sd}(\hat n)}{n}\approx\frac{1{,}04}{\sqrt m}.\]<p>La constante \(\alpha_m\) corrige el sesgo y el error relativo \(1{,}04/\sqrt m\) lo derivaron Flajolet y coautores. Para pocos elementos (\(\hat n\le2{,}5m\) y con registros en 0) se usa el conteo lineal \(m\ln(m/V)\), con \(V\) registros vacíos.</p></div></details><p>Dos HyperLogLog del mismo tamaño se <b>unen</b> tomando el máximo registro a registro: así se cuentan los usuarios distintos de toda la semana juntando los de cada día, algo imposible con conteos exactos sin guardar los identificadores. Redis, BigQuery (<code>APPROX_COUNT_DISTINCT</code>) y Spark (<code>approx_count_distinct</code>) lo usan.</p><div class="ojo"><b>Ojo.</b> Los sketches dependen de un hash de buena calidad. Un hash malo (por ejemplo, <code>x % m</code> sobre identificadores consecutivos) rompe los supuestos de uniformidad y los errores dejan de cumplir las cotas.</div><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>HyperLogLog con distintos números de registros: el error típico baja como 1/√m.</div><textarea class="code" rows="19" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(2)
+usuarios = rng.integers(0, 60_000, 200_000)
+real = len(np.unique(usuarios))
+h = (mezcla(usuarios) &gt;&gt; np.uint64(32)).astype(np.int64)    # 32 bits de hash
+for p in [6, 8, 10, 12]:
+    m = 2**p
+    idx, resto = h &gt;&gt; (32 - p), h &amp; ((1 &lt;&lt; (32 - p)) - 1)
+    rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1   # posición del primer 1
+    M = np.zeros(m, dtype=np.int64); np.maximum.at(M, idx, rho)
+    est = 0.7213 / (1 + 1.079 / m) * m * m / np.sum(2.0 ** -M)
+    print(f&#x27;m = {m:5d}: estimación {est:8.0f}, error {100 * (est / real - 1):+.1f} %  (típico ±{104 / np.sqrt(m):.1f} %)&#x27;)
+print(&#x27;distintos reales:&#x27;, real)</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="sketches-1" data-orden="1" data-rt="0.001" data-pista="w = ceil(e/ε), d = ceil(ln(1/δ))."><div class="en"><span class="pill">Ejercicio 1</span><p>Dimensiona un Count-Min Sketch con \(\varepsilon=0{,}001\) y \(\delta=0{,}01\): calcula \(w\), \(d\) y la memoria en KB con contadores de 4 bytes. Guarda <code>[w, d, kb]</code>.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">eps, delta = 0.001, 0.01
+w = ...
+d = ...
+kb = w * d * 4 / 1024
+resultado = [w, d, kb]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>eps, delta = 0.001, 0.01
+w = int(np.ceil(np.e / eps))
+d = int(np.ceil(np.log(1 / delta)))
+kb = w * d * 4 / 1024
+resultado = [w, d, kb]</code></pre></div><script type="text/plain" class="solcode">
+eps, delta = 0.001, 0.01
+w = int(np.ceil(np.e / eps))
+d = int(np.ceil(np.log(1 / delta)))
+kb = w * d * 4 / 1024
+resultado = [w, d, kb]</script></div><div class="ej" data-tipo="py" data-id="sketches-2" data-orden="1" data-rt="0.001" data-pista="np.add.at(tabla[j], col[j], 1) suma 1 en cada columna de la fila j (también cuando se repite)."><div class="en"><span class="pill">Ejercicio 2</span><p>Implementa el Count-Min Sketch sobre 200.000 visitas con distribución de Zipf. Llena la tabla (usa <code>np.add.at</code>), estima la frecuencia de cada página que apareció y compárala con la real. Guarda <code>[nunca_subestima, fraccion_dentro_de_la_cota, error_maximo, eps_N]</code>.</p></div><textarea class="code" rows="20" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">rng = np.random.default_rng(1)
+flujo = rng.zipf(1.3, 200_000) % 100_000      # 200.000 visitas a páginas; unas pocas muy visitadas
+N = len(flujo)
+eps, delta = 0.001, 0.01
+w, d = int(np.ceil(np.e / eps)), int(np.ceil(np.log(1 / delta)))
+P = 2_147_483_647
+A, B = rng.integers(1, P, d), rng.integers(0, P, d)   # una función de hash por fila (se sortean después del flujo)
+def columnas(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * x[None, :] + B[:, None]) % P) % w
+tabla = np.zeros((d, w), dtype=np.int64)
+col = columnas(flujo)
+for j in range(d):
+    ...
+reales = np.bincount(flujo)
+ids = np.unique(flujo)
+est = tabla[np.arange(d)[:, None], columnas(ids)].min(axis=0)
+err = est - reales[ids]
+resultado = [bool((err &gt;= 0).all()), (err &lt;= eps * N).mean(), err.max(), eps * N]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>rng = np.random.default_rng(1)
+flujo = rng.zipf(1.3, 200_000) % 100_000      # 200.000 visitas a páginas; unas pocas muy visitadas
+N = len(flujo)
+eps, delta = 0.001, 0.01
+w, d = int(np.ceil(np.e / eps)), int(np.ceil(np.log(1 / delta)))
+P = 2_147_483_647
+A, B = rng.integers(1, P, d), rng.integers(0, P, d)   # una función de hash por fila (se sortean después del flujo)
+def columnas(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * x[None, :] + B[:, None]) % P) % w
+tabla = np.zeros((d, w), dtype=np.int64)
+col = columnas(flujo)
+for j in range(d):
+    np.add.at(tabla[j], col[j], 1)
+reales = np.bincount(flujo)
+ids = np.unique(flujo)
+est = tabla[np.arange(d)[:, None], columnas(ids)].min(axis=0)
+err = est - reales[ids]
+resultado = [bool((err &gt;= 0).all()), (err &lt;= eps * N).mean(), err.max(), eps * N]</code></pre></div><script type="text/plain" class="solcode">
+rng = np.random.default_rng(1)
+flujo = rng.zipf(1.3, 200_000) % 100_000      # 200.000 visitas a páginas; unas pocas muy visitadas
+N = len(flujo)
+eps, delta = 0.001, 0.01
+w, d = int(np.ceil(np.e / eps)), int(np.ceil(np.log(1 / delta)))
+P = 2_147_483_647
+A, B = rng.integers(1, P, d), rng.integers(0, P, d)   # una función de hash por fila (se sortean después del flujo)
+def columnas(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * x[None, :] + B[:, None]) % P) % w
+tabla = np.zeros((d, w), dtype=np.int64)
+col = columnas(flujo)
+for j in range(d):
+    np.add.at(tabla[j], col[j], 1)
+reales = np.bincount(flujo)
+ids = np.unique(flujo)
+est = tabla[np.arange(d)[:, None], columnas(ids)].min(axis=0)
+err = est - reales[ids]
+resultado = [bool((err >= 0).all()), (err <= eps * N).mean(), err.max(), eps * N]</script></div><div class="ej" data-tipo="py" data-id="sketches-3" data-orden="1" data-rt="1e-06" data-pista="est = alfa·m²/Σ 2^(−M_j)."><div class="en"><span class="pill">Ejercicio 3</span><p>Implementa HyperLogLog con \(p=10\) (1.024 registros) sobre 200.000 visitas de usuarios: el registro es <code>h &gt;&gt; (32 - p)</code> y \(\rho\) sale de los \(32-p\) bits restantes (con <code>np.frexp</code>, que da el número de bits de un entero). Guarda <code>[distintos_reales, estimacion, error_relativo]</code>.</p></div><textarea class="code" rows="19" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(2)
+usuarios = rng.integers(0, 60_000, 200_000)
+real = len(np.unique(usuarios))
+p = 10; m = 2**p
+h = (mezcla(usuarios) &gt;&gt; np.uint64(32)).astype(np.int64)
+idx, resto = h &gt;&gt; (32 - p), h &amp; ((1 &lt;&lt; (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+np.maximum.at(M, idx, rho)
+alfa = 0.7213 / (1 + 1.079 / m)
+est = ...
+resultado = [real, est, est / real - 1]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(2)
+usuarios = rng.integers(0, 60_000, 200_000)
+real = len(np.unique(usuarios))
+p = 10; m = 2**p
+h = (mezcla(usuarios) &gt;&gt; np.uint64(32)).astype(np.int64)
+idx, resto = h &gt;&gt; (32 - p), h &amp; ((1 &lt;&lt; (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+np.maximum.at(M, idx, rho)
+alfa = 0.7213 / (1 + 1.079 / m)
+est = alfa * m * m / np.sum(2.0 ** -M)
+resultado = [real, est, est / real - 1]</code></pre></div><script type="text/plain" class="solcode">
+def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z >> np.uint64(31))
+rng = np.random.default_rng(2)
+usuarios = rng.integers(0, 60_000, 200_000)
+real = len(np.unique(usuarios))
+p = 10; m = 2**p
+h = (mezcla(usuarios) >> np.uint64(32)).astype(np.int64)
+idx, resto = h >> (32 - p), h & ((1 << (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+np.maximum.at(M, idx, rho)
+alfa = 0.7213 / (1 + 1.079 / m)
+est = alfa * m * m / np.sum(2.0 ** -M)
+resultado = [real, est, est / real - 1]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Un Count-Min Sketch tiene \(w=2719\), \(d=5\) y ha visto \(N=10^7\) eventos. Una página tiene frecuencia estimada 15.000. ¿Qué puedes asegurar sobre su frecuencia real?<details class="pauta"><summary>Ver pauta</summary><div>Que está entre \(15000-\varepsilon N\) y 15.000 con probabilidad al menos \(1-\delta\), con \(\varepsilon=e/w\approx0{,}001\) y \(\delta=e^{-5}\approx0{,}0067\): entre unos 5.000 y 15.000. Nunca es mayor que 15.000. Para elementos raros la cota es poco útil.</div></details></li><li>¿Cuántos registros necesita un HyperLogLog para un error relativo típico de 2 %? ¿Cuánta memoria con 6 bits por registro? ¿Y si quieres 0,5 %?<details class="pauta"><summary>Ver pauta</summary><div>\(1{,}04/\sqrt m=0{,}02\Rightarrow m=2704\), y como debe ser potencia de 2, \(m=4096\) (3 KB). Para 0,5 %: \(m\ge43264\), o sea \(2^{16}=65536\) registros (48 KB). Cuadruplicar la precisión cuesta 16 veces la memoria.</div></details></li><li>Demuestra que si \(U\) es un entero de \(b\) bits uniforme, \(P(\rho\ge r)=2^{-(r-1)}\), y explica por qué el máximo de \(\rho\) entre \(n\) valores distintos crece como \(\log_2n\).<details class="pauta"><summary>Ver pauta</summary><div>\(\rho\ge r\) exige que los primeros \(r-1\) bits sean 0; cada uno lo es con probabilidad 1/2 de forma independiente: \(2^{-(r-1)}\). Con \(n\) valores, \(P(\max\rho&lt;r)=(1-2^{-(r-1)})^n\approx\exp(-n2^{-(r-1)})\), que pasa de casi 0 a casi 1 cuando \(2^{r-1}\) cruza \(n\), es decir en \(r\approx\log_2n+1\).</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Puede un Count-Min Sketch subestimar una frecuencia?<details class="pauta"><summary>Respuesta</summary><div>No: los choques solo suman.</div></details></li><li>¿Cómo se unen dos HyperLogLog?<details class="pauta"><summary>Respuesta</summary><div>Tomando el máximo de cada registro.</div></details></li><li>¿Por qué el Count-Min sirve para los más frecuentes pero no para los raros?<details class="pauta"><summary>Respuesta</summary><div>Porque su error es relativo al total N, que es pequeño frente a las frecuencias grandes y enorme frente a las chicas.</div></details></li></ol></div></div></details><details class="lec" id="distribuidos"><summary><span class="num">14</span><span>Datos distribuidos: CAP, quórums, relojes vectoriales y hashing consistente</span><i class="chev">›</i></summary><div class="panel"><div class="caja"><b>Ideas clave.</b><ul><li>El teorema <b>CAP</b> (conjetura de Brewer en 2000, demostrada por Gilbert y Lynch en 2002): si la red se parte, un sistema replicado debe elegir entre responder siempre (disponibilidad) o responder solo lo más reciente (consistencia linealizable).</li><li>Con \(N\) réplicas, si cada escritura espera a \(W\) y cada lectura consulta \(R\), \(R+W&gt;N\) garantiza que toda lectura toque al menos una réplica con la última escritura.</li><li>Sin un reloj global, los <b>relojes vectoriales</b> dicen si un evento ocurrió antes que otro o si fueron concurrentes (y hay un conflicto que resolver).</li><li>El <b>hashing consistente</b> (Karger y coautores, 1997) reparte llaves en un anillo: al agregar un nodo se mueve solo la fracción \(\approx1/(n+1)\) de las llaves, en vez de casi todas.</li></ul></div><h3>CAP y PACELC</h3><p>En el teorema CAP, consistencia significa <b>linealizabilidad</b>: el sistema se comporta como si hubiera una sola copia y cada operación ocurriera en un instante. Durante una partición de red, un nodo que no puede hablar con los demás debe elegir entre contestar (quizás con un dato viejo) o negarse. Abadi (2012) lo completó con PACELC: si hay partición (P), se elige entre disponibilidad (A) y consistencia (C); si no (E, <i>else</i>), entre latencia (L) y consistencia (C), porque esperar a otras réplicas siempre cuesta tiempo. Dynamo y Cassandra son PA/EL por defecto; las bases que replican con consenso (Spanner, etcd) son PC/EC.</p><div class="tw"><table><thead><tr><th>modelo de consistencia</th><th>garantiza</th></tr></thead><tbody><tr><td>linealizable</td><td>cada lectura ve la última escritura confirmada, como con una sola copia</td></tr><tr><td>secuencial</td><td>todos ven las operaciones en el mismo orden, que respeta el de cada cliente</td></tr><tr><td>causal</td><td>si A pudo influir en B, todos ven A antes que B; lo concurrente puede verse en distinto orden</td></tr><tr><td>leer tus escrituras</td><td>un cliente siempre ve lo que él mismo escribió</td></tr><tr><td>eventual</td><td>si dejan de llegar escrituras, todas las réplicas terminan iguales</td></tr></tbody></table></div><h3>Quórums</h3><details class="deriv"><summary>✍️ Derivación: R + W > N y la probabilidad de leer un dato viejo</summary><div><p>Una escritura quedó en un conjunto \(Q_W\) de \(W\) réplicas y una lectura consulta \(Q_R\) de \(R\). Si \(R+W&gt;N\), por el principio del palomar \(|Q_R\cap Q_W|\ge R+W-N\ge1\): la lectura ve la versión nueva (y elige la de mayor número de versión). Si además \(W&gt;N/2\), dos escrituras siempre comparten una réplica, que puede ordenarlas.</p><p>Si \(R+W\le N\) y las réplicas de la lectura se eligen al azar, la lectura es vieja cuando \(Q_R\) cae entero fuera de \(Q_W\):</p>\[P(\text{lectura vieja}) = \binom{N-W}{R}\Big/\binom{N}{R}.\]<p>Con \(N=3, R=W=1\): \(\binom21/\binom31=2/3\). Con \(N=5, R=W=2\): \(\binom32/\binom52=3/10\). (Es el peor caso, justo después de escribir; con el tiempo la replicación de fondo propaga la escritura y la probabilidad baja.) Dynamo (DeCandia y coautores, 2007) usaba típicamente \((N,R,W)=(3,2,2)\).</p></div></details><h3>Relojes vectoriales</h3><p>Cada uno de los \(n\) procesos mantiene un vector \(V\) de \(n\) contadores (Fidge y Mattern, 1988). En cada evento propio, el proceso \(i\) suma 1 a \(V[i]\); al recibir un mensaje con el vector \(U\), toma \(V\leftarrow\max(V,U)\) componente a componente y luego suma 1 a \(V[i]\). Entonces:</p>\[a\to b\ (\text{a ocurrió antes que b})\iff V_a\le V_b\ \text{componente a componente y } V_a\ne V_b.\]<p>Si ni \(V_a\le V_b\) ni \(V_b\le V_a\), los eventos son <b>concurrentes</b>: dos escrituras concurrentes son un conflicto. Se resuelve con "gana la última escritura" (pierde datos), devolviendo ambas versiones a la aplicación, o con <b>CRDT</b> (Shapiro y coautores, 2011), estructuras cuya fusión es asociativa, conmutativa e idempotente, como un contador que guarda un conteo por réplica y se fusiona con el máximo por componente.</p><h3>Hashing consistente</h3><p>Con \(h(k)\bmod n\), pasar de \(n\) a \(n+1\) nodos mueve casi todas las llaves: una llave se queda solo si \(h\bmod n=h\bmod(n+1)\), lo que por el teorema chino del resto ocurre en \(n\) de cada \(n(n+1)\) valores, una fracción \(1/(n+1)\). En el hashing consistente, nodos y llaves se ubican en un anillo (los valores del hash) y cada llave pertenece al primer nodo que la sigue en el anillo. Un nodo nuevo solo le quita llaves a su vecino: se mueve la fracción esperada \(1/(n+1)\). Con un solo punto por nodo los arcos son muy desiguales (el arco más largo mide en promedio cerca de \(\ln n/n\) del anillo, no \(1/n\)); por eso cada nodo se ubica en cientos de puntos <b>virtuales</b>.</p><div class="ojo"><b>Ojo.</b> "Consistencia" significa cosas distintas en CAP (linealizabilidad) y en ACID (que una transacción respete las reglas de integridad de la base). Y la consistencia eventual no dice cuánto tarda: en un sistema con mucha carga, "eventual" pueden ser segundos o minutos.</div><div class="ej demo" data-tipo="py"><div class="en"><span class="pill">Ejemplo</span>Comparar relojes vectoriales.</div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">def compara(a, b):
+    a, b = np.array(a), np.array(b)
+    if (a == b).all(): return &#x27;iguales&#x27;
+    if (a &lt;= b).all(): return &#x27;a antes que b&#x27;
+    if (b &lt;= a).all(): return &#x27;b antes que a&#x27;
+    return &#x27;concurrentes: conflicto&#x27;
+print(compara([2, 0, 1], [3, 1, 1]))
+print(compara([2, 1, 0], [1, 0, 3]))</textarea><div class="bts"><button class="pri" data-a="run">▶ Ejecutar</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div></div><div class="ej" data-tipo="py" data-id="distribuidos-1" data-orden="1" data-rt="0.001" data-pista="p_vieja = comb(N − W, R)/comb(N, R)."><div class="en"><span class="pill">Ejercicio 1</span><p>Con \(N=5\) réplicas, cuenta las configuraciones \((R,W)\) con \(1\le R,W\le5\) que cumplen \(R+W&gt;N\), y cuántas cumplen además \(W&gt;N/2\). Calcula también la probabilidad de lectura vieja (justo después de escribir) para \(N=3,R=W=1\) y \(N=5,R=W=2\). Guarda las cuatro cifras.</p></div><textarea class="code" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">from math import comb
+N = 5
+cfg = [(R, W) for R in range(1, N + 1) for W in range(1, N + 1)]
+fuertes = ...
+fuertes_w = ...
+def p_vieja(N, R, W):
+    return ...
+resultado = [fuertes, fuertes_w, p_vieja(3, 1, 1), p_vieja(5, 2, 2)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>from math import comb
+N = 5
+cfg = [(R, W) for R in range(1, N + 1) for W in range(1, N + 1)]
+fuertes = sum(R + W &gt; N for R, W in cfg)
+fuertes_w = sum(R + W &gt; N and 2 * W &gt; N for R, W in cfg)
+def p_vieja(N, R, W):
+    return comb(N - W, R) / comb(N, R)
+resultado = [fuertes, fuertes_w, p_vieja(3, 1, 1), p_vieja(5, 2, 2)]</code></pre></div><script type="text/plain" class="solcode">
+from math import comb
+N = 5
+cfg = [(R, W) for R in range(1, N + 1) for W in range(1, N + 1)]
+fuertes = sum(R + W > N for R, W in cfg)
+fuertes_w = sum(R + W > N and 2 * W > N for R, W in cfg)
+def p_vieja(N, R, W):
+    return comb(N - W, R) / comb(N, R)
+resultado = [fuertes, fuertes_w, p_vieja(3, 1, 1), p_vieja(5, 2, 2)]</script></div><div class="ej" data-tipo="py" data-id="distribuidos-2" data-orden="1" data-rt="0.001" data-pista="despues: lo mismo con p11 y d11; la fracción es np.mean(antes != despues)."><div class="en"><span class="pill">Ejercicio 2</span><p>Reparte 10.000 llaves entre 10 nodos y pasa a 11. Calcula la fracción de llaves que cambian de nodo con <code>h % n</code>, con un anillo de 1 punto por nodo y con un anillo de 100 puntos virtuales por nodo. Guarda las tres fracciones.</p></div><textarea class="code" rows="18" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">import hashlib, bisect
+def h(s): return int(hashlib.md5(s.encode()).hexdigest()[:8], 16)       # hash estable de 32 bits
+llaves = [h(f&#x27;usuario{i}&#x27;) for i in range(10_000)]
+def anillo(n, virtuales):
+    puntos = sorted((h(f&#x27;nodo{j}#{r}&#x27;), j) for j in range(n) for r in range(virtuales))
+    return [p for p, _ in puntos], [j for _, j in puntos]
+def asignar(pos, dueno, x):
+    return dueno[bisect.bisect(pos, x) % len(pos)]   # el primer punto del anillo después de x (dando la vuelta)
+x = np.array(llaves)
+mod = np.mean(x % 10 != x % 11)
+def fraccion_movida(virtuales):
+    p10, d10 = anillo(10, virtuales)
+    p11, d11 = anillo(11, virtuales)
+    antes = np.array([asignar(p10, d10, k) for k in llaves])
+    despues = ...
+    return ...
+resultado = [mod, fraccion_movida(1), fraccion_movida(100)]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>import hashlib, bisect
+def h(s): return int(hashlib.md5(s.encode()).hexdigest()[:8], 16)       # hash estable de 32 bits
+llaves = [h(f&#x27;usuario{i}&#x27;) for i in range(10_000)]
+def anillo(n, virtuales):
+    puntos = sorted((h(f&#x27;nodo{j}#{r}&#x27;), j) for j in range(n) for r in range(virtuales))
+    return [p for p, _ in puntos], [j for _, j in puntos]
+def asignar(pos, dueno, x):
+    return dueno[bisect.bisect(pos, x) % len(pos)]   # el primer punto del anillo después de x (dando la vuelta)
+x = np.array(llaves)
+mod = np.mean(x % 10 != x % 11)
+def fraccion_movida(virtuales):
+    p10, d10 = anillo(10, virtuales)
+    p11, d11 = anillo(11, virtuales)
+    antes = np.array([asignar(p10, d10, k) for k in llaves])
+    despues = np.array([asignar(p11, d11, k) for k in llaves])
+    return np.mean(antes != despues)
+resultado = [mod, fraccion_movida(1), fraccion_movida(100)]</code></pre></div><script type="text/plain" class="solcode">
+import hashlib, bisect
+def h(s): return int(hashlib.md5(s.encode()).hexdigest()[:8], 16)       # hash estable de 32 bits
+llaves = [h(f'usuario{i}') for i in range(10_000)]
+def anillo(n, virtuales):
+    puntos = sorted((h(f'nodo{j}#{r}'), j) for j in range(n) for r in range(virtuales))
+    return [p for p, _ in puntos], [j for _, j in puntos]
+def asignar(pos, dueno, x):
+    return dueno[bisect.bisect(pos, x) % len(pos)]   # el primer punto del anillo después de x (dando la vuelta)
+x = np.array(llaves)
+mod = np.mean(x % 10 != x % 11)
+def fraccion_movida(virtuales):
+    p10, d10 = anillo(10, virtuales)
+    p11, d11 = anillo(11, virtuales)
+    antes = np.array([asignar(p10, d10, k) for k in llaves])
+    despues = np.array([asignar(p11, d11, k) for k in llaves])
+    return np.mean(antes != despues)
+resultado = [mod, fraccion_movida(1), fraccion_movida(100)]</script></div><div class="ej" data-tipo="py" data-id="distribuidos-3" data-orden="1" data-rt="0.001" data-pista="Primero revisa si son iguales; después si a ≤ b en todo, o b ≤ a en todo; si no, son concurrentes."><div class="en"><span class="pill">Ejercicio 3</span><p>Implementa la comparación de relojes vectoriales y clasifica estos cuatro pares \((a, b)\) como <code>&#x27;antes&#x27;</code> (a ocurrió antes que b), <code>&#x27;despues&#x27;</code>, <code>&#x27;concurrentes&#x27;</code> o <code>&#x27;iguales&#x27;</code>. Guarda la lista de cuatro textos.</p></div><textarea class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">pares = [([1, 2, 0], [2, 2, 1]), ([3, 0, 0], [2, 4, 0]), ([2, 2, 2], [2, 2, 2]), ([4, 1, 3], [1, 1, 2])]
+def relacion(a, b):
+    a, b = np.array(a), np.array(b)
+    ...
+resultado = [relacion(a, b) for a, b in pares]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>pares = [([1, 2, 0], [2, 2, 1]), ([3, 0, 0], [2, 4, 0]), ([2, 2, 2], [2, 2, 2]), ([4, 1, 3], [1, 1, 2])]
+def relacion(a, b):
+    a, b = np.array(a), np.array(b)
+    if (a == b).all(): return &#x27;iguales&#x27;
+    if (a &lt;= b).all(): return &#x27;antes&#x27;
+    if (b &lt;= a).all(): return &#x27;despues&#x27;
+    return &#x27;concurrentes&#x27;
+resultado = [relacion(a, b) for a, b in pares]</code></pre></div><script type="text/plain" class="solcode">
+pares = [([1, 2, 0], [2, 2, 1]), ([3, 0, 0], [2, 4, 0]), ([2, 2, 2], [2, 2, 2]), ([4, 1, 3], [1, 1, 2])]
+def relacion(a, b):
+    a, b = np.array(a), np.array(b)
+    if (a == b).all(): return 'iguales'
+    if (a <= b).all(): return 'antes'
+    if (b <= a).all(): return 'despues'
+    return 'concurrentes'
+resultado = [relacion(a, b) for a, b in pares]</script></div><div class="prop"><h4>✏️ Ejercicios propuestos</h4><ol><li>Una base con \(N=3\) quiere tolerar la caída de una réplica tanto para leer como para escribir, sin perder la garantía \(R+W&gt;N\). ¿Qué \((R,W)\) eliges? ¿Y si las lecturas son 100 veces más frecuentes que las escrituras y la latencia de lectura es lo que más importa?<details class="pauta"><summary>Ver pauta</summary><div>Con una réplica caída quedan 2, así que \(R,W\le2\) y \(R+W&gt;3\): \((2,2)\). Si las lecturas mandan, \((R,W)=(1,3)\) lee de una sola réplica pero las escrituras fallan si cae cualquiera: es el precio. Otra opción es aceptar \((1,2)\) y consistencia eventual.</div></details></li><li>En un sistema con relojes vectoriales de 3 procesos, P1 escribe (vector [1,0,0]) y le envía el dato a P2; P2 lo recibe (ese es su primer evento); P3, sin recibir nada, escribe. Da los vectores de los tres eventos y di qué pares son concurrentes.<details class="pauta"><summary>Ver pauta</summary><div>P1: [1,0,0]. P2 al recibir: \(\max([0,0,0],[1,0,0])=[1,0,0]\) y suma 1 propio: [1,1,0]. P3: [0,0,1]. P1 → P2 (antes). P3 es concurrente con ambos: [0,0,1] no es ≤ ni ≥ que [1,0,0] ni que [1,1,0].</div></details></li><li>Explica con el teorema chino del resto por qué, con <code>h % n</code>, pasar de 10 a 11 nodos mueve el 90,9 % de las llaves.<details class="pauta"><summary>Ver pauta</summary><div>El par \((h\bmod10,\ h\bmod11)\) determina \(h\bmod110\) (10 y 11 son coprimos). La llave no se mueve si ambos restos son iguales a un \(b\in\{0,\dots,9\}\): 10 de los 110 restos posibles. Con hash uniforme, se queda el \(10/110=1/11\) y se mueve el \(10/11\approx90{,}9\,\%\).</div></details></li></ol></div><div class="prop"><h4>✅ Check: ¿quedó claro?</h4><ol><li>¿Qué obliga a elegir el teorema CAP?<details class="pauta"><summary>Respuesta</summary><div>Durante una partición de red, entre disponibilidad y consistencia linealizable.</div></details></li><li>¿Por qué R + W > N evita lecturas viejas?<details class="pauta"><summary>Respuesta</summary><div>Porque todo conjunto de lectura comparte al menos una réplica con todo conjunto de escritura.</div></details></li><li>¿Para qué sirven los nodos virtuales en hashing consistente?<details class="pauta"><summary>Respuesta</summary><div>Para repartir la carga parejo: con un solo punto por nodo los arcos del anillo son muy desiguales.</div></details></li></ol></div></div></details><details class="lec" id="controles-escala"><summary><span class="num">15</span><span>Problemas tipo control</span><i class="chev">›</i></summary><div class="panel"><p>Problemas largos que mezclan varias lecciones. Resuélvelos en papel (con calculadora) antes de abrir la pauta.</p><div class="control"><h4>📝 Problema 1: un join con una llave caliente</h4><p>Hay que unir \(2\cdot10^9\) clics (50 bytes cada uno) con \(5\cdot10^6\) usuarios (100 bytes cada uno) en un clúster de 500 mapeadores y 200 reductores.</p><ol type="a"><li>Compara los bytes que mueve un join de reducción y uno de mapa (broadcast). ¿Cuál eliges?</li><li>El usuario más activo (un robot) genera el 4 % de los clics. ¿Cuánto más tarda el reductor que lo recibe respecto de uno con carga promedio? ¿Qué harías?</li><li>Después de arreglar el desbalance, el 10 % del tiempo total es una etapa final que corre en una sola máquina. ¿Cuál es la aceleración máxima que puedes esperar respecto de una máquina, y cuánto se obtiene con 200 reductores?</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li>Reducción: \(2\cdot10^9\cdot50+5\cdot10^6\cdot100=100{,}5\) GB. Mapa: \(500\cdot5\cdot10^6\cdot100=250\) GB copiados (500 MB en la memoria de cada mapeador). Aquí conviene el de reducción: la tabla "chica" no es tan chica frente al número de máquinas. (Una variante es filtrar primero los usuarios que aparecen en los clics, o hacer broadcast solo si la tabla baja de unos cientos de MB en total.)</li><li>La carga promedio de un reductor es \(1/200=0{,}5\,\%\) de los clics; el del robot recibe al menos el 4 %: 8 veces más, y el trabajo termina cuando termina él. Se sala la llave: con 16 sales, cada pedazo tiene 0,25 % y el usuario se replica 16 veces en el lado de usuarios (16 filas, despreciable). O se filtra el robot si no debe contarse.</li><li>Amdahl con \(1-p=0{,}1\): máximo \(10\)×. Con 200: \(1/(0{,}1+0{,}9/200)\approx9{,}57\)×. Más máquinas casi no ayudan: hay que paralelizar la etapa final.</li></ol></div></details></div><div class="control"><h4>📝 Problema 2: dimensionar estructuras de flujo</h4><p>Un servicio recibe \(5\cdot10^7\) eventos al día.</p><ol type="a"><li>Para descartar eventos repetidos se usa un filtro de Bloom con 0,1 % de falsos positivos. ¿Cuántos bits y funciones de hash necesita? ¿Qué significa un falso positivo aquí?</li><li>Para encontrar las páginas más visitadas se usa un Count-Min Sketch con error a lo más \(10^{-4}N\) con probabilidad 99,9 %. Dimensiónalo y calcula su memoria con contadores de 4 bytes.</li><li>Para contar usuarios distintos por día con 1 % de error típico se usa HyperLogLog. ¿Cuántos registros? ¿Cómo obtienes los distintos de la semana sin volver a leer los eventos?</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li>\(m=-n\ln\varepsilon/(\ln2)^2=5\cdot10^7\cdot6{,}908/0{,}4805\approx7{,}19\cdot10^8\) bits \(\approx89{,}9\) MB, con \(k=(m/n)\ln2\approx10\). Un falso positivo es un evento nuevo que se descarta como si fuera repetido: se pierde 1 de cada 1.000 eventos nuevos.</li><li>\(w=\lceil e/10^{-4}\rceil=27.183\), \(d=\lceil\ln1000\rceil=7\): \(27.183\cdot7\cdot4\) bytes \(\approx743\) KB. El error es a lo más \(10^{-4}\cdot5\cdot10^7=5000\) visitas, despreciable para las páginas más vistas.</li><li>\((1{,}04/0{,}01)^2=10.816\), redondeado a \(2^{14}=16.384\) registros (12 KB con 6 bits). Los de la semana: máximo registro a registro de los 7 HyperLogLog diarios (es la unión de los conjuntos). Sumar los conteos diarios contaría dos veces a quien vuelve.</li></ol></div></details></div><div class="control"><h4>📝 Problema 3: un almacén replicado</h4><p>Una cadena de farmacias analiza ventas con dimensiones fecha (día, mes, año), local (local, comuna, región) y producto (producto, categoría). Los datos se replican en \(N=3\) nodos.</p><ol type="a"><li>Declara la granularidad de la tabla de hechos y dos medidas aditivas. ¿El margen porcentual es aditivo? ¿Cómo lo calculas por región?</li><li>¿Cuántas agrupaciones tiene el cubo completo con las jerarquías? ¿Desde cuál se obtienen por roll-up todas las de nivel mes, región o categoría?</li><li>Con \((R,W)=(1,2)\), ¿cuál es la probabilidad de leer un dato viejo justo después de una escritura? ¿Y con \((2,2)\)? ¿Qué pierdes con la segunda?</li></ol><details class="pauta"><summary>Ver pauta completa</summary><div><ol type="a"><li>Una fila por producto en una boleta (línea de venta). Medidas aditivas: unidades, ingreso, costo. El margen porcentual no es aditivo: por región se calcula \((\sum\text{ingreso}-\sum\text{costo})/\sum\text{ingreso}\), nunca promediando márgenes de locales.</li><li>\((3+1)(3+1)(2+1)=48\). Desde (mes, región, categoría): agrega más arriba en cada jerarquía (año, todo; todo; todo) sin volver al detalle.</li><li>\(\binom{3-2}{1}/\binom31=1/3\). Con \((2,2)\), \(R+W=4&gt;3\) y la probabilidad es 0. Se pierde latencia en cada lectura (esperar a dos réplicas) y, si caen dos nodos, ya no se puede leer ni escribir.</li></ol></div></details></div></div></details><details class="lec lab" id="lab-escala"><summary><span class="num">16</span><span>Laboratorio: un día de visitas a un sitio web, sin cargarlo entero</span><i class="chev">›</i></summary><div class="panel"><p><b>La pregunta.</b> Un sitio de noticias registra cada visita: segundo del día, usuario, página y duración. Te piden un resumen del día: las páginas más vistas y su duración media, cuántos usuarios distintos hubo y la hora punta. Imagina que son 300 millones de eventos repartidos en muchas máquinas: aquí son 300.000 en 10 trozos, para que veas cada técnica y la compares con la respuesta exacta.</p><p class="pasos"><b>Practicas:</b> agregación combinable por partes, medir el shuffle con y sin combinador, desbalance y sal, HyperLogLog, Count-Min Sketch para los más frecuentes y ventanas de una hora.</p><div class="caja">No hay modelo que validar: la validación aquí es comparar cada aproximación con el cálculo exacto, que en la vida real no podrías hacer. Así sabes cuánto confiar en ella.</div><p class="nota">Cada paso se abre cuando resuelves el anterior y ya trae listo tu trabajo previo, como un cuaderno. Intenta cada paso sin mirar la solución: así lo puedes subir a tu GitHub como trabajo propio.</p><div class="ej" data-tipo="py" data-id="lab-escala-1" data-orden="0" data-rt="0.001" data-pista="suma = suma.add(g.sum(), fill_value=0) y lo mismo con g.count() para cuenta."><div class="en"><span class="pill">Paso 1 de 6</span><p>Paso 1. Recorre los <code>trozos</code> y acumula, por página, la suma de duraciones y el número de visitas (con <code>Series.add(..., fill_value=0)</code>). Arma <code>resumen</code> con columnas <code>visitas</code> y <code>duracion_media</code> y guarda las 5 páginas con más visitas. Ningún trozo conoce el total: solo se combinan sumas y conteos.</p></div><textarea class="code" rows="21" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    ...
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+resultado = resumen.nlargest(5, &#x27;visitas&#x27;)</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+resultado = resumen.nlargest(5, &#x27;visitas&#x27;)</code></pre></div><script type="text/plain" class="solcode">
+def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z >> np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({'seg': seg, 'usuario': usuario, 'pagina': pagina, 'duracion': duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby('pagina')['duracion']
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({'visitas': cuenta, 'duracion_media': suma / cuenta})
+resultado = resumen.nlargest(5, 'visitas')</script></div><div class="ej" data-tipo="py" data-id="lab-escala-2" data-orden="1" data-rt="0.001" data-pista="Sin combinador, un par por evento; con combinador, uno por página distinta en cada trozo."><div class="en"><span class="pill">Paso 2 de 6</span><p>Paso 2. Si cada trozo fuera un mapeador que cuenta visitas por página, ¿cuántos pares (página, conteo) cruzarían la red sin combinador y con combinador? Guarda <code>[sin, con, ahorro]</code>, con el ahorro como fracción.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+sin = ...
+con = ...
+resultado = [sin, con, 1 - con / sin]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+sin = n
+con = sum(t[&#x27;pagina&#x27;].nunique() for t in trozos)
+resultado = [sin, con, 1 - con / sin]</code></pre></div><script type="text/plain" class="solcode">
+def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z >> np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({'seg': seg, 'usuario': usuario, 'pagina': pagina, 'duracion': duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby('pagina')['duracion']
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({'visitas': cuenta, 'duracion_media': suma / cuenta})
+sin = n
+con = sum(t['pagina'].nunique() for t in trozos)
+resultado = [sin, con, 1 - con / sin]</script></div><div class="ej" data-tipo="py" data-id="lab-escala-3" data-orden="1" data-rt="0.001" data-pista="np.where(pagina == caliente, (pagina + sal) % R, pagina % R)."><div class="en"><span class="pill">Paso 3 de 6</span><p>Paso 3. El conteo se reparte en 8 reductores con <code>pagina % 8</code>. Mide el desbalance (máximo / promedio de eventos por reductor), sala la página más visitada con <code>rng.integers(0, R, n)</code> (la sal se sortea ahora, después de los datos) y mide de nuevo. Guarda <code>[antes, despues]</code>.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+sin = n
+con = sum(t[&#x27;pagina&#x27;].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen[&#x27;visitas&#x27;].idxmax()
+sal = rng.integers(0, R, n)
+reductor = ...
+carga2 = np.bincount(reductor, minlength=R)
+resultado = [antes, carga2.max() / carga2.mean()]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+sin = n
+con = sum(t[&#x27;pagina&#x27;].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen[&#x27;visitas&#x27;].idxmax()
+sal = rng.integers(0, R, n)
+reductor = np.where(pagina == caliente, (pagina + sal) % R, pagina % R)
+carga2 = np.bincount(reductor, minlength=R)
+resultado = [antes, carga2.max() / carga2.mean()]</code></pre></div><script type="text/plain" class="solcode">
+def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z >> np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({'seg': seg, 'usuario': usuario, 'pagina': pagina, 'duracion': duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby('pagina')['duracion']
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({'visitas': cuenta, 'duracion_media': suma / cuenta})
+sin = n
+con = sum(t['pagina'].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen['visitas'].idxmax()
+sal = rng.integers(0, R, n)
+reductor = np.where(pagina == caliente, (pagina + sal) % R, pagina % R)
+carga2 = np.bincount(reductor, minlength=R)
+resultado = [antes, carga2.max() / carga2.mean()]</script></div><div class="ej" data-tipo="py" data-id="lab-escala-4" data-orden="1" data-rt="1e-06" data-pista="Falta llenar los registros: np.maximum.at(M, idx, rho)."><div class="en"><span class="pill">Paso 4 de 6</span><p>Paso 4. ¿Cuántos usuarios distintos hubo? Con HyperLogLog de \(p=14\) (16.384 registros, unos 12 KB) estima el número y compáralo con el exacto. Guarda <code>[real, estimacion, error_relativo]</code>. El error típico esperado es \(1{,}04/\sqrt{16384}\approx0{,}8\,\%\).</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+sin = n
+con = sum(t[&#x27;pagina&#x27;].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen[&#x27;visitas&#x27;].idxmax()
+sal = rng.integers(0, R, n)
+reductor = np.where(pagina == caliente, (pagina + sal) % R, pagina % R)
+carga2 = np.bincount(reductor, minlength=R)
+real = eventos[&#x27;usuario&#x27;].nunique()
+p = 14; m = 2**p
+h = (mezcla(usuario) &gt;&gt; np.uint64(32)).astype(np.int64)
+idx, resto = h &gt;&gt; (32 - p), h &amp; ((1 &lt;&lt; (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+...
+est = 0.7213 / (1 + 1.079 / m) * m * m / np.sum(2.0 ** -M)
+resultado = [real, est, est / real - 1]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+sin = n
+con = sum(t[&#x27;pagina&#x27;].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen[&#x27;visitas&#x27;].idxmax()
+sal = rng.integers(0, R, n)
+reductor = np.where(pagina == caliente, (pagina + sal) % R, pagina % R)
+carga2 = np.bincount(reductor, minlength=R)
+real = eventos[&#x27;usuario&#x27;].nunique()
+p = 14; m = 2**p
+h = (mezcla(usuario) &gt;&gt; np.uint64(32)).astype(np.int64)
+idx, resto = h &gt;&gt; (32 - p), h &amp; ((1 &lt;&lt; (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+np.maximum.at(M, idx, rho)
+est = 0.7213 / (1 + 1.079 / m) * m * m / np.sum(2.0 ** -M)
+resultado = [real, est, est / real - 1]</code></pre></div><script type="text/plain" class="solcode">
+def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z >> np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({'seg': seg, 'usuario': usuario, 'pagina': pagina, 'duracion': duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby('pagina')['duracion']
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({'visitas': cuenta, 'duracion_media': suma / cuenta})
+sin = n
+con = sum(t['pagina'].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen['visitas'].idxmax()
+sal = rng.integers(0, R, n)
+reductor = np.where(pagina == caliente, (pagina + sal) % R, pagina % R)
+carga2 = np.bincount(reductor, minlength=R)
+real = eventos['usuario'].nunique()
+p = 14; m = 2**p
+h = (mezcla(usuario) >> np.uint64(32)).astype(np.int64)
+idx, resto = h >> (32 - p), h & ((1 << (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+np.maximum.at(M, idx, rho)
+est = 0.7213 / (1 + 1.079 / m) * m * m / np.sum(2.0 ** -M)
+resultado = [real, est, est / real - 1]</script></div><div class="ej" data-tipo="py" data-id="lab-escala-5" data-orden="1" data-rt="0.001" data-pista="est_cm = tabla[np.arange(d)[:, None], columnas(ids)].min(axis=0): el mínimo entre filas."><div class="en"><span class="pill">Paso 5 de 6</span><p>Paso 5. Las 10 páginas más vistas con un Count-Min Sketch (\(\varepsilon=0{,}001\), \(\delta=0{,}01\), hashes con su propio generador). Estima la frecuencia de las 2.000 páginas posibles, toma las 10 de mayor estimación y cuenta cuántas coinciden con las 10 verdaderas. Guarda <code>[coinciden, error_maximo_top10]</code>.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+sin = n
+con = sum(t[&#x27;pagina&#x27;].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen[&#x27;visitas&#x27;].idxmax()
+sal = rng.integers(0, R, n)
+reductor = np.where(pagina == caliente, (pagina + sal) % R, pagina % R)
+carga2 = np.bincount(reductor, minlength=R)
+real = eventos[&#x27;usuario&#x27;].nunique()
+p = 14; m = 2**p
+h = (mezcla(usuario) &gt;&gt; np.uint64(32)).astype(np.int64)
+idx, resto = h &gt;&gt; (32 - p), h &amp; ((1 &lt;&lt; (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+np.maximum.at(M, idx, rho)
+est = 0.7213 / (1 + 1.079 / m) * m * m / np.sum(2.0 ** -M)
+eps, delta = 0.001, 0.01
+w, d = int(np.ceil(np.e / eps)), int(np.ceil(np.log(1 / delta)))
+P = 2_147_483_647
+rh = np.random.default_rng(99)
+A, B = rh.integers(1, P, d), rh.integers(0, P, d)
+def columnas(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * x[None, :] + B[:, None]) % P) % w
+tabla = np.zeros((d, w), dtype=np.int64)
+col = columnas(pagina)
+for j in range(d):
+    np.add.at(tabla[j], col[j], 1)
+ids = np.arange(2000)
+est_cm = ...
+top_cm = np.argsort(-est_cm, kind=&#x27;stable&#x27;)[:10]
+top_real = resumen[&#x27;visitas&#x27;].nlargest(10).index.astype(int)
+resultado = [len(set(top_cm) &amp; set(top_real)), int((est_cm[top_real] - resumen[&#x27;visitas&#x27;][top_real]).max())]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+sin = n
+con = sum(t[&#x27;pagina&#x27;].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen[&#x27;visitas&#x27;].idxmax()
+sal = rng.integers(0, R, n)
+reductor = np.where(pagina == caliente, (pagina + sal) % R, pagina % R)
+carga2 = np.bincount(reductor, minlength=R)
+real = eventos[&#x27;usuario&#x27;].nunique()
+p = 14; m = 2**p
+h = (mezcla(usuario) &gt;&gt; np.uint64(32)).astype(np.int64)
+idx, resto = h &gt;&gt; (32 - p), h &amp; ((1 &lt;&lt; (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+np.maximum.at(M, idx, rho)
+est = 0.7213 / (1 + 1.079 / m) * m * m / np.sum(2.0 ** -M)
+eps, delta = 0.001, 0.01
+w, d = int(np.ceil(np.e / eps)), int(np.ceil(np.log(1 / delta)))
+P = 2_147_483_647
+rh = np.random.default_rng(99)
+A, B = rh.integers(1, P, d), rh.integers(0, P, d)
+def columnas(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * x[None, :] + B[:, None]) % P) % w
+tabla = np.zeros((d, w), dtype=np.int64)
+col = columnas(pagina)
+for j in range(d):
+    np.add.at(tabla[j], col[j], 1)
+ids = np.arange(2000)
+est_cm = tabla[np.arange(d)[:, None], columnas(ids)].min(axis=0)
+top_cm = np.argsort(-est_cm, kind=&#x27;stable&#x27;)[:10]
+top_real = resumen[&#x27;visitas&#x27;].nlargest(10).index.astype(int)
+resultado = [len(set(top_cm) &amp; set(top_real)), int((est_cm[top_real] - resumen[&#x27;visitas&#x27;][top_real]).max())]</code></pre></div><script type="text/plain" class="solcode">
+def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z >> np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({'seg': seg, 'usuario': usuario, 'pagina': pagina, 'duracion': duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby('pagina')['duracion']
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({'visitas': cuenta, 'duracion_media': suma / cuenta})
+sin = n
+con = sum(t['pagina'].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen['visitas'].idxmax()
+sal = rng.integers(0, R, n)
+reductor = np.where(pagina == caliente, (pagina + sal) % R, pagina % R)
+carga2 = np.bincount(reductor, minlength=R)
+real = eventos['usuario'].nunique()
+p = 14; m = 2**p
+h = (mezcla(usuario) >> np.uint64(32)).astype(np.int64)
+idx, resto = h >> (32 - p), h & ((1 << (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+np.maximum.at(M, idx, rho)
+est = 0.7213 / (1 + 1.079 / m) * m * m / np.sum(2.0 ** -M)
+eps, delta = 0.001, 0.01
+w, d = int(np.ceil(np.e / eps)), int(np.ceil(np.log(1 / delta)))
+P = 2_147_483_647
+rh = np.random.default_rng(99)
+A, B = rh.integers(1, P, d), rh.integers(0, P, d)
+def columnas(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * x[None, :] + B[:, None]) % P) % w
+tabla = np.zeros((d, w), dtype=np.int64)
+col = columnas(pagina)
+for j in range(d):
+    np.add.at(tabla[j], col[j], 1)
+ids = np.arange(2000)
+est_cm = tabla[np.arange(d)[:, None], columnas(ids)].min(axis=0)
+top_cm = np.argsort(-est_cm, kind='stable')[:10]
+top_real = resumen['visitas'].nlargest(10).index.astype(int)
+resultado = [len(set(top_cm) & set(top_real)), int((est_cm[top_real] - resumen['visitas'][top_real]).max())]</script></div><div class="ej" data-tipo="py" data-id="lab-escala-6" data-orden="1" data-rt="0.001" data-pista="np.bincount(hora, minlength=24) cuenta visitas por hora."><div class="en"><span class="pill">Paso 6 de 6</span><p>Paso 6. La hora punta: cuenta las visitas en ventanas fijas de una hora (<code>seg // 3600</code>) y guarda <code>[hora_punta, visitas_en_esa_hora, razon_punta_promedio]</code>. Esa razón dice cuánta capacidad extra necesita el sistema respecto del promedio del día.</p></div><textarea class="code" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+sin = n
+con = sum(t[&#x27;pagina&#x27;].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen[&#x27;visitas&#x27;].idxmax()
+sal = rng.integers(0, R, n)
+reductor = np.where(pagina == caliente, (pagina + sal) % R, pagina % R)
+carga2 = np.bincount(reductor, minlength=R)
+real = eventos[&#x27;usuario&#x27;].nunique()
+p = 14; m = 2**p
+h = (mezcla(usuario) &gt;&gt; np.uint64(32)).astype(np.int64)
+idx, resto = h &gt;&gt; (32 - p), h &amp; ((1 &lt;&lt; (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+np.maximum.at(M, idx, rho)
+est = 0.7213 / (1 + 1.079 / m) * m * m / np.sum(2.0 ** -M)
+eps, delta = 0.001, 0.01
+w, d = int(np.ceil(np.e / eps)), int(np.ceil(np.log(1 / delta)))
+P = 2_147_483_647
+rh = np.random.default_rng(99)
+A, B = rh.integers(1, P, d), rh.integers(0, P, d)
+def columnas(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * x[None, :] + B[:, None]) % P) % w
+tabla = np.zeros((d, w), dtype=np.int64)
+col = columnas(pagina)
+for j in range(d):
+    np.add.at(tabla[j], col[j], 1)
+ids = np.arange(2000)
+est_cm = tabla[np.arange(d)[:, None], columnas(ids)].min(axis=0)
+top_cm = np.argsort(-est_cm, kind=&#x27;stable&#x27;)[:10]
+top_real = resumen[&#x27;visitas&#x27;].nlargest(10).index.astype(int)
+hora = (seg // 3600).astype(int)
+por_hora = ...
+resultado = [int(por_hora.argmax()), int(por_hora.max()), por_hora.max() / por_hora.mean()]</textarea><div class="bts"><button data-a="run">▶ Ejecutar</button><button class="pri" data-a="rev">✓ Revisar</button><button data-a="pista">Pista</button><button data-a="sol">Ver solución</button><button data-a="reset">Reiniciar</button></div><div class="fb"></div><div class="out"></div><div class="sol"><pre><code>def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z &gt;&gt; np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z &gt;&gt; np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z &gt;&gt; np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({&#x27;seg&#x27;: seg, &#x27;usuario&#x27;: usuario, &#x27;pagina&#x27;: pagina, &#x27;duracion&#x27;: duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby(&#x27;pagina&#x27;)[&#x27;duracion&#x27;]
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({&#x27;visitas&#x27;: cuenta, &#x27;duracion_media&#x27;: suma / cuenta})
+sin = n
+con = sum(t[&#x27;pagina&#x27;].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen[&#x27;visitas&#x27;].idxmax()
+sal = rng.integers(0, R, n)
+reductor = np.where(pagina == caliente, (pagina + sal) % R, pagina % R)
+carga2 = np.bincount(reductor, minlength=R)
+real = eventos[&#x27;usuario&#x27;].nunique()
+p = 14; m = 2**p
+h = (mezcla(usuario) &gt;&gt; np.uint64(32)).astype(np.int64)
+idx, resto = h &gt;&gt; (32 - p), h &amp; ((1 &lt;&lt; (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+np.maximum.at(M, idx, rho)
+est = 0.7213 / (1 + 1.079 / m) * m * m / np.sum(2.0 ** -M)
+eps, delta = 0.001, 0.01
+w, d = int(np.ceil(np.e / eps)), int(np.ceil(np.log(1 / delta)))
+P = 2_147_483_647
+rh = np.random.default_rng(99)
+A, B = rh.integers(1, P, d), rh.integers(0, P, d)
+def columnas(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * x[None, :] + B[:, None]) % P) % w
+tabla = np.zeros((d, w), dtype=np.int64)
+col = columnas(pagina)
+for j in range(d):
+    np.add.at(tabla[j], col[j], 1)
+ids = np.arange(2000)
+est_cm = tabla[np.arange(d)[:, None], columnas(ids)].min(axis=0)
+top_cm = np.argsort(-est_cm, kind=&#x27;stable&#x27;)[:10]
+top_real = resumen[&#x27;visitas&#x27;].nlargest(10).index.astype(int)
+hora = (seg // 3600).astype(int)
+por_hora = np.bincount(hora, minlength=24)
+resultado = [int(por_hora.argmax()), int(por_hora.max()), por_hora.max() / por_hora.mean()]</code></pre></div><script type="text/plain" class="solcode">
+def mezcla(x):
+    # hash de 64 bits (el finalizador de splitmix64): enteros parecidos dan valores muy distintos
+    z = np.asarray(x, dtype=np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return z ^ (z >> np.uint64(31))
+rng = np.random.default_rng(7)
+n = 300_000
+seg = np.sort(rng.beta(5, 3, n) * 24 * 3600)      # segundo del día de cada visita (más de tarde)
+usuario = rng.integers(0, 80_000, n)
+pagina = rng.zipf(1.2, n) % 2000                   # pocas páginas concentran las visitas
+duracion = rng.exponential(40, n).round(1)          # segundos en la página
+eventos = pd.DataFrame({'seg': seg, 'usuario': usuario, 'pagina': pagina, 'duracion': duracion})
+trozos = [eventos.iloc[i:i + 30_000] for i in range(0, n, 30_000)]   # como si se leyera del disco de a 30.000
+suma, cuenta = pd.Series(dtype=float), pd.Series(dtype=float)
+for t in trozos:
+    g = t.groupby('pagina')['duracion']
+    suma = suma.add(g.sum(), fill_value=0)
+    cuenta = cuenta.add(g.count(), fill_value=0)
+resumen = pd.DataFrame({'visitas': cuenta, 'duracion_media': suma / cuenta})
+sin = n
+con = sum(t['pagina'].nunique() for t in trozos)
+R = 8
+carga = np.bincount(pagina % R, minlength=R)
+antes = carga.max() / carga.mean()
+caliente = resumen['visitas'].idxmax()
+sal = rng.integers(0, R, n)
+reductor = np.where(pagina == caliente, (pagina + sal) % R, pagina % R)
+carga2 = np.bincount(reductor, minlength=R)
+real = eventos['usuario'].nunique()
+p = 14; m = 2**p
+h = (mezcla(usuario) >> np.uint64(32)).astype(np.int64)
+idx, resto = h >> (32 - p), h & ((1 << (32 - p)) - 1)
+rho = (32 - p) - np.frexp(resto.astype(float))[1] + 1
+M = np.zeros(m, dtype=np.int64)
+np.maximum.at(M, idx, rho)
+est = 0.7213 / (1 + 1.079 / m) * m * m / np.sum(2.0 ** -M)
+eps, delta = 0.001, 0.01
+w, d = int(np.ceil(np.e / eps)), int(np.ceil(np.log(1 / delta)))
+P = 2_147_483_647
+rh = np.random.default_rng(99)
+A, B = rh.integers(1, P, d), rh.integers(0, P, d)
+def columnas(x):
+    x = np.asarray(x, dtype=np.int64)
+    return ((A[:, None] * x[None, :] + B[:, None]) % P) % w
+tabla = np.zeros((d, w), dtype=np.int64)
+col = columnas(pagina)
+for j in range(d):
+    np.add.at(tabla[j], col[j], 1)
+ids = np.arange(2000)
+est_cm = tabla[np.arange(d)[:, None], columnas(ids)].min(axis=0)
+top_cm = np.argsort(-est_cm, kind='stable')[:10]
+top_real = resumen['visitas'].nlargest(10).index.astype(int)
+hora = (seg // 3600).astype(int)
+por_hora = np.bincount(hora, minlength=24)
+resultado = [int(por_hora.argmax()), int(por_hora.max()), por_hora.max() / por_hora.mean()]</script></div><div class="labfin" hidden><b>🎉 Laboratorio terminado.</b> Resumiste un día de visitas con estructuras que caben en pocos KB y combinan entre máquinas: sumas y conteos por partes, un HyperLogLog que se equivoca menos de 1 % y un Count-Min que encuentra las páginas más vistas. En un clúster real, cada trozo sería una máquina y el código casi no cambiaría.</div></div></details><h2 id="quiz">Quiz de la sección</h2><p class="nota">Toca una alternativa: se corrige al tiro y te explica por qué.</p><div class="q"><div class="p">¿Por qué no se puede promediar los promedios de cada pedazo de datos?</div><button class="op" data-ok="0">Sí se puede siempre</button><button class="op" data-ok="1">Porque los pedazos pueden tener distinto tamaño; hay que combinar sumas y conteos</button><button class="op" data-ok="0">Porque los promedios son inexactos</button><button class="op" data-ok="0">Porque se pierde la mediana</button><div class="exp">El promedio de promedios solo coincide si todos los pedazos tienen el mismo tamaño.</div></div><div class="q"><div class="p">En MapReduce, ¿qué paso suele ser el más caro?</div><button class="op" data-ok="0">Map</button><button class="op" data-ok="1">El shuffle: mover pares por la red hasta su reducer</button><button class="op" data-ok="0">Reduce</button><button class="op" data-ok="0">Leer el código</button><div class="exp">Por eso se usan combiners y se filtra lo antes posible.</div></div><div class="q"><div class="p">En Spark, llamas a <code>df.filter(...)</code> y no pasa nada. ¿Por qué?</div><button class="op" data-ok="0">Hay un error</button><button class="op" data-ok="1">Las transformaciones son perezosas: se ejecutan con una acción como count o write</button><button class="op" data-ok="0">Spark está caído</button><button class="op" data-ok="0">Faltan datos</button><div class="exp">Spark arma el plan completo y lo optimiza antes de ejecutar.</div></div><div class="q"><div class="p">Quieres contar visitantes distintos de un sitio con millones de visitas por hora usando poca memoria. ¿Qué usas?</div><button class="op" data-ok="0">Guardar todos los ids en una lista</button><button class="op" data-ok="1">HyperLogLog</button><button class="op" data-ok="0">Un promedio móvil</button><button class="op" data-ok="0">Un join</button><div class="exp">HyperLogLog estima cuántos distintos hay con unos pocos kilobytes y un error del orden de 1 %.</div></div><div class="q"><div class="p">Modelas una red de "quién conoce a quién" para recomendar contactos. ¿Qué tipo de base encaja mejor?</div><button class="op" data-ok="0">Clave-valor</button><button class="op" data-ok="1">Grafos</button><button class="op" data-ok="0">Columnas anchas</button><button class="op" data-ok="0">Hoja de cálculo</button><div class="exp">Las consultas de caminos (amigos de amigos) son naturales y rápidas en una base de grafos.</div></div><footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son <b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.<br><a class="estrella" href="https://github.com/julitonazar/aprende.datos" target="_blank" rel="noopener">⭐ Apóyame con una estrellita en GitHub</a></footer>
 </main></body></html>

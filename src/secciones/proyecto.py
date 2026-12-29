@@ -520,6 +520,151 @@ lc = Lec('controles-proy', 'Problemas tipo control', 'Casos integradores con pau
         '<li>Escala ' + f(r'1/\varepsilon=1') + ': error absoluto medio de 1 caso por celda (desviación ' + f(r'\sqrt2') + '), despreciable en celdas de cientos y enorme en celdas de 2 o 3.</li></ol>'),
 ])
 
+# ============================================================ Laboratorio: un proyecto completo con decisión de negocio
+from sitio import pasos_lab, intro_lab
+
+BASE_PROY = """from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+df = pd.read_csv('estudiantes.csv')
+C_FP, C_FN = 1, 5        # costo de un cupo a quien no lo necesitaba / de no dar cupo a quien sí
+CUPOS = 0.20             # el programa puede atender como máximo al 20 % de la cohorte
+"""
+lab_proy = Lec('lab-proyecto', 'Laboratorio: cupos de un preuniversitario gratuito, de la pregunta al monitoreo', 'Objetivo sin fugas, modelo, umbral por costos con cupos limitados, auditoría de equidad, prueba final y deriva',
+               'Avanzado', [
+    intro_lab('Una fundación ofrece un preuniversitario gratuito con cupos para el <b>20 %</b> de una cohorte de cuarto medio. Quiere asignarlos a principio de año a quienes tienen más riesgo de sacar <b>menos de 450 puntos</b> en la PAES de matemáticas. '
+              'Hoy asigna los cupos al quintil 1 de ingresos. Te piden un sistema mejor, una estimación honesta de cuánto mejor es, una revisión de si trata parejo a hombres y mujeres y un plan para saber si deja de funcionar.',
+              'definir el objetivo y las variables disponibles al momento de decidir, separación entrenamiento/validación/prueba, pipeline sin fugas, umbral por costos con una restricción de capacidad, equidad de oportunidades por grupo, comparación con la política actual y PSI para monitorear.',
+              'Este laboratorio junta las lecciones del curso: <a href="#problema">el umbral por costos</a>, <a href="#fugas">las fugas</a>, <a href="#equidad">la equidad</a> y <a href="#produccion">el monitoreo</a>. '
+              'La regla de siempre: todo se decide en validación y la prueba se usa una vez.'),
+    *pasos_lab(BASE_PROY, [
+        dict(texto='<p><b>Paso 1. El objetivo y las variables.</b> El positivo es <code>paes_mat &lt; 450</code>. Sin puntaje no hay etiqueta: esas filas se excluyen (y se anota cuántas son). '
+                   'Las variables son solo las que se conocen en marzo: <code>quintil</code>, <code>horas_estudio</code>, <code>asistencia</code>, <code>nem</code> y <code>dependencia</code>. Nada de <code>paes_lec</code> (se rinde en diciembre, junto con la de matemáticas) ni <code>postula</code> (ocurre después). '
+                   'Separa 60/20/20 estratificando por <code>y</code>: primero la prueba (<code>test_size=0.2</code>) y luego la validación (<code>test_size=0.25</code>), ambas con <code>random_state=1</code>. Guarda <code>[excluidas, n_entrenamiento, n_validación, n_prueba, tasa de positivos en entrenamiento]</code>.</p>',
+             ini="""d = ...
+d['y'] = ...
+num = ['quintil', 'horas_estudio', 'asistencia', 'nem']
+cat = ['dependencia']
+X, y = d[num + cat], d['y']
+X_r, X_te, y_r, y_te = ...
+X_tr, X_va, y_tr, y_va = ...
+""",
+             sol="""d = df.dropna(subset=['paes_mat']).copy()
+d['y'] = (d['paes_mat'] < 450).astype(int)
+num = ['quintil', 'horas_estudio', 'asistencia', 'nem']
+cat = ['dependencia']
+X, y = d[num + cat], d['y']
+X_r, X_te, y_r, y_te = train_test_split(X, y, test_size=0.2, random_state=1, stratify=y)
+X_tr, X_va, y_tr, y_va = train_test_split(X_r, y_r, test_size=0.25, random_state=1, stratify=y_r)
+""",
+             fin='resultado = [len(df) - len(d), len(X_tr), len(X_va), len(X_te), y_tr.mean()]',
+             pista="d = df.dropna(subset=['paes_mat']).copy(); y = (paes_mat < 450). La segunda división se estratifica con y_r.", orden=True),
+        dict(texto='<p><b>Paso 2. El modelo y la tentación de la fuga.</b> Pipeline con imputación por mediana y estandarización para las numéricas, one-hot para <code>dependencia</code> y regresión logística (<code>max_iter=1000</code>). '
+                   'Calcula el AUC en validación. Después, solo para medir la tentación, repite agregando <code>paes_lec</code> a las numéricas. Guarda <code>[auc_valido, auc_con_fuga]</code>. La segunda cifra <b>no</b> se puede usar: en marzo nadie tiene ese puntaje.</p>',
+             ini="""def pipeline(numericas):
+    prep = make_column_transformer(
+        (make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), numericas),
+        (OneHotEncoder(handle_unknown='ignore'), cat))
+    return make_pipeline(prep, LogisticRegression(max_iter=1000))
+modelo = pipeline(num).fit(X_tr, y_tr)
+p_va = ...
+auc_va = ...
+con_fuga = pipeline(num + ['paes_lec']).fit(d.loc[X_tr.index], y_tr)
+auc_fuga = ...
+""",
+             sol="""def pipeline(numericas):
+    prep = make_column_transformer(
+        (make_pipeline(SimpleImputer(strategy='median'), StandardScaler()), numericas),
+        (OneHotEncoder(handle_unknown='ignore'), cat))
+    return make_pipeline(prep, LogisticRegression(max_iter=1000))
+modelo = pipeline(num).fit(X_tr, y_tr)
+p_va = modelo.predict_proba(X_va)[:, 1]
+auc_va = roc_auc_score(y_va, p_va)
+con_fuga = pipeline(num + ['paes_lec']).fit(d.loc[X_tr.index], y_tr)
+auc_fuga = roc_auc_score(y_va, con_fuga.predict_proba(d.loc[X_va.index])[:, 1])
+""",
+             fin='resultado = [auc_va, auc_fuga]',
+             pista='p_va = modelo.predict_proba(X_va)[:, 1]; para la versión con fuga, predice sobre d.loc[X_va.index] (que trae paes_lec).', orden=True),
+        dict(texto='<p><b>Paso 3. La decisión: umbral por costos con cupos limitados.</b> Con ' + f(r'C_{FP}=1') + ' y ' + f(r'C_{FN}=5') + ', el umbral sin restricciones es ' + f(r't^*=C_{FP}/(C_{FP}+C_{FN})') + '. '
+                   'Pero solo hay cupos para el 20 %: el umbral de capacidad es el cuantil ' + f('0{,}8') + ' de los puntajes de validación, y el umbral final es el <b>mayor</b> de los dos. '
+                   'Calcula el costo promedio por estudiante en validación con el umbral final y el de no dar ningún cupo. Guarda <code>[t_estrella, t_final, fracción con cupo, costo_modelo, costo_sin_programa]</code>.</p>',
+             ini="""def costo(y, puntaje, t):
+    y, sel = np.asarray(y), np.asarray(puntaje) >= t
+    return (C_FP * np.sum(sel & (y == 0)) + C_FN * np.sum(~sel & (y == 1))) / len(y)
+t_estrella = ...
+t_cupos = ...
+t_final = ...
+""",
+             sol="""def costo(y, puntaje, t):
+    y, sel = np.asarray(y), np.asarray(puntaje) >= t
+    return (C_FP * np.sum(sel & (y == 0)) + C_FN * np.sum(~sel & (y == 1))) / len(y)
+t_estrella = C_FP / (C_FP + C_FN)
+t_cupos = np.quantile(p_va, 1 - CUPOS)
+t_final = max(t_estrella, t_cupos)
+""",
+             fin='resultado = [t_estrella, t_final, (p_va >= t_final).mean(), costo(y_va, p_va, t_final), costo(y_va, p_va, np.inf)]',
+             pista='t_estrella = C_FP / (C_FP + C_FN); t_cupos = np.quantile(p_va, 1 − CUPOS); el final es max(...): si t* daría más cupos de los que hay, manda la capacidad.', orden=True),
+        dict(texto='<p><b>Paso 4. Auditoría de equidad.</b> El modelo no usa <code>sexo</code>, pero eso no garantiza que trate parejo. En validación y con el umbral final, calcula por <code>sexo</code>: '
+                   '<code>n</code>, <code>tasa_cupo</code> (fracción que recibe cupo), <code>prevalencia</code> (fracción de positivos) y <code>tpr</code> (fracción de los positivos que recibe cupo, la "igualdad de oportunidades"). Guarda la tabla con el sexo como índice.</p>',
+             ini="""aud = pd.DataFrame({'sexo': d.loc[X_va.index, 'sexo'].to_numpy(), 'y': y_va.to_numpy(), 'cupo': p_va >= t_final})
+tabla_eq = aud.groupby('sexo').agg(...)
+""",
+             sol="""aud = pd.DataFrame({'sexo': d.loc[X_va.index, 'sexo'].to_numpy(), 'y': y_va.to_numpy(), 'cupo': p_va >= t_final})
+tabla_eq = aud.groupby('sexo').agg(n=('y', 'size'), tasa_cupo=('cupo', 'mean'), prevalencia=('y', 'mean'))
+tabla_eq['tpr'] = aud[aud['y'] == 1].groupby('sexo')['cupo'].mean()
+""",
+             fin='resultado = tabla_eq',
+             pista="agg(n=('y', 'size'), tasa_cupo=('cupo', 'mean'), prevalencia=('y', 'mean')); el tpr se calcula solo entre los positivos: aud[aud['y'] == 1].groupby('sexo')['cupo'].mean().", rt=0.001),
+        dict(texto='<p><b>Paso 5. La prueba, una sola vez, contra la política actual.</b> Con el modelo y el umbral final, calcula en <b>prueba</b> el costo por estudiante y el <b>recall</b> (fracción de los positivos que recibe cupo). '
+                   'Haz lo mismo con la política actual: cupo a todo el quintil 1 (usa como puntaje <code>quintil == 1</code> y umbral 0,5). Guarda <code>[costo_modelo, costo_politica, recall_modelo, recall_politica, fraccion_cupo_politica]</code>.</p>',
+             ini="""p_te = ...
+pol = (X_te['quintil'] == 1).astype(float).to_numpy()
+def recall(y, sel):
+    y = np.asarray(y)
+    return ...
+""",
+             sol="""p_te = modelo.predict_proba(X_te)[:, 1]
+pol = (X_te['quintil'] == 1).astype(float).to_numpy()
+def recall(y, sel):
+    y = np.asarray(y)
+    return np.sum(sel & (y == 1)) / np.sum(y == 1)
+""",
+             fin='resultado = [costo(y_te, p_te, t_final), costo(y_te, pol, 0.5), recall(y_te, p_te >= t_final), recall(y_te, pol >= 0.5), pol.mean()]',
+             pista='p_te = modelo.predict_proba(X_te)[:, 1]; recall = np.sum(sel & (y == 1)) / np.sum(y == 1).', orden=True),
+        dict(texto='<p><b>Paso 6. Monitorear la deriva.</b> Al año siguiente llega una cohorte con <b>menos asistencia</b> (simúlala restando a la asistencia de los estudiantes de prueba un ruido normal de media 6 y desviación 2, con <code>np.random.default_rng(3)</code>). '
+                   'Con la función <code>psi</code> de la lección de producción, calcula el PSI de la <code>asistencia</code> (referencia: validación) y el del <b>puntaje del modelo</b> (referencia: <code>p_va</code>), y la fracción que recibiría cupo con el mismo umbral. Guarda las tres cifras.</p>',
+             ini="""def psi(ref, act, B=10):
+    cortes = np.quantile(ref, np.linspace(0, 1, B + 1))
+    cortes[0], cortes[-1] = -np.inf, np.inf
+    e = np.maximum(np.histogram(ref, cortes)[0] / len(ref), 1e-6)
+    a = np.maximum(np.histogram(act, cortes)[0] / len(act), 1e-6)
+    return np.sum((a - e) * np.log(a / e))
+nueva = X_te.copy()
+nueva['asistencia'] = ...
+p_nueva = ...
+""",
+             sol="""def psi(ref, act, B=10):
+    cortes = np.quantile(ref, np.linspace(0, 1, B + 1))
+    cortes[0], cortes[-1] = -np.inf, np.inf
+    e = np.maximum(np.histogram(ref, cortes)[0] / len(ref), 1e-6)
+    a = np.maximum(np.histogram(act, cortes)[0] / len(act), 1e-6)
+    return np.sum((a - e) * np.log(a / e))
+nueva = X_te.copy()
+nueva['asistencia'] = nueva['asistencia'] - np.random.default_rng(3).normal(6, 2, len(nueva))
+p_nueva = modelo.predict_proba(nueva)[:, 1]
+""",
+             fin="resultado = [psi(X_va['asistencia'].dropna().to_numpy(), nueva['asistencia'].dropna().to_numpy()), psi(p_va, p_nueva), (p_nueva >= t_final).mean()]",
+             pista="nueva['asistencia'] − np.random.default_rng(3).normal(6, 2, len(nueva)); p_nueva = modelo.predict_proba(nueva)[:, 1].", orden=True),
+    ], pkgs='scikit-learn'),
+], lab=True, fin='Tu informe para la fundación, en cinco puntos. (1) Se excluyeron 41 estudiantes sin puntaje y el modelo usa solo información de marzo; con el puntaje de lenguaje el AUC subiría de 0,85 a 0,86, pero sería una fuga. '
+                  '(2) Con cupos para el 20 %, la capacidad manda sobre el umbral de costos (0,20 contra 1/6). (3) En prueba, el modelo llega al 59 % de quienes sacarán menos de 450 contra el 34 % de la política del quintil 1, con casi la misma cantidad de cupos, y baja el costo por estudiante de 0,58 a 0,41. '
+                  '(4) La auditoría encontró una brecha grande: el modelo llega al 76 % de los hombres en riesgo y solo al 43 % de las mujeres en riesgo (con 35 y 41 casos en validación, la cifra es ruidosa pero la brecha es demasiado grande para ignorarla). Una pista para investigar: entre quienes sí sacan menos de 450, las mujeres tienen un NEM algo mayor (490 contra 481), que el modelo lee como menos riesgo. Opciones: umbrales por grupo, agregar variables que capten mejor el riesgo o revisar con la fundación qué criterio de equidad quiere. '
+                  '(5) La cohorte simulada con menos asistencia mueve mucho esa variable (PSI 0,85) y casi nada el puntaje (PSI 0,02), porque el modelo pesa poco la asistencia; aun así, la fracción sobre el umbral sube a 22 %: el umbral de capacidad hay que recalcularlo con cada cohorte nueva.')
+
 SECCION = Seccion(
     'proyecto', '🧭', 'Proyecto de ciencia de datos', 'Del problema al modelo en producción, con ética y privacidad',
     'Todo lo que rodea al modelo: formular el problema, revisar los datos, evitar fugas, diseñar experimentos, comunicar con incertidumbre, reproducir, monitorear en producción, equidad y privacidad.',
@@ -527,7 +672,7 @@ SECCION = Seccion(
     'Es el complemento natural de los laboratorios guiados.</p>'
     + caja('<b>Antes de empezar.</b> Conviene haber pasado por estadística (pruebas e intervalos) y machine learning (validación y métricas). '
            'Cada lección trae teoría con derivaciones, ejercicios que se corrigen solos, propuestos con pauta y un check; al final hay casos tipo control.'),
-    [l1, l2, l3, l4, l5, l6, l7, l8, l9, lc],
+    [l1, l2, l3, l4, l5, l6, l7, l8, l9, lc, lab_proy],
     quiz=[
         ('Si un falso negativo cuesta 4 y un falso positivo 1, el umbral óptimo es…', ['0,5', '0,25', '0,2', '0,8'], 2, 't* = C_FP / (C_FP + C_FN) = 1/5.'),
         ('¿Qué mecanismo de faltantes no se puede corregir sin supuestos adicionales?', ['MCAR', 'MAR', 'MNAR', 'Ninguno'], 2, 'En MNAR el faltar depende del propio valor que falta.'),
