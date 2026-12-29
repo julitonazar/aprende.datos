@@ -15,18 +15,22 @@ CATEGORIAS = [
      ['Proyecto de ciencia de datos', 'Laboratorios guiados', 'Simulacros de entrevista técnica']),
 ]
 p = os.path.join(RAIZ, 'index.html'); h = open(p, encoding='utf-8').read()
-ini = h.find('<h2 class="cat"')
-if ini < 0: ini = h.index('<details class="menu"')
+ini = min(i for i in (h.find('<details class="cat"'), h.find('<h2 class="cat"'), h.find('<details class="menu"')) if i >= 0)
 fin = h.index('<h2>Sobre los datos</h2>')
 zona = h[ini:fin]
-bloques = re.findall(r'<details class="menu".*?</div></details>(?=<details class="menu"|<h2|$)', re.sub(r'<h2 class="cat".*?</p>', '', zona), re.S)
+if '<!--m-->' in zona:
+    bloques = re.findall(r'<!--m-->(.*?)<!--/m-->', zona, re.S)
+else:
+    bloques = re.findall(r'<details class="menu".*?</div></details>(?=<details class="menu"|<h2|$)', re.sub(r'<h2 class="cat".*?</p>', '', zona), re.S)
 def titulo(b): return re.sub(r'<[^>]+>', '', re.search(r'<span class="mt">(.*?)<small>', b, re.S).group(1)).split(' ', 1)[1].strip()
 por_titulo = {titulo(b): b for b in bloques}
 usados, out = set(), []
 for nombre, desc, cursos in CATEGORIAS:
-    out.append(f'<h2 class="cat">{nombre}</h2><p class="nota">{desc}</p>')
+    out.append(f'<details class="cat"><summary><span class="ct">{nombre}<small>{desc} · {len(cursos)} cursos</small></span>'
+               '<i class="chev">›</i></summary><div class="panel">')
     for t in cursos:
-        out.append(por_titulo[t]); usados.add(t)
+        out.append('<!--m-->' + por_titulo[t] + '<!--/m-->'); usados.add(t)
+    out.append('</div></details>')
 falta = set(por_titulo) - usados
 if falta: raise SystemExit(f'Cursos sin categoría: {falta}')
 open(p, 'w', encoding='utf-8').write(h[:ini] + ''.join(out) + h[fin:])

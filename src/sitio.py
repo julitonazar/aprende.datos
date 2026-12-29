@@ -5,7 +5,7 @@ Cada sección nueva vive en src/secciones/<carpeta>.py y define SECCION (ver con
 import html, os, re
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-V = '20261229b'
+V = '20261229c'
 PIE = ('<footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son '
        '<b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no '
        'describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.'
@@ -130,7 +130,7 @@ class Seccion:
         p = os.path.join(RAIZ, 'index.html'); h = open(p, encoding='utf-8').read()
         titulo = re.escape(f'{self.emoji} {self.menu_titulo or self.titulo}<small>')
         pat = re.compile(r'<details class="menu"[^>]*><summary><span class="burger">☰</span><span class="mt">' + titulo
-                         + r'.*?</div></details>(?=<details class="menu"|<h2)', re.S)
+                         + r'.*?</div></details>(?=<details class="menu"|<h2|<!--/m-->)', re.S)
         if not pat.search(h): raise SystemExit(f'No encontré el menú de «{self.titulo}» en la portada.')
         h = pat.sub(lambda m: self.menu(), h, count=1)
         open(p, 'w', encoding='utf-8').write(h)
