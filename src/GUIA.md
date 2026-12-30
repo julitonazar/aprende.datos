@@ -57,3 +57,23 @@ NODE_PATH=/home/claude/tools/node_modules node src/revisar_formulas.js <carpeta>
 ```
 Además imprime los `resultado` de las soluciones y revisa que lo que dice el texto calce con los números.
 No hagas commit ni push, no edites src/sitio.py, assets/, index.html ni módulos de otros cursos.
+
+## Fichas de lección (desde dic 30)
+
+Cada lección tiene una ficha en `src/fichas/<carpeta>.json` (una entrada por id de lección, con la llave = id sin el curso). El generador la muestra arriba de cada lección. `python3 src/revisar_fichas.py <carpeta>` la valida; debe terminar con 0 errores.
+
+```json
+"ridge-lasso": {"capa": "a fondo", "nivel": 4, "pre": ["ml/mco", "ml/emv", "previos/convexidad-descenso"],
+                "comp": ["MOD-LIN", "MAT-DEM"], "min": 90, "par": "ml/sesgovarianza", "rel": ["estadistica/bayes"]}
+```
+
+- `capa`: `panorama` (idea, uso y código, sin derivación completa), `a fondo` (derivación y problemas de lápiz y papel), `control`, `laboratorio` o `simulacro`.
+- `nivel` (escala común a todo el sitio): 1 introductorio, sin requisitos · 2 básico universitario (primer año) · 3 intermedio (pregrado avanzado) · 4 avanzado (magíster) · 5 especialización o investigación.
+- `pre`: prerrequisitos DIRECTOS (no transitivos), de 0 a 4, como `curso/id`; pueden ser de otros cursos. Un prerrequisito del mismo curso debe aparecer antes en la página (si no, reordena el curso). Nada de ciclos.
+- `comp`: 1 a 3 códigos de `src/competencias.json` (no inventes códigos).
+- `min`: minutos estimados para leer y hacer los ejercicios (entero).
+- `par`: solo entre una lección `panorama` y su versión `a fondo` del mismo tema; recíproco (las dos se apuntan).
+- `duena`: si el tema está tratado a fondo en otra lección (normalmente de otro curso), su id. La ficha muestra "Lección principal de este tema".
+- `rel`: otras lecciones relacionadas, de 0 a 4.
+- No cambies ids de lecciones ni las borres: el avance de los estudiantes está guardado por id. Para reordenar un curso se cambia el orden de `S.lecciones` o el `nivel` (Básico/Intermedio/Avanzado) de una lección en su módulo; para una lección legada, después de `S = legado('x')` puedes hacer `l.nivel = 'Intermedio'`.
+- La lista de todas las lecciones está en `src/fichas/LECCIONES.txt`.

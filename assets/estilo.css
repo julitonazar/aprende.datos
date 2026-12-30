@@ -110,3 +110,8 @@ details.cat{border:2px solid var(--acc);border-radius:16px;background:var(--bg);
 details.cat>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 16px;min-height:60px}
 details.cat>.panel{padding:0 10px 10px}
 .ct{font-weight:900;font-size:21px;color:var(--acc);display:flex;flex-direction:column}.ct small{font-weight:500;font-size:13px;color:var(--mut)}
+.ficha{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:4px 0 14px;font-size:14px;line-height:1.5;background:var(--code)}
+.ficha>div{margin:2px 0}.ficha .fc{color:var(--mut);font-size:13px}.ficha .fcomp{color:var(--mut);font-size:13px}
+.fcab{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;color:var(--mut);font-size:13px;font-weight:700}
+.capa{display:inline-block;border-radius:999px;padding:1px 10px;font-weight:800;color:var(--paper);background:var(--acc)}
+.capa-afondo{background:var(--red)}.capa-control,.capa-simulacro{background:var(--ok)}.capa-laboratorio{background:var(--ink)}

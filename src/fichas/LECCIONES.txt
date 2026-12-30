@@ -1,0 +1,320 @@
+## busqueda — Búsqueda y recuperación de información
+busqueda/invertido	[Básico]	(legado)	El índice invertido
+busqueda/ranking	[Básico]	(legado)	Ordenar resultados: TF-IDF y BM25
+busqueda/bq-booleano	[Básico]	(nueva)	Consultas booleanas y de frase: intersección eficiente e índice posicional
+busqueda/bq-vectorial	[Básico]	(nueva)	Modelo vectorial a fondo: TF-IDF, coseno y retroalimentación de Rocchio
+busqueda/evaluar	[Intermedio]	(legado)	Evaluar un buscador
+busqueda/similitud	[Intermedio]	(legado)	Búsqueda por similitud y vecinos cercanos
+busqueda/bq-bm25	[Intermedio]	(nueva)	BM25: de dónde sale cada término
+busqueda/bq-metricas	[Intermedio]	(nueva)	Evaluación a fondo: MAP, nDCG, colecciones de prueba y significancia
+busqueda/bq-compresion	[Intermedio]	(nueva)	Compresión de índices: Zipf, Heaps, gaps y códigos de largo variable
+busqueda/multimedia	[Avanzado]	(legado)	Recuperación multimedia: imágenes por contenido
+busqueda/bq-ann	[Avanzado]	(nueva)	Vecinos aproximados: árboles k-d, maldición de la dimensión y LSH
+busqueda/bq-semantica	[Avanzado]	(nueva)	Búsqueda semántica con embeddings: LSI, recuperación densa e híbrida
+busqueda/bq-descriptores	[Avanzado]	(nueva)	Recuperación multimedia a fondo: histogramas, distancias, descriptores e índices métricos
+busqueda/bq-ltr	[Avanzado]	(nueva)	Ranking aprendido (learning to rank)
+busqueda/controles-bq	[Avanzado]	(nueva)	Problemas tipo control
+busqueda/lab-buscador	[Avanzado]	(nueva, lab)	Laboratorio: un buscador de punta a punta
+## causal — Análisis de datos e inferencia causal
+causal/eda	[Básico]	(legado)	Análisis exploratorio con una pregunta
+causal/regsimple	[Básico]	(legado)	Regresión lineal simple
+causal/regmultiple	[Básico]	(legado)	Regresión múltiple y variables dummy
+causal/potenciales	[Intermedio]	(legado)	Resultados potenciales y sesgo de selección
+causal/ab	[Intermedio]	(legado)	Experimentos A/B
+causal/dags	[Intermedio]	(legado)	Confusores y DAGs
+causal/propension	[Intermedio]	(legado)	Matching y puntaje de propensión
+causal/aleatorizacion	[Intermedio]	(nueva)	Aleatorización: por qué identifica el efecto y cómo se hace inferencia
+causal/dsep	[Intermedio]	(nueva)	Grafos causales a fondo: d-separación, puerta trasera y sesgo de selección
+causal/matching	[Intermedio]	(nueva)	Ajuste por regresión frente a matching: Mahalanobis y puntaje de propensión
+causal/did	[Avanzado]	(legado)	Diferencias en diferencias
+causal/rdd	[Avanzado]	(legado)	Regresión discontinua
+causal/iv	[Avanzado]	(legado)	Variables instrumentales
+causal/aipw	[Avanzado]	(nueva)	Doble robustez: el estimador AIPW
+causal/iv-2sls	[Avanzado]	(nueva)	Variables instrumentales a fondo: Wald, MC2E y instrumentos débiles
+causal/late	[Avanzado]	(nueva)	LATE, cumplidores y regresión discontinua difusa
+causal/eventos	[Avanzado]	(nueva)	Diferencias en diferencias con efectos fijos y estudio de eventos
+causal/sintetico	[Avanzado]	(nueva)	Control sintético
+causal/panel	[Avanzado]	(nueva)	Datos de panel: efectos fijos, efectos aleatorios y la prueba de Hausman
+causal/cate	[Avanzado]	(nueva)	Efectos heterogéneos: CATE y metaaprendices S, T y X
+causal/sensibilidad	[Avanzado]	(nueva)	Análisis de sensibilidad: ¿cuánto confusor haría falta?
+causal/controles-causal	[Avanzado]	(nueva)	Problemas tipo control
+causal/lab-iv	[Avanzado]	(nueva, lab)	Laboratorio: ¿cuánto sube el ingreso por estudiar? Un estudio con instrumento
+## deep — Deep learning
+deep/neurona	[Básico]	(legado)	La neurona y la función de activación
+deep/backprop	[Básico]	(legado)	Backpropagation desde cero
+deep/perdidas	[Básico]	(nueva)	Funciones de pérdida desde la verosimilitud
+deep/mlp	[Intermedio]	(legado)	Una red para reconocer dígitos
+deep/entrenar	[Intermedio]	(legado)	Entrenar bien: tasa, épocas y regularización
+deep/inicializacion	[Intermedio]	(nueva)	Inicialización y normalización por lotes
+deep/optimizadores	[Intermedio]	(nueva)	Optimizadores: SGD, momentum, RMSProp y Adam
+deep/regularizacion	[Intermedio]	(nueva)	Regularización: weight decay, dropout y early stopping
+deep/convolucion	[Avanzado]	(legado)	Convoluciones
+deep/arquitecturas	[Avanzado]	(legado)	Arquitecturas y transferencia
+deep/cnn	[Avanzado]	(nueva)	Convoluciones a fondo: tamaños, parámetros y campo receptivo
+deep/resnet	[Avanzado]	(nueva)	De LeNet a ResNet, y aprendizaje por transferencia
+deep/rnn	[Avanzado]	(nueva)	Redes recurrentes, gradientes que se desvanecen y LSTM
+deep/vision	[Avanzado]	(nueva)	Visión por computador: detección, IoU y segmentación
+deep/interpretabilidad	[Avanzado]	(nueva)	Interpretabilidad: saliencia, gradiente por entrada y gradientes integrados
+deep/controles-deep	[Avanzado]	(nueva)	Problemas tipo control
+deep/lab-mlp	[Avanzado]	(nueva, lab)	Laboratorio: una red neuronal en NumPy para dígitos
+## entrevista — Simulacros de entrevista técnica
+entrevista/sim1	[Básico]	(legado)	Simulacro 1: analista de datos (20 minutos)
+entrevista/sim2	[Intermedio]	(legado)	Simulacro 2: SQL de producto (30 minutos)
+entrevista/sim3	[Intermedio]	(legado)	Simulacro 3: pandas en vivo (25 minutos)
+entrevista/sim4	[Avanzado]	(legado)	Simulacro 4: estadística y experimentos (30 minutos)
+entrevista/sim5	[Avanzado]	(legado)	Simulacro 5: caso de machine learning (30 minutos)
+entrevista/sim6	[Avanzado]	(legado)	Simulacro 6: preguntas para conversar
+entrevista/sim7	[Avanzado]	(nueva)	Simulacro 7: caso de producto y métricas (35 minutos)
+entrevista/sim8	[Avanzado]	(nueva)	Simulacro 8: SQL avanzado con ventanas (35 minutos)
+entrevista/sim9	[Avanzado]	(nueva)	Simulacro 9: probabilidad (30 minutos)
+entrevista/lab-entrevista	[Avanzado]	(nueva, lab)	Prueba técnica para llevar a casa: ¿qué clientes volverán a comprar?
+## escala — Datos a gran escala
+escala/costo	[Básico]	(legado)	Cuánto cuesta un cálculo
+escala/partes	[Básico]	(legado)	Procesar por partes
+escala/mapreduce	[Intermedio]	(legado)	MapReduce
+escala/spark	[Intermedio]	(legado)	Spark y la evaluación perezosa
+escala/joins-mr	[Intermedio]	(nueva)	Joins, combinadores y llaves desbalanceadas en MapReduce
+escala/particiones	[Intermedio]	(nueva)	Particiones, shuffles y el plan de Spark
+escala/columnar	[Intermedio]	(nueva)	Formatos columnares y compresión
+escala/almacen	[Intermedio]	(nueva)	Data warehousing: esquema estrella y cubos OLAP
+escala/streaming	[Avanzado]	(legado)	Datos en flujo (streaming)
+escala/nosql	[Avanzado]	(legado)	Bases NoSQL
+escala/reservorio	[Avanzado]	(nueva)	Muestrear un flujo y calcular en ventanas
+escala/bloom	[Avanzado]	(nueva)	Filtros de Bloom
+escala/sketches	[Avanzado]	(nueva)	Contar en flujos: Count-Min Sketch y HyperLogLog
+escala/distribuidos	[Avanzado]	(nueva)	Datos distribuidos: CAP, quórums, relojes vectoriales y hashing consistente
+escala/controles-escala	[Avanzado]	(nueva)	Problemas tipo control
+escala/lab-escala	[Avanzado]	(nueva, lab)	Laboratorio: un día de visitas a un sitio web, sin cargarlo entero
+## estadistica — Estadística para modelos
+estadistica/describir	[Básico]	(legado)	Centro y dispersión
+estadistica/distribuciones	[Básico]	(legado)	Distribuciones: normal y binomial
+estadistica/muestreo	[Básico]	(legado)	Muestras, error estándar y teorema central del límite
+estadistica/intervalos	[Intermedio]	(legado)	Intervalos de confianza
+estadistica/pruebas	[Intermedio]	(legado)	Pruebas de hipótesis y valor p
+estadistica/proporciones	[Intermedio]	(legado)	Proporciones y chi-cuadrado
+estadistica/correlacion	[Intermedio]	(legado)	Correlación
+estadistica/estimadores	[Intermedio]	(nueva)	Propiedades de los estimadores
+estadistica/pivotes	[Intermedio]	(nueva)	Cómo se construye un intervalo: pivotes, t de Student y método delta
+estadistica/anova	[Intermedio]	(nueva)	ANOVA: comparar varias medias y su relación con la regresión
+estadistica/noparametricas	[Intermedio]	(nueva)	Pruebas no paramétricas y de permutación
+estadistica/bootstrap	[Avanzado]	(legado)	Bootstrap
+estadistica/multiples	[Avanzado]	(legado)	Pruebas múltiples y potencia
+estadistica/emv	[Avanzado]	(nueva)	Máxima verosimilitud, información de Fisher y Cramér–Rao
+estadistica/neyman-pearson	[Avanzado]	(nueva)	Pruebas óptimas: Neyman–Pearson, razón de verosimilitud y Wilks
+estadistica/fdr	[Avanzado]	(nueva)	Muchas pruebas a la vez: FWER, Holm y Benjamini–Hochberg
+estadistica/reg-inferencia	[Avanzado]	(nueva)	Regresión lineal inferencial: errores estándar, errores robustos y multicolinealidad
+estadistica/bayes	[Avanzado]	(nueva)	Estadística bayesiana: priors, posteriores y credibilidad
+estadistica/series	[Avanzado]	(nueva)	Series de tiempo: estacionariedad, AR(1) y validación temporal
+estadistica/remuestreo	[Avanzado]	(nueva)	Remuestreo a fondo: por qué funciona el bootstrap, sus variantes y el jackknife
+estadistica/controles-est	[Avanzado]	(nueva)	Problemas tipo control
+estadistica/lab-estadistica	[Avanzado]	(nueva, lab)	Laboratorio: ¿cuánto se asocia el preuniversitario al puntaje, comuna por comuna?
+## generativos — Modelos generativos
+generativos/vision	[Básico]	(nueva)	Qué es un modelo generativo y por qué máxima verosimilitud
+generativos/em	[Básico]	(nueva)	Mezclas de gaussianas y el algoritmo EM
+generativos/autorregresivos	[Básico]	(nueva)	Modelos autorregresivos
+generativos/elbo	[Intermedio]	(nueva)	Variables latentes, inferencia y la ELBO
+generativos/vae	[Intermedio]	(nueva)	Autoencoders variacionales (VAE)
+generativos/flujos	[Intermedio]	(nueva)	Flujos normalizantes
+generativos/gan	[Intermedio]	(nueva)	Redes generativas adversarias (GAN)
+generativos/difusion	[Avanzado]	(nueva)	Modelos de difusión
+generativos/score	[Avanzado]	(nueva)	Funciones score y dinámica de Langevin
+generativos/evaluar-gen	[Avanzado]	(nueva)	Evaluar modelos generativos
+generativos/controles-gen	[Avanzado]	(nueva)	Problemas tipo control
+generativos/lab-generativos	[Avanzado]	(nueva, lab)	Laboratorio: ¿qué modelo describe mejor los dígitos?
+## labs — Laboratorios guiados
+labs/lab-tienda	[Básico]	(nueva, lab)	Radiografía de ventas de una tienda en línea
+labs/lab-estudiantes	[Básico]	(nueva, lab)	Explorar y limpiar datos de estudiantes
+labs/lab-ab	[Intermedio]	(nueva, lab)	Analizar un experimento A/B de principio a fin
+labs/lab-tutorias	[Intermedio]	(nueva, lab)	¿Funcionan las tutorías? Un estudio observacional
+labs/lab-ml	[Avanzado]	(nueva, lab)	Un modelo de clasificación de punta a punta
+labs/lab-rd	[Avanzado]	(nueva, lab)	Una beca con puntaje de corte: regresión discontinua
+labs/lab-did	[Avanzado]	(nueva, lab)	Un programa en comunas: diferencias en diferencias
+labs/lab-texto	[Avanzado]	(nueva, lab)	Clasificar reseñas de productos
+## llm — LLM: modelos de lenguaje grandes
+llm/ml-prob	[Básico]	(nueva)	Un modelo de lenguaje es una distribución de probabilidad
+llm/tokens	[Básico]	(nueva)	Tokenización: de texto a tokens con BPE
+llm/embeddings	[Básico]	(nueva)	Embeddings: palabras como vectores
+llm/atencion	[Intermedio]	(nueva)	Atención: cada token mira a los demás
+llm/transformer	[Intermedio]	(nueva)	El transformer por dentro
+llm/escala	[Intermedio]	(nueva)	Entrenar un LLM: pérdida, cómputo, memoria y leyes de escala
+llm/decodificar	[Intermedio]	(nueva)	Generar texto: temperatura, top-k y top-p
+llm/rag	[Avanzado]	(nueva)	RAG: buscar antes de responder, y cómo evaluarlo
+llm/alinear	[Avanzado]	(nueva)	Ajuste fino y alineamiento: SFT, LoRA, RLHF y DPO
+llm/controles	[Avanzado]	(nueva)	Problemas tipo control
+llm/lab-rag	[Avanzado]	(nueva, lab)	Laboratorio: un mini sistema RAG evaluado como corresponde
+## ml — Machine learning
+ml/separar	[Básico]	(legado)	Entrenamiento, validación y prueba
+ml/regresion	[Básico]	(legado)	Regresión y sus métricas
+ml/mco	[Básico]	(nueva)	Regresión lineal por mínimos cuadrados: álgebra y geometría
+ml/emv	[Básico]	(nueva)	Máxima verosimilitud y su relación con mínimos cuadrados
+ml/clasificacion	[Básico]	(legado)	Clasificación con regresión logística
+ml/cv	[Intermedio]	(legado)	Validación cruzada y elegir hiperparámetros
+ml/pipeline	[Intermedio]	(legado)	Pipelines y fuga de datos
+ml/metricas	[Intermedio]	(legado)	Precisión, sensibilidad, ROC y umbral
+ml/bases	[Intermedio]	(nueva)	Funciones base, regresión no lineal y la descomposición sesgo-varianza
+ml/ridge-lasso	[Intermedio]	(nueva)	Ridge y lasso: forma cerrada, priors y umbral suave
+ml/bayes-reg	[Intermedio]	(nueva)	Inferencia bayesiana y regresión lineal bayesiana
+ml/logistica	[Intermedio]	(nueva)	Regresión logística a fondo y clasificación multiclase
+ml/discriminante	[Intermedio]	(nueva)	Análisis discriminante (LDA y QDA) y naive Bayes
+ml/criterios	[Intermedio]	(nueva)	Selección de modelos: AIC, BIC y el sesgo de la validación cruzada
+ml/arboles	[Intermedio]	(legado)	Árboles y random forest
+ml/cart	[Intermedio]	(nueva)	Árboles CART por dentro: impurezas, cortes y poda
+ml/sesgovarianza	[Avanzado]	(legado)	Sesgo, varianza y regularización
+ml/svm	[Avanzado]	(nueva)	Máquinas de soporte vectorial: margen, dual y bisagra
+ml/kernels	[Avanzado]	(nueva)	Kernels: el truco del kernel, kernel ridge y procesos gaussianos
+ml/bagging	[Avanzado]	(nueva)	Bagging y random forest: por qué promediar reduce la varianza
+ml/boosting	[Avanzado]	(nueva)	Boosting: AdaBoost y gradient boosting derivados
+ml/calibracion	[Avanzado]	(nueva)	Calibración de probabilidades
+ml/importancia	[Avanzado]	(legado)	Importancia de variables
+ml/protocolo	[Avanzado]	(legado)	Un proyecto completo, de principio a fin
+ml/controles-ml	[Avanzado]	(nueva)	Problemas tipo control
+ml/lab-regresion	[Avanzado]	(nueva, lab)	Laboratorio: predecir el puntaje de matemática con validación honesta
+## nosupervisado — Aprendizaje no supervisado y minería de datos
+nosupervisado/kmeans	[Básico]	(legado)	Clustering con k-means
+nosupervisado/elegirk	[Básico]	(legado)	Elegir k y evaluar grupos
+nosupervisado/lloyd	[Básico]	(nueva)	k-medias a fondo: por qué converge y cómo partir
+nosupervisado/pca	[Intermedio]	(legado)	Reducir dimensiones con PCA
+nosupervisado/reglas	[Intermedio]	(legado)	Reglas de asociación
+nosupervisado/jerarquico	[Intermedio]	(nueva)	Más allá de k-medias: clustering jerárquico y DBSCAN
+nosupervisado/evaluar-clusters	[Intermedio]	(nueva)	Evaluar un clustering: índices internos, externos y estabilidad
+nosupervisado/pca-derivado	[Intermedio]	(nueva)	PCA derivado y su versión con kernels
+nosupervisado/apriori	[Intermedio]	(nueva)	Apriori a fondo: conjuntos frecuentes y medidas de interés
+nosupervisado/anomalias	[Avanzado]	(legado)	Detección de anomalías
+nosupervisado/tsne	[Avanzado]	(nueva)	t-SNE y UMAP: mapas de vecindades
+nosupervisado/nmf	[Avanzado]	(nueva)	Factorización no negativa (NMF) y temas
+nosupervisado/iforest-lof	[Avanzado]	(nueva)	Isolation forest y LOF a fondo
+nosupervisado/recomendacion	[Avanzado]	(nueva)	Sistemas de recomendación: filtrado colaborativo y factorización de matrices
+nosupervisado/controles-ns	[Avanzado]	(nueva)	Problemas tipo control
+nosupervisado/lab-segmentos	[Avanzado]	(nueva, lab)	Laboratorio: segmentar los clientes de la tienda
+## pandas — Python con pandas
+pandas/leer	[Básico]	(legado)	Leer un CSV y mirar los datos
+pandas/seleccionar	[Básico]	(legado)	Elegir columnas y filas
+pandas/filtrar	[Básico]	(legado)	Filtrar con condiciones
+pandas/crear	[Básico]	(legado)	Ordenar y crear columnas
+pandas/faltantes	[Básico]	(legado)	Valores faltantes
+pandas/groupby	[Intermedio]	(legado)	groupby y agg
+pandas/conteos	[Intermedio]	(legado)	value_counts y crosstab
+pandas/merge	[Intermedio]	(legado)	merge: unir tablas
+pandas/pivot	[Intermedio]	(legado)	pivot_table y melt
+pandas/fechas	[Intermedio]	(legado)	Fechas y series de tiempo
+pandas/cortes	[Avanzado]	(legado)	apply, map, cut y qcut
+pandas/transform	[Avanzado]	(legado)	transform, rank, shift y rolling
+pandas/limpieza	[Avanzado]	(legado)	Texto y duplicados
+pandas/rendimiento	[Avanzado]	(nueva)	Rendimiento: vectorizar en vez de recorrer
+pandas/memoria	[Avanzado]	(nueva)	Tipos de datos y memoria
+pandas/uniones	[Avanzado]	(nueva)	Uniones complejas: explosiones, anti-uniones, uniones por tiempo y validación
+pandas/multiindex	[Avanzado]	(nueva)	Datos jerárquicos con MultiIndex
+pandas/ventanas-tiempo	[Avanzado]	(nueva)	Ventanas temporales: rolling por tiempo, expanding y promedios exponenciales
+pandas/controles-pandas	[Avanzado]	(nueva)	Problemas tipo control
+pandas/lab-pandas	[Avanzado]	(nueva, lab)	Laboratorio: un panel de ventas confiable, de los archivos crudos al pronóstico
+## previos — Conocimientos previos
+previos/python	[Básico]	(legado)	Python en 15 minutos
+previos/vectores	[Básico]	(legado)	Vectores y producto punto
+previos/matrices	[Básico]	(legado)	Matrices y sistemas de ecuaciones
+previos/numpy	[Básico]	(nueva)	NumPy a fondo: vectorización, ejes y broadcasting
+previos/propios	[Intermedio]	(legado)	Valores propios y SVD
+previos/derivadas	[Intermedio]	(legado)	Derivadas, gradiente y regla de la cadena
+previos/probabilidad	[Intermedio]	(legado)	Probabilidad y teorema de Bayes
+previos/espacios	[Intermedio]	(nueva)	Espacios, rango y proyecciones
+previos/simetricas	[Intermedio]	(nueva)	Matrices simétricas y definidas positivas
+previos/svd-condicion	[Intermedio]	(nueva)	SVD a fondo: Eckart–Young, pseudoinversa y número de condición
+previos/calculo-multi	[Intermedio]	(nueva)	Cálculo multivariable y derivadas matriciales
+previos/variables-aleatorias	[Intermedio]	(nueva)	Variables aleatorias, esperanza condicional y esperanza total
+previos/limites	[Intermedio]	(nueva)	Desigualdades y teoremas límite: de la muestra a la población
+previos/numerico	[Intermedio]	(nueva)	Precisión numérica: punto flotante, cancelación y log-sum-exp
+previos/optimizacion	[Avanzado]	(legado)	Optimización y descenso de gradiente
+previos/informacion	[Avanzado]	(legado)	Entropía, entropía cruzada y verosimilitud
+previos/gaussiana-multi	[Avanzado]	(nueva)	La gaussiana multivariada: marginales, condicionales y distancia de Mahalanobis
+previos/convexidad-descenso	[Avanzado]	(nueva)	Convexidad y descenso de gradiente: cuándo y qué tan rápido converge
+previos/lagrange-kkt	[Avanzado]	(nueva)	Optimización con restricciones: multiplicadores de Lagrange y KKT
+previos/info-mutua	[Avanzado]	(nueva)	Teoría de la información: entropía conjunta, condicional e información mutua
+previos/controles-prev	[Avanzado]	(nueva)	Problemas tipo control
+previos/lab-previos	[Avanzado]	(nueva, lab)	Laboratorio: tu propio solucionador de mínimos cuadrados
+## proyecto — Proyecto de ciencia de datos
+proyecto/problema	[Básico]	(nueva)	Del problema a la pregunta de datos
+proyecto/calidad	[Básico]	(nueva)	Entender los datos y su calidad
+proyecto/fugas	[Básico]	(nueva)	Fugas de información y diseño de la validación
+proyecto/potencia	[Intermedio]	(nueva)	Diseñar un experimento: tamaño de muestra y potencia
+proyecto/comunicar	[Intermedio]	(nueva)	Comunicar resultados con su incertidumbre
+proyecto/reproducible	[Intermedio]	(nueva)	Reproducibilidad y buenas prácticas
+proyecto/produccion	[Avanzado]	(nueva)	Del modelo a producción: monitoreo y deriva
+proyecto/equidad	[Avanzado]	(nueva)	Equidad algorítmica
+proyecto/privacidad	[Avanzado]	(nueva)	Privacidad de datos
+proyecto/controles-proy	[Avanzado]	(nueva)	Problemas tipo control
+proyecto/lab-proyecto	[Avanzado]	(nueva, lab)	Laboratorio: cupos de un preuniversitario gratuito, de la pregunta al monitoreo
+## sql — SQL
+sql/select	[Básico]	(legado)	SELECT y FROM: pedir columnas
+sql/where	[Básico]	(legado)	WHERE: filtrar filas
+sql/orden	[Básico]	(legado)	ORDER BY, LIMIT y DISTINCT
+sql/null	[Básico]	(legado)	NULL: datos que faltan
+sql/agregar	[Básico]	(legado)	COUNT, SUM, AVG, MIN y MAX
+sql/groupby	[Intermedio]	(legado)	GROUP BY y HAVING
+sql/join	[Intermedio]	(legado)	JOIN: unir tablas
+sql/leftjoin	[Intermedio]	(legado)	LEFT JOIN y lo que falta
+sql/case	[Intermedio]	(legado)	CASE WHEN: condiciones dentro del SELECT
+sql/fechas	[Intermedio]	(legado)	Fechas en SQLite
+sql/cte	[Avanzado]	(legado)	Subconsultas y WITH (CTE)
+sql/ventana	[Avanzado]	(legado)	Funciones de ventana
+sql/autojoin	[Avanzado]	(legado)	Autojoin y UNION
+sql/diseno	[Avanzado]	(legado)	Diseñar tablas: claves y normalización
+sql/indices	[Avanzado]	(legado)	Índices y cómo se ejecuta una consulta
+sql/transacciones	[Avanzado]	(legado)	Transacciones e integridad
+sql/recursivas	[Avanzado]	(nueva)	Consultas recursivas con WITH RECURSIVE
+sql/marcos	[Avanzado]	(nueva)	Ventanas con marcos: ROWS, RANGE y GROUPS
+sql/plan	[Avanzado]	(nueva)	Plan de ejecución y costo de los índices
+sql/dimensional	[Avanzado]	(nueva)	Modelado dimensional: hechos, dimensiones y el esquema estrella
+sql/controles-sql	[Avanzado]	(nueva)	Problemas tipo control
+sql/lab-sql	[Avanzado]	(nueva, lab)	Laboratorio: cohortes, retención y valor de los clientes
+## texto — Texto y procesamiento de lenguaje natural
+texto/limpiar	[Básico]	(legado)	Limpiar y tokenizar
+texto/bolsa	[Básico]	(legado)	Bolsa de palabras y TF-IDF
+texto/normalizar	[Básico]	(nueva)	Normalizar español y la forma del vocabulario
+texto/bayes-ingenuo	[Básico]	(nueva)	Naive Bayes multinomial
+texto/clasificar	[Intermedio]	(legado)	Clasificar texto
+texto/ngramas	[Intermedio]	(legado)	n-gramas y modelos de lenguaje
+texto/logistica-texto	[Intermedio]	(nueva)	Regresión logística para texto
+texto/evaluar-texto	[Intermedio]	(nueva)	Evaluar en NLP: F1 macro y micro, y acuerdo entre anotadores
+texto/hmm	[Intermedio]	(nueva)	Etiquetado de secuencias con modelos ocultos de Markov
+texto/viterbi	[Intermedio]	(nueva)	El algoritmo de Viterbi
+texto/embeddings	[Avanzado]	(legado)	Embeddings: palabras como vectores
+texto/ner	[Avanzado]	(nueva)	Reconocimiento de entidades y campos aleatorios condicionales
+texto/temas	[Avanzado]	(nueva)	Modelos de temas: NMF y LDA
+texto/dedup	[Avanzado]	(nueva)	Similitud de documentos y deduplicación con MinHash
+texto/sesgos-texto	[Avanzado]	(nueva)	Sesgos y ética en NLP
+texto/controles-texto	[Avanzado]	(nueva)	Problemas tipo control
+texto/lab-ner	[Avanzado]	(nueva, lab)	Laboratorio: un reconocedor de entidades con HMM
+## visualizacion — Visualización de datos
+visualizacion/elegir	[Básico]	(legado)	Qué gráfico para qué pregunta
+visualizacion/matplotlib	[Básico]	(legado)	matplotlib: figura, ejes y etiquetas
+visualizacion/percepcion	[Básico]	(nueva)	Percepción: cómo lee el ojo un gráfico
+visualizacion/gramatica	[Básico]	(nueva)	La gramática de los gráficos
+visualizacion/distribuciones	[Intermedio]	(legado)	Comparar distribuciones
+visualizacion/relaciones	[Intermedio]	(legado)	Relaciones y series de tiempo
+visualizacion/color-perceptual	[Intermedio]	(nueva)	Color con fundamento: luminancia, escalas y daltonismo
+visualizacion/densidades	[Intermedio]	(nueva)	Estimar distribuciones: ancho de banda, kernels y binning hexagonal
+visualizacion/honesto	[Avanzado]	(legado)	Color, accesibilidad y gráficos honestos
+visualizacion/multiples	[Avanzado]	(legado)	Small multiples y contar una historia
+visualizacion/mapas	[Avanzado]	(nueva)	Datos geográficos: proyecciones, coropletas y la unidad de área modificable
+visualizacion/altadim	[Avanzado]	(nueva)	Muchas variables: matrices de dispersión, coordenadas paralelas y proyecciones
+visualizacion/incertidumbre	[Avanzado]	(nueva)	Visualizar la incertidumbre
+visualizacion/narrativa	[Avanzado]	(nueva)	Tableros, narrativa y gráficos que engañan
+visualizacion/controles-viz	[Avanzado]	(nueva)	Problemas tipo control
+visualizacion/lab-visual	[Avanzado]	(nueva, lab)	Laboratorio: un informe visual sobre las brechas en la PAES
+## web — Web de datos y grafos
+web/json	[Básico]	(legado)	JSON y APIs
+web/rdf	[Básico]	(legado)	Tripletas y el modelo RDF
+web/recoleccion	[Básico]	(nueva)	Recolectar datos de la web: HTTP, APIs, robots.txt y ética
+web/sparql	[Intermedio]	(legado)	Consultas de patrones (SPARQL)
+web/inferencia	[Intermedio]	(legado)	Esquemas, ontologías e inferencia
+web/sparql-avanzado	[Intermedio]	(nueva)	SPARQL a fondo: OPTIONAL, UNION, agregación y caminos
+web/rdfs-owl	[Intermedio]	(nueva)	RDFS y OWL: reglas de inferencia, punto fijo y mundo abierto
+web/shapes	[Avanzado]	(legado)	Validar un grafo con formas
+web/grafos	[Avanzado]	(legado)	Análisis de grafos: caminos y PageRank
+web/completar-kg	[Avanzado]	(nueva)	Completar grafos de conocimiento: reglas y embeddings (TransE)
+web/centralidades	[Avanzado]	(nueva)	Centralidades: grado, cercanía, intermediación y vector propio
+web/pagerank-markov	[Avanzado]	(nueva)	PageRank como cadena de Markov, y HITS
+web/modelos-redes	[Avanzado]	(nueva)	Agrupamiento, mundos pequeños y leyes de potencia
+web/comunidades	[Avanzado]	(nueva)	Comunidades: modularidad, Louvain y método espectral
+web/difusion	[Avanzado]	(nueva)	Difusión en redes: cascada independiente e influencia
+web/controles-web	[Avanzado]	(nueva)	Problemas tipo control
+web/lab-web	[Avanzado]	(nueva, lab)	Laboratorio: una campaña de boca en boca en la red de clientes

@@ -5,7 +5,7 @@ Cada sección nueva vive en src/secciones/<carpeta>.py y define SECCION (ver con
 import html, os, re
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-V = '20261229c'
+V = '20261230a'
 PIE = ('<footer>Hecho por Julio con ayuda de Claude. Explicaciones y ejercicios propios. Los datos de práctica son '
        '<b>sintéticos</b>: los generó un programa con semilla fija para que se parezcan a datos reales chilenos, pero no '
        'describen a ninguna persona, tienda ni comuna real. Todo corre en tu navegador: no se envía nada a ningún servidor.'
@@ -96,7 +96,7 @@ class Seccion:
         for l in self.lecciones:
             if l.nivel != nivel:
                 nivel = l.nivel; cuerpo.append(f'<div class="lvl">{nivel}</div>')
-            num += 1; cuerpo.append(l.html(num))
+            num += 1; cuerpo.append(l.html(num).replace('<div class="panel">', '<div class="panel">' + ficha_html(self.carpeta, l.id), 1))
         if self.quiz_html:
             cuerpo.append(self.quiz_html)
         elif self.quiz:
@@ -148,6 +148,65 @@ class Seccion:
         h = pat.sub(lambda m: self.menu(), h, count=1)
         open(p, 'w', encoding='utf-8').write(h)
 
+
+
+# ---------------------------------------------------------------- fichas de cada lección
+# Cada lección tiene una ficha en src/fichas/<carpeta>.json:
+#   "<id>": {"capa": "panorama|a fondo|control|laboratorio|simulacro", "nivel": 1..5, "pre": ["curso/id", ...],
+#            "comp": ["MOD-VAL", ...], "min": 60, "par": "curso/id", "duena": "curso/id", "rel": ["curso/id", ...]}
+# Nivel común a todo el sitio: 1 introductorio, 2 básico universitario, 3 intermedio, 4 avanzado (magíster), 5 especialización.
+CAPAS = {'panorama': 'Panorama', 'a fondo': 'A fondo', 'control': 'Control', 'laboratorio': 'Laboratorio', 'simulacro': 'Simulacro'}
+NIVEL_COMUN = {1: 'introductorio', 2: 'básico universitario', 3: 'intermedio', 4: 'avanzado', 5: 'especialización'}
+_FICHAS, _COMP, TITULOS, CURSOS = {}, None, {}, {}
+
+def fichas(carpeta):
+    import json
+    if carpeta not in _FICHAS:
+        p = os.path.join(RAIZ, 'src', 'fichas', carpeta + '.json')
+        _FICHAS[carpeta] = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+    return _FICHAS[carpeta]
+
+def competencias():
+    global _COMP
+    if _COMP is None:
+        import json
+        _COMP = json.load(open(os.path.join(RAIZ, 'src', 'competencias.json'), encoding='utf-8'))
+    return _COMP
+
+def registrar(seccion):
+    """Guarda títulos de curso y lecciones para enlazar fichas entre cursos."""
+    CURSOS[seccion.carpeta] = seccion.menu_titulo or seccion.titulo
+    for l in seccion.lecciones:
+        TITULOS[f'{seccion.carpeta}/{l.id}'] = re.sub('<[^>]+>', '', l.titulo)
+
+def _enlace(desde, ref):
+    curso, lid = ref.split('/', 1)
+    t = TITULOS.get(ref, lid)
+    if curso == desde:
+        return f'<a href="#{lid}">{t}</a>'
+    return f'<a href="../{curso}/#{lid}">{t}</a> <span class="fc">({CURSOS.get(curso, curso)})</span>'
+
+def ficha_html(carpeta, lid):
+    fi = fichas(carpeta).get(lid)
+    if not fi: return ''
+    capa = fi.get('capa', '')
+    cab = [f'<span class="capa capa-{capa.replace(" ", "")}">{CAPAS.get(capa, capa)}</span>']
+    if fi.get('nivel'): cab.append(f'<span>Nivel {fi["nivel"]} de 5 · {NIVEL_COMUN.get(fi["nivel"], "")}</span>')
+    if fi.get('min'): cab.append(f'<span>~{fi["min"]} min</span>')
+    filas = ['<div class="fcab">' + ''.join(cab) + '</div>']
+    pre = fi.get('pre', [])
+    filas.append('<div><b>Antes conviene:</b> ' + (', '.join(_enlace(carpeta, r) for r in pre) if pre else 'nada en particular; puedes empezar aquí.') + '</div>')
+    if fi.get('par'):
+        rot = 'Versión panorama' if capa == 'a fondo' else 'Versión a fondo'
+        filas.append(f'<div><b>{rot}:</b> {_enlace(carpeta, fi["par"])}</div>')
+    if fi.get('duena'):
+        filas.append(f'<div><b>Lección principal de este tema:</b> {_enlace(carpeta, fi["duena"])}</div>')
+    if fi.get('rel'):
+        filas.append('<div><b>Relacionadas:</b> ' + ', '.join(_enlace(carpeta, r) for r in fi['rel']) + '</div>')
+    if fi.get('comp'):
+        comp = competencias()
+        filas.append('<div class="fcomp"><b>Desarrollas:</b> ' + ' · '.join(e(comp.get(c, c)) for c in fi['comp']) + '</div>')
+    return '<div class="ficha">' + ''.join(filas) + '</div>'
 
 # ---------------------------------------------------------------- teoría
 # Fórmulas: se escriben en LaTeX entre \( \) (en línea) o \[ \] (aparte); el sitio las dibuja con KaTeX.
