@@ -1,0 +1,376 @@
+{
+ "eda": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/pivot",
+   "pandas/faltantes"
+  ],
+  "comp": [
+   "DAT-EXP",
+   "DAT-CAL"
+  ],
+  "min": 25,
+  "rel": [
+   "proyecto/calidad",
+   "labs/lab-estudiantes"
+  ]
+ },
+ "regsimple": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "estadistica/correlacion"
+  ],
+  "comp": [
+   "MOD-LIN"
+  ],
+  "min": 30,
+  "duena": "ml/mco"
+ },
+ "regmultiple": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "causal/regsimple"
+  ],
+  "comp": [
+   "MOD-LIN",
+   "CAU-EST"
+  ],
+  "min": 30,
+  "duena": "estadistica/reg-inferencia",
+  "rel": [
+   "causal/dags"
+  ]
+ },
+ "potenciales": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "causal/regmultiple"
+  ],
+  "comp": [
+   "CAU-IDE"
+  ],
+  "min": 25,
+  "par": "causal/aleatorizacion"
+ },
+ "ab": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "causal/potenciales",
+   "estadistica/proporciones"
+  ],
+  "comp": [
+   "EST-EXP",
+   "CAU-IDE"
+  ],
+  "min": 30,
+  "rel": [
+   "estadistica/pruebas",
+   "proyecto/potencia",
+   "labs/lab-ab",
+   "causal/aleatorizacion"
+  ]
+ },
+ "dags": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "causal/potenciales",
+   "causal/regmultiple"
+  ],
+  "comp": [
+   "CAU-IDE"
+  ],
+  "min": 30,
+  "par": "causal/dsep",
+  "rel": [
+   "estadistica/correlacion"
+  ]
+ },
+ "propension": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "causal/dags",
+   "ml/clasificacion"
+  ],
+  "comp": [
+   "CAU-EST"
+  ],
+  "min": 35,
+  "par": "causal/matching",
+  "rel": [
+   "labs/lab-tutorias",
+   "causal/aipw"
+  ]
+ },
+ "aleatorizacion": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "causal/potenciales",
+   "causal/ab",
+   "estadistica/estimadores"
+  ],
+  "comp": [
+   "CAU-IDE",
+   "EST-EXP",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "causal/potenciales",
+  "rel": [
+   "estadistica/noparametricas"
+  ]
+ },
+ "dsep": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "causal/dags"
+  ],
+  "comp": [
+   "CAU-IDE",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "causal/dags",
+  "rel": [
+   "proyecto/calidad"
+  ]
+ },
+ "matching": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "causal/propension",
+   "causal/aleatorizacion"
+  ],
+  "comp": [
+   "CAU-EST",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "causal/propension",
+  "rel": [
+   "labs/lab-tutorias"
+  ]
+ },
+ "did": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "causal/regmultiple",
+   "causal/potenciales"
+  ],
+  "comp": [
+   "CAU-DIS"
+  ],
+  "min": 30,
+  "par": "causal/eventos",
+  "rel": [
+   "labs/lab-did",
+   "causal/sintetico"
+  ]
+ },
+ "rdd": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "causal/regmultiple",
+   "causal/potenciales"
+  ],
+  "comp": [
+   "CAU-DIS"
+  ],
+  "min": 30,
+  "par": "causal/late",
+  "rel": [
+   "labs/lab-rd"
+  ]
+ },
+ "iv": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "causal/dags",
+   "causal/regsimple"
+  ],
+  "comp": [
+   "CAU-DIS"
+  ],
+  "min": 30,
+  "par": "causal/iv-2sls",
+  "rel": [
+   "causal/lab-iv"
+  ]
+ },
+ "aipw": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "causal/matching",
+   "estadistica/estimadores"
+  ],
+  "comp": [
+   "CAU-EST",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "rel": [
+   "causal/propension",
+   "causal/cate"
+  ]
+ },
+ "iv-2sls": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "causal/iv",
+   "estadistica/reg-inferencia"
+  ],
+  "comp": [
+   "CAU-DIS",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "par": "causal/iv",
+  "rel": [
+   "causal/lab-iv"
+  ]
+ },
+ "late": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "causal/iv-2sls",
+   "causal/rdd"
+  ],
+  "comp": [
+   "CAU-DIS",
+   "CAU-HET"
+  ],
+  "min": 100,
+  "par": "causal/rdd",
+  "rel": [
+   "labs/lab-rd"
+  ]
+ },
+ "panel": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "causal/regmultiple",
+   "estadistica/reg-inferencia"
+  ],
+  "comp": [
+   "CAU-DIS",
+   "MOD-LIN",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "rel": [
+   "causal/eventos"
+  ]
+ },
+ "eventos": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "causal/did",
+   "causal/panel"
+  ],
+  "comp": [
+   "CAU-DIS"
+  ],
+  "min": 110,
+  "par": "causal/did",
+  "rel": [
+   "labs/lab-did",
+   "causal/sintetico"
+  ]
+ },
+ "sintetico": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "causal/did"
+  ],
+  "comp": [
+   "CAU-DIS"
+  ],
+  "min": 90,
+  "rel": [
+   "causal/eventos",
+   "labs/lab-did"
+  ]
+ },
+ "cate": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "causal/aipw",
+   "ml/boosting"
+  ],
+  "comp": [
+   "CAU-HET",
+   "MOD-ARB"
+  ],
+  "min": 110,
+  "rel": [
+   "ml/separar",
+   "causal/sensibilidad"
+  ]
+ },
+ "sensibilidad": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "causal/dsep",
+   "estadistica/reg-inferencia"
+  ],
+  "comp": [
+   "CAU-HET",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "rel": [
+   "causal/regmultiple"
+  ]
+ },
+ "controles-causal": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "causal/dsep",
+   "causal/late",
+   "causal/eventos",
+   "causal/sintetico"
+  ],
+  "comp": [
+   "CAU-IDE",
+   "CAU-DIS"
+  ],
+  "min": 120
+ },
+ "lab-iv": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "causal/iv-2sls",
+   "causal/late"
+  ],
+  "comp": [
+   "CAU-DIS",
+   "EST-REG"
+  ],
+  "min": 150,
+  "rel": [
+   "causal/iv"
+  ]
+ }
+}

@@ -3,6 +3,9 @@ from sitio import (Ej, Lec, legado, c, pre, caja, tabla, demo, f, F, ideas, form
                    propuestos, check, control, pasos_lab, intro_lab)
 
 S = legado('previos')
+for _l in S.lecciones:              # las dos lecciones panorama de optimización e información son de nivel intermedio
+    if _l.id in ('optimizacion', 'informacion'):
+        _l.nivel = 'Intermedio'
 
 EST = "df = pd.read_csv('estudiantes.csv')\n"
 DIGX = "dig = pd.read_csv('digitos.csv')\nX = dig.drop(columns='digito').to_numpy(float); y = dig['digito'].to_numpy()\n"
@@ -348,7 +351,7 @@ X = np.column_stack([np.ones(len(d)), d])
 Z = np.column_stack([np.ones(len(d)), (d - d.mean(0)) / d.std(0)])
 resultado = [np.linalg.cond(H), bool(err <= cota), np.linalg.cond(X.T @ X) / np.linalg.cond(X) ** 2, np.linalg.cond(X), np.linalg.cond(Z)]""",
        'cota = np.linalg.cond(H) * np.finfo(float).eps; y np.linalg.cond(X.T @ X) / np.linalg.cond(X) ** 2.', orden=True, pkgs='scipy'),
-    '<p>' + f(r'\kappa(H)\approx1{,}5\cdot10^{10}') + ': la solución pierde unos 9 dígitos (la cota permite hasta 10) y la cota se cumple. Con las variables en sus escalas originales ' + f(r'\kappa(X)\approx10^4') + '; estandarizadas, ' + f(r'\approx1{,}6') + ': el mal condicionamiento era solo de escala.</p>',
+    '<p>' + f(r'\kappa(H)\approx1{,}5\cdot10^{10}') + ': la solución pierde unos 9 dígitos (la cota permite hasta 10) y la cota se cumple. Con las variables en sus escalas originales ' + f(r'\kappa(X)\approx10^4') + '; estandarizadas, ' + f(r'\approx1{,}7') + ': el mal condicionamiento era solo de escala.</p>',
     propuestos([
         ('Calcula la SVD de ' + f(r'A=\begin{pmatrix}3&0\\4&5\end{pmatrix}') + ' (valores singulares) y su mejor aproximación de rango 1 en norma 2: ¿cuánto vale el error?',
          f(r'A^\top A=\begin{pmatrix}25&20\\20&25\end{pmatrix}') + ', con valores propios 45 y 5: ' + f(r'\sigma_1=\sqrt{45}=3\sqrt5') + ', ' + f(r'\sigma_2=\sqrt5') + '. El error de la mejor aproximación de rango 1 es ' + f(r'\sigma_2=\sqrt5\approx2{,}236') + ' en norma 2 (y también en Frobenius, porque solo queda un término).'),
@@ -774,7 +777,7 @@ l_des = Lec('convexidad-descenso', 'Convexidad y descenso de gradiente: cuándo 
         + '<p>Para un error ' + f(r'\varepsilon') + ' hacen falta unas ' + f(r'\kappa\log(1/\varepsilon)') + ' iteraciones. Sin convexidad fuerte (solo convexa y L-suave) la tasa es más lenta: ' + f(r'f(x_k)-f^*\le\frac{L\lVert x_0-x^*\rVert^2}{2k}') + '.</p>')
     + '<h3>El método de Newton</h3><p>En vez de un paso fijo, Newton minimiza el modelo de Taylor de segundo orden: ' + f(r'\min_h f(x)+\nabla f^\top h+\tfrac12h^\top Hh') + ' da</p>'
     + formula('Paso de Newton', r'x^+=x-H(x)^{-1}\nabla f(x)',
-              'En una cuadrática llega al mínimo en un paso. Cerca del óptimo de una función con hessiano continuo y definido positivo la convergencia es cuadrática: los dígitos correctos se duplican en cada iteración.')
+              'En una cuadrática llega al mínimo en un paso. Cerca del óptimo, si el hessiano es definido positivo y Lipschitz, la convergencia es cuadrática: los dígitos correctos se duplican en cada iteración.')
     + '<p>Newton es <b>invariante a cambios de escala</b>: si reemplazas ' + f('x') + ' por ' + f('Ax') + ', los pasos se transforman igual y el número de iteraciones no cambia. El descenso de gradiente, en cambio, sufre con variables en escalas distintas porque ' + f(r'\kappa') + ' crece. '
       'El precio: formar y resolver el hessiano cuesta ' + f('O(np^2+p^3)') + ' por paso. Lejos del óptimo se usa con un paso amortiguado (búsqueda lineal). Las variantes estocásticas, momentum y Adam están en <a href="../deep/#optimizadores">la lección de optimizadores</a>.</p>'
     + ojo('El descenso de gradiente con un paso mayor que ' + f('2/L') + ' diverge aunque la función sea convexa; y uno mucho más chico que ' + f('1/L') + ' parece "estancado". Antes de culpar al modelo, estandariza las variables y estima ' + f('L') + '. '

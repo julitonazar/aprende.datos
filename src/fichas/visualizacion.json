@@ -1,0 +1,243 @@
+{
+ "elegir": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [],
+  "comp": [
+   "DAT-VIZ"
+  ],
+  "min": 30,
+  "rel": [
+   "visualizacion/percepcion"
+  ]
+ },
+ "matplotlib": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "previos/python",
+   "pandas/leer"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "PRO-PY"
+  ],
+  "min": 30
+ },
+ "percepcion": {
+  "capa": "a fondo",
+  "nivel": 2,
+  "pre": [
+   "visualizacion/elegir"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "MAT-DEM"
+  ],
+  "min": 75
+ },
+ "gramatica": {
+  "capa": "a fondo",
+  "nivel": 2,
+  "pre": [
+   "visualizacion/matplotlib",
+   "pandas/pivot"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "PRO-PD"
+  ],
+  "min": 70
+ },
+ "distribuciones": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "visualizacion/matplotlib",
+   "estadistica/describir"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "EST-DES"
+  ],
+  "min": 35,
+  "par": "visualizacion/densidades"
+ },
+ "relaciones": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "visualizacion/matplotlib",
+   "pandas/groupby"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "DAT-EXP"
+  ],
+  "min": 35,
+  "rel": [
+   "estadistica/correlacion",
+   "pandas/ventanas-tiempo"
+  ]
+ },
+ "honesto": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "visualizacion/elegir"
+  ],
+  "comp": [
+   "DAT-VIZ"
+  ],
+  "min": 30,
+  "par": "visualizacion/color-perceptual"
+ },
+ "multiples": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "visualizacion/matplotlib",
+   "pandas/pivot"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "PRY-COM"
+  ],
+  "min": 30,
+  "rel": [
+   "visualizacion/narrativa"
+  ]
+ },
+ "color-perceptual": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "visualizacion/honesto",
+   "visualizacion/percepcion"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "MAT-DEM"
+  ],
+  "min": 80,
+  "par": "visualizacion/honesto"
+ },
+ "densidades": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "visualizacion/distribuciones",
+   "estadistica/estimadores",
+   "previos/derivadas"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "EST-DES",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "visualizacion/distribuciones",
+  "rel": [
+   "estadistica/distribuciones"
+  ]
+ },
+ "mapas": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "visualizacion/color-perceptual",
+   "estadistica/proporciones"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "EST-EST"
+  ],
+  "min": 90,
+  "rel": [
+   "estadistica/bayes"
+  ]
+ },
+ "altadim": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "visualizacion/relaciones",
+   "estadistica/correlacion",
+   "nosupervisado/pca"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "DAT-EXP"
+  ],
+  "min": 80,
+  "rel": [
+   "nosupervisado/tsne",
+   "nosupervisado/jerarquico"
+  ]
+ },
+ "incertidumbre": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "estadistica/intervalos",
+   "estadistica/pruebas",
+   "causal/regsimple"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "PRY-COM",
+   "EST-EST"
+  ],
+  "min": 90,
+  "rel": [
+   "estadistica/reg-inferencia",
+   "proyecto/comunicar"
+  ]
+ },
+ "narrativa": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "visualizacion/multiples",
+   "visualizacion/honesto"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "PRY-COM"
+  ],
+  "min": 80,
+  "rel": [
+   "proyecto/comunicar"
+  ]
+ },
+ "controles-viz": {
+  "capa": "control",
+  "nivel": 3,
+  "pre": [
+   "visualizacion/percepcion",
+   "visualizacion/densidades",
+   "visualizacion/color-perceptual",
+   "visualizacion/mapas"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "MAT-DEM"
+  ],
+  "min": 120
+ },
+ "lab-visual": {
+  "capa": "laboratorio",
+  "nivel": 3,
+  "pre": [
+   "visualizacion/densidades",
+   "visualizacion/color-perceptual",
+   "visualizacion/mapas",
+   "visualizacion/incertidumbre"
+  ],
+  "comp": [
+   "DAT-VIZ",
+   "PRY-COM"
+  ],
+  "min": 150
+ }
+}

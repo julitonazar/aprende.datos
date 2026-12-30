@@ -1,0 +1,133 @@
+{
+ "lab-tienda": {
+  "capa": "laboratorio",
+  "nivel": 2,
+  "pre": [
+   "sql/cte",
+   "sql/ventana"
+  ],
+  "comp": [
+   "PRO-SQL",
+   "DAT-EXP"
+  ],
+  "min": 60,
+  "rel": [
+   "sql/lab-sql"
+  ]
+ },
+ "lab-estudiantes": {
+  "capa": "laboratorio",
+  "nivel": 2,
+  "pre": [
+   "pandas/faltantes",
+   "pandas/transform",
+   "pandas/pivot"
+  ],
+  "comp": [
+   "PRO-PD",
+   "DAT-CAL",
+   "DAT-EXP"
+  ],
+  "min": 60,
+  "rel": [
+   "pandas/lab-pandas"
+  ]
+ },
+ "lab-ab": {
+  "capa": "laboratorio",
+  "nivel": 3,
+  "pre": [
+   "estadistica/proporciones",
+   "estadistica/intervalos",
+   "estadistica/bootstrap"
+  ],
+  "comp": [
+   "EST-EXP",
+   "EST-PRU",
+   "EST-REM"
+  ],
+  "min": 75,
+  "rel": [
+   "causal/ab",
+   "proyecto/potencia"
+  ]
+ },
+ "lab-tutorias": {
+  "capa": "laboratorio",
+  "nivel": 3,
+  "pre": [
+   "causal/propension",
+   "causal/regmultiple"
+  ],
+  "comp": [
+   "CAU-EST",
+   "CAU-IDE"
+  ],
+  "min": 75,
+  "rel": [
+   "causal/matching"
+  ]
+ },
+ "lab-ml": {
+  "capa": "laboratorio",
+  "nivel": 3,
+  "pre": [
+   "ml/pipeline",
+   "ml/metricas",
+   "ml/arboles"
+  ],
+  "comp": [
+   "MOD-VAL",
+   "MOD-MET"
+  ],
+  "min": 90,
+  "rel": [
+   "ml/lab-regresion"
+  ]
+ },
+ "lab-rd": {
+  "capa": "laboratorio",
+  "nivel": 3,
+  "pre": [
+   "causal/rdd"
+  ],
+  "comp": [
+   "CAU-DIS"
+  ],
+  "min": 60,
+  "rel": [
+   "causal/late"
+  ]
+ },
+ "lab-did": {
+  "capa": "laboratorio",
+  "nivel": 3,
+  "pre": [
+   "causal/did"
+  ],
+  "comp": [
+   "CAU-DIS"
+  ],
+  "min": 60,
+  "rel": [
+   "causal/eventos"
+  ]
+ },
+ "lab-texto": {
+  "capa": "laboratorio",
+  "nivel": 3,
+  "pre": [
+   "texto/bolsa",
+   "ml/clasificacion",
+   "ml/separar"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MOD-VAL"
+  ],
+  "min": 60,
+  "rel": [
+   "texto/clasificar"
+  ]
+ }
+}

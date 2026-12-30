@@ -1,0 +1,349 @@
+{
+ "describir": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "pandas/filtrar"
+  ],
+  "comp": [
+   "EST-DES"
+  ],
+  "min": 25
+ },
+ "distribuciones": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "estadistica/describir",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "MAT-PRO",
+   "EST-DES"
+  ],
+  "min": 30
+ },
+ "muestreo": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "estadistica/distribuciones"
+  ],
+  "comp": [
+   "EST-EST",
+   "MAT-PRO"
+  ],
+  "min": 25,
+  "rel": [
+   "previos/limites"
+  ]
+ },
+ "intervalos": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "estadistica/muestreo"
+  ],
+  "comp": [
+   "EST-EST"
+  ],
+  "min": 30,
+  "par": "estadistica/pivotes",
+  "rel": [
+   "proyecto/comunicar"
+  ]
+ },
+ "pruebas": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "estadistica/muestreo"
+  ],
+  "comp": [
+   "EST-PRU"
+  ],
+  "min": 30,
+  "par": "estadistica/neyman-pearson",
+  "rel": [
+   "causal/ab",
+   "estadistica/noparametricas"
+  ]
+ },
+ "proporciones": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "estadistica/pruebas"
+  ],
+  "comp": [
+   "EST-PRU"
+  ],
+  "min": 30,
+  "rel": [
+   "causal/ab"
+  ]
+ },
+ "correlacion": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "estadistica/describir"
+  ],
+  "comp": [
+   "EST-DES",
+   "DAT-EXP"
+  ],
+  "min": 25,
+  "rel": [
+   "causal/dags",
+   "causal/regsimple"
+  ]
+ },
+ "estimadores": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "estadistica/muestreo",
+   "previos/variables-aleatorias"
+  ],
+  "comp": [
+   "EST-EST",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "rel": [
+   "ml/sesgovarianza"
+  ]
+ },
+ "pivotes": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "estadistica/intervalos",
+   "estadistica/estimadores"
+  ],
+  "comp": [
+   "EST-EST",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "estadistica/intervalos"
+ },
+ "anova": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "estadistica/pruebas",
+   "causal/regmultiple"
+  ],
+  "comp": [
+   "EST-PRU",
+   "EST-REG"
+  ],
+  "min": 80,
+  "rel": [
+   "estadistica/noparametricas",
+   "estadistica/fdr"
+  ]
+ },
+ "noparametricas": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "estadistica/pruebas"
+  ],
+  "comp": [
+   "EST-PRU",
+   "EST-REM"
+  ],
+  "min": 80,
+  "rel": [
+   "ml/metricas",
+   "causal/aleatorizacion"
+  ]
+ },
+ "bootstrap": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "estadistica/intervalos"
+  ],
+  "comp": [
+   "EST-REM"
+  ],
+  "min": 30,
+  "par": "estadistica/remuestreo",
+  "rel": [
+   "ml/bagging"
+  ]
+ },
+ "multiples": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "estadistica/pruebas"
+  ],
+  "comp": [
+   "EST-PRU",
+   "EST-EXP"
+  ],
+  "min": 35,
+  "par": "estadistica/fdr",
+  "rel": [
+   "proyecto/potencia"
+  ]
+ },
+ "emv": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "estadistica/estimadores",
+   "previos/derivadas",
+   "previos/limites"
+  ],
+  "comp": [
+   "EST-EST",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "rel": [
+   "ml/emv",
+   "previos/informacion"
+  ]
+ },
+ "neyman-pearson": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "estadistica/pruebas",
+   "estadistica/emv"
+  ],
+  "comp": [
+   "EST-PRU",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "estadistica/pruebas",
+  "rel": [
+   "proyecto/potencia",
+   "estadistica/proporciones"
+  ]
+ },
+ "fdr": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "estadistica/multiples"
+  ],
+  "comp": [
+   "EST-PRU",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "estadistica/multiples"
+ },
+ "reg-inferencia": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/mco",
+   "estadistica/pivotes"
+  ],
+  "comp": [
+   "EST-REG",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "rel": [
+   "causal/regmultiple",
+   "causal/regsimple",
+   "causal/dags"
+  ]
+ },
+ "bayes": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "estadistica/emv",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "EST-BAY",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "rel": [
+   "ml/bayes-reg"
+  ]
+ },
+ "series": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "estadistica/estimadores",
+   "estadistica/correlacion"
+  ],
+  "comp": [
+   "EST-TS",
+   "MOD-VAL"
+  ],
+  "min": 110,
+  "rel": [
+   "proyecto/fugas",
+   "pandas/ventanas-tiempo",
+   "ml/separar"
+  ]
+ },
+ "remuestreo": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "estadistica/bootstrap",
+   "estadistica/estimadores"
+  ],
+  "comp": [
+   "EST-REM",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "estadistica/bootstrap",
+  "rel": [
+   "ml/bagging"
+  ]
+ },
+ "controles-est": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "estadistica/neyman-pearson",
+   "estadistica/fdr",
+   "estadistica/reg-inferencia",
+   "estadistica/bayes"
+  ],
+  "comp": [
+   "EST-EST",
+   "EST-PRU",
+   "EST-BAY"
+  ],
+  "min": 120
+ },
+ "lab-estadistica": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "estadistica/fdr",
+   "estadistica/reg-inferencia",
+   "estadistica/remuestreo",
+   "estadistica/bayes"
+  ],
+  "comp": [
+   "EST-PRU",
+   "EST-REG",
+   "EST-REM"
+  ],
+  "min": 150,
+  "rel": [
+   "causal/regmultiple"
+  ]
+ }
+}

@@ -1,0 +1,181 @@
+{
+ "vision": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "ml/emv",
+   "previos/informacion"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MAT-INF"
+  ],
+  "min": 70
+ },
+ "em": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "generativos/vision",
+   "nosupervisado/lloyd",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MOD-NSU",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "rel": [
+   "texto/hmm"
+  ]
+ },
+ "autorregresivos": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "generativos/vision",
+   "ml/logistica"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MAT-INF"
+  ],
+  "min": 75,
+  "rel": [
+   "llm/ml-prob"
+  ]
+ },
+ "elbo": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "generativos/em",
+   "previos/gaussiana-multi"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MAT-INF",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "rel": [
+   "nosupervisado/pca-derivado",
+   "estadistica/bayes"
+  ]
+ },
+ "vae": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "generativos/elbo",
+   "deep/backprop"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MOD-RN"
+  ],
+  "min": 90
+ },
+ "flujos": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "generativos/vision",
+   "previos/calculo-multi"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MAT-CAL"
+  ],
+  "min": 80
+ },
+ "gan": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "generativos/vision",
+   "deep/perdidas"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MOD-RN",
+   "MAT-INF"
+  ],
+  "min": 80
+ },
+ "difusion": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "generativos/elbo",
+   "generativos/vae"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MAT-PRO"
+  ],
+  "min": 90,
+  "rel": [
+   "generativos/score"
+  ]
+ },
+ "score": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "generativos/difusion"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MAT-PRO"
+  ],
+  "min": 80
+ },
+ "evaluar-gen": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "generativos/autorregresivos",
+   "generativos/gan"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MOD-MET"
+  ],
+  "min": 75,
+  "rel": [
+   "proyecto/privacidad"
+  ]
+ },
+ "controles-gen": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "generativos/em",
+   "generativos/vae",
+   "generativos/gan",
+   "generativos/difusion"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MAT-DEM"
+  ],
+  "min": 90
+ },
+ "lab-generativos": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "generativos/em",
+   "generativos/autorregresivos",
+   "ml/separar"
+  ],
+  "comp": [
+   "MOD-GEN",
+   "MOD-VAL",
+   "PRO-NUM"
+  ],
+  "min": 120
+ }
+}

@@ -1,0 +1,238 @@
+{
+ "costo": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "pandas/leer"
+  ],
+  "comp": [
+   "PRO-ESC",
+   "PRO-NUM"
+  ],
+  "min": 30,
+  "rel": [
+   "pandas/memoria"
+  ]
+ },
+ "partes": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/groupby"
+  ],
+  "comp": [
+   "PRO-ESC",
+   "PRO-PD"
+  ],
+  "min": 30
+ },
+ "mapreduce": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "escala/partes"
+  ],
+  "comp": [
+   "PRO-ESC"
+  ],
+  "min": 35,
+  "par": "escala/joins-mr"
+ },
+ "spark": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "escala/mapreduce"
+  ],
+  "comp": [
+   "PRO-ESC"
+  ],
+  "min": 35,
+  "par": "escala/particiones",
+  "rel": [
+   "sql/plan"
+  ]
+ },
+ "joins-mr": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "escala/mapreduce",
+   "sql/join"
+  ],
+  "comp": [
+   "PRO-ESC",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "escala/mapreduce"
+ },
+ "particiones": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "escala/spark",
+   "escala/joins-mr"
+  ],
+  "comp": [
+   "PRO-ESC"
+  ],
+  "min": 90,
+  "par": "escala/spark"
+ },
+ "columnar": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "escala/costo",
+   "previos/informacion"
+  ],
+  "comp": [
+   "PRO-ESC",
+   "MAT-INF"
+  ],
+  "min": 80,
+  "rel": [
+   "pandas/memoria",
+   "busqueda/bq-compresion"
+  ]
+ },
+ "almacen": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "sql/groupby",
+   "escala/columnar"
+  ],
+  "comp": [
+   "PRO-SQLA",
+   "PRO-ESC"
+  ],
+  "min": 80,
+  "rel": [
+   "sql/dimensional"
+  ]
+ },
+ "streaming": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "escala/partes"
+  ],
+  "comp": [
+   "PRO-ESC"
+  ],
+  "min": 35,
+  "par": "escala/reservorio"
+ },
+ "nosql": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "web/json"
+  ],
+  "comp": [
+   "PRO-ESC"
+  ],
+  "min": 30,
+  "par": "escala/distribuidos"
+ },
+ "reservorio": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "escala/streaming",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "PRO-ESC",
+   "MAT-DEM",
+   "MAT-PRO"
+  ],
+  "min": 90,
+  "par": "escala/streaming",
+  "rel": [
+   "pandas/ventanas-tiempo"
+  ]
+ },
+ "bloom": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "escala/streaming",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "PRO-ESC",
+   "MAT-DEM",
+   "MAT-PRO"
+  ],
+  "min": 80,
+  "rel": [
+   "texto/dedup"
+  ]
+ },
+ "sketches": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "escala/bloom",
+   "previos/limites"
+  ],
+  "comp": [
+   "PRO-ESC",
+   "MAT-DEM",
+   "MAT-PRO"
+  ],
+  "min": 100
+ },
+ "distribuidos": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "escala/nosql",
+   "escala/particiones"
+  ],
+  "comp": [
+   "PRO-ESC",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "escala/nosql",
+  "rel": [
+   "sql/transacciones"
+  ]
+ },
+ "controles-escala": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "escala/joins-mr",
+   "escala/bloom",
+   "escala/sketches",
+   "escala/distribuidos"
+  ],
+  "comp": [
+   "PRO-ESC",
+   "MAT-DEM"
+  ],
+  "min": 120,
+  "rel": [
+   "escala/almacen"
+  ]
+ },
+ "lab-escala": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "escala/joins-mr",
+   "escala/reservorio",
+   "escala/sketches"
+  ],
+  "comp": [
+   "PRO-ESC",
+   "PRO-PY"
+  ],
+  "min": 150
+ }
+}

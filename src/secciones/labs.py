@@ -160,11 +160,11 @@ lab2 = Lec('lab-estudiantes', 'Explorar y limpiar datos de estudiantes', 'Faltan
              ini='faltantes = ...\n', sol='faltantes = df.isna().sum()\n', fin='resultado = faltantes[faltantes > 0]',
              pista='df.isna() marca con True cada faltante; .sum() los cuenta por columna.'),
         dict(texto='<p>Antes de imputar, mira <b>quién</b> tiene faltantes. Calcula la proporción de <code>horas_estudio</code> '
-                   'faltante en cada <code>quintil</code>. Si fuera parecida en todos, los faltantes serían más o menos al azar.</p>',
+                   'faltante en cada <code>quintil</code>. Si fuera parecida en todos, los faltantes no dependerían del quintil (eso no prueba que sean al azar respecto de todo lo demás).</p>',
              ini='tasa_faltante = ...\n', sol="tasa_faltante = df['horas_estudio'].isna().groupby(df['quintil']).mean()\n",
              fin='resultado = tasa_faltante', pista="df['horas_estudio'].isna().groupby(df['quintil']).mean()"),
-        dict(texto='<p>La proporción de faltantes cambia entre quintiles (de 5 % a 7 %). Con diferencias así, imputar con la mediana <b>general</b> sesgaría a los '
-                   'quintiles más afectados. Crea <code>horas_imp</code>: igual a <code>horas_estudio</code>, pero donde falta pon la '
+        dict(texto='<p>La proporción de faltantes va de 5 % a 7 % según el quintil, una diferencia chica que bien puede ser azar. Lo que pesa más es que las horas de estudio '
+                   'sí cambian con el quintil (la mediana sube de 5,3 a 7,0): imputar con la mediana <b>general</b> acercaría a todos al centro y achicaría esa diferencia. Crea <code>horas_imp</code>: igual a <code>horas_estudio</code>, pero donde falta pon la '
                    'mediana <b>de su quintil</b>. Guarda en <code>resultado</code> el promedio de <code>horas_imp</code>.</p>',
              ini="df['horas_imp'] = ...\n",
              sol="df['horas_imp'] = df['horas_estudio'].fillna(df.groupby('quintil')['horas_estudio'].transform('median'))\n",
@@ -271,7 +271,7 @@ lab4 = Lec('lab-tutorias', '¿Funcionan las tutorías? Un estudio observacional'
              sol="X = np.column_stack([np.ones(len(t)), t['tutoria'], t[covs]])\nbeta = np.linalg.lstsq(X, t['puntaje_final'], rcond=None)[0]\n",
              fin='resultado = beta[1]', pista="np.linalg.lstsq(X, t['puntaje_final'], rcond=None)[0] devuelve los coeficientes."),
         dict(texto='<p>Otra estrategia, que no supone una relación lineal con el resultado: el <b>puntaje de propensión</b>, la '
-                   'probabilidad de ir a tutoría dada las covariables. Ajusta una regresión logística (<code>max_iter=1000</code>) y '
+                   'probabilidad de ir a tutoría dadas las covariables. Ajusta una regresión logística (<code>max_iter=1000</code>) y '
                    'revisa el <b>soporte común</b>: guarda la proporción de estudiantes con propensión entre 0,05 y 0,95.</p>',
              ini="from sklearn.linear_model import LogisticRegression\nps_mod = LogisticRegression(max_iter=1000).fit(t[covs], t['tutoria'])\n"
                  "ps = ...\nsoporte = ...\n",

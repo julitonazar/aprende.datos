@@ -281,7 +281,7 @@ plan = Lec('plan', 'Plan de ejecución y costo de los índices', 'Árboles B, se
         + F(r'(h+sN)\,c_r < \frac{N}{R}c_s \iff s < s^* = \frac{c_s}{c_r\,R} - \frac{h}{N}\ \approx\ \frac{c_s}{c_r R}.')
         + '<p>Con ' + f('R=100') + ' y ' + f(r'c_r/c_s=4') + ', ' + f(r's^*\approx 0{,}25\,\%') + '. Es decir: si el filtro deja pasar más de un cuarto del uno por ciento de la tabla, leerla entera es más barato. '
           'La intuición: el escaneo lee cada página una vez; el índice puede leer la misma página muchas veces, una por cada fila, y cada lectura es un salto al azar.</p>'
-          '<p>Dos casos cambian la cuenta. Si la tabla está <b>ordenada físicamente</b> por la columna del índice (índice agrupado), las filas que cumplen están juntas y el costo es ' + f(r'h\,c_r + \frac{sN}{R}c_s') + ', que siempre le gana al escaneo. '
+          '<p>Dos casos cambian la cuenta. Si la tabla está <b>ordenada físicamente</b> por la columna del índice (índice agrupado), las filas que cumplen están juntas y el costo es ' + f(r'h\,c_r + \frac{sN}{R}c_s') + ', que le gana al escaneo salvo cuando ' + f('s') + ' es cercana a 1 (sobran solo las ' + f('h') + ' lecturas del árbol). '
           'Y si el índice <b>cubre</b> todas las columnas que pide la consulta, ni siquiera hay que visitar la tabla.</p>')
     + tabla(['situación', 'qué hace el plan', 'qué se lee en EXPLAIN QUERY PLAN (SQLite)'], [
         ['sin índice útil', 'recorre toda la tabla', c('SCAN pedidos')],
@@ -600,7 +600,7 @@ FROM actividad
 WHERE cohorte_n BETWEEN 2025 * 12 AND 2025 * 12 + 5 AND k BETWEEN 0 AND 6
 GROUP BY k
 ORDER BY k;""",
-             'actividad: SELECT DISTINCT c.cliente_id, h.cohorte_n, c.mes_n − h.cohorte_n AS k FROM compras c JOIN cohorte h ... Filtra cohorte_n entre 2025*12 y 2025*12+5 y k entre 0 y 6.', orden=True),
+             'actividad: SELECT DISTINCT c.cliente_id, h.cohorte_n, c.mes_n - h.cohorte_n AS k FROM compras c JOIN cohorte h ... Filtra cohorte_n entre 2025*12 y 2025*12+5 y k entre 0 y 6.', orden=True),
     paso_sql('<p><b>Paso 4. Clientes nuevos por mes, sin huecos.</b> Completa el calendario recursivo <code>cal(n)</code> con todos los <code>mes_n</code> desde el primero hasta el último de <code>compras</code>. '
              'Abajo, lista <code>mes</code> (texto <code>\'AAAA-MM\'</code>, ya armado con <code>printf</code>) y <code>nuevos</code> (clientes cuya cohorte es ese mes, 0 si ninguno), en orden. ¿Hay meses sin clientes nuevos?</p>',
              ['compras', 'cohorte'], 'cal(n) AS (\n    SELECT MIN(mes_n) FROM compras\n    UNION ALL\n    ...\n)', CTE['cal'],
@@ -676,7 +676,7 @@ FROM s GROUP BY segmento ORDER BY clientes DESC;""",
 SELECT segmento, COUNT(*) AS clientes, ROUND(AVG(gasto)) AS gasto_medio
 FROM s GROUP BY segmento ORDER BY clientes DESC;""",
              'Para que 4 sea "más reciente", ordena por recencia DESC (más días = peor = cuartil 1). Frecuencia en orden ascendente. Agrega cliente_id al ORDER BY de cada NTILE. El CASE se evalúa en orden: el primer WHEN que se cumple gana.', orden=True),
-], lab=True, fin='Tu informe para la gerenta: cuántos clientes nuevos llegan por mes y si la entrada se está frenando (desde julio de 2026 llegan menos de 10 por mes, contra 10 a 17 en la primera mitad del año); '
+], lab=True, fin='Tu informe para la gerenta: cuántos clientes nuevos llegan por mes y si la entrada se está frenando (desde julio de 2026 llegan menos de 10 por mes, contra unos 11 por mes en la primera mitad del año, entre 5 y 17); '
                  'qué fracción de una cohorte vuelve en los meses siguientes (entre 10 % y 21 % compra en cada uno de los seis meses siguientes, que no es lo mismo que "el 20 % vuelve alguna vez"); '
                  'cómo va el ingreso de 2026 contra 2025 (crece entre 61 % y 715 % según el mes; el ingreso sigue subiendo aunque la llegada de clientes nuevos se frena: vale la pena averiguar si lo sostienen los clientes antiguos); '
                  'y a quiénes apuntaría una campaña de reactivación (los "en riesgo": compraban seguido y dejaron de venir). Explica también por qué desempataste el NTILE: sin eso, otra base de datos podría poner a un cliente en otro segmento.')

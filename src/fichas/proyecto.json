@@ -1,0 +1,173 @@
+{
+ "problema": {
+  "capa": "a fondo",
+  "nivel": 2,
+  "pre": [
+   "ml/clasificacion",
+   "ml/separar"
+  ],
+  "comp": [
+   "PRY-PRO",
+   "MOD-MET"
+  ],
+  "min": 70,
+  "rel": [
+   "ml/metricas",
+   "ml/calibracion"
+  ]
+ },
+ "calidad": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/faltantes",
+   "pandas/merge"
+  ],
+  "comp": [
+   "DAT-CAL"
+  ],
+  "min": 50,
+  "rel": [
+   "causal/dsep"
+  ]
+ },
+ "fugas": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "ml/separar",
+   "ml/cv"
+  ],
+  "comp": [
+   "MOD-VAL"
+  ],
+  "min": 70,
+  "rel": [
+   "ml/pipeline"
+  ]
+ },
+ "potencia": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "estadistica/pruebas",
+   "estadistica/proporciones"
+  ],
+  "comp": [
+   "EST-EXP",
+   "EST-PRU"
+  ],
+  "min": 80,
+  "rel": [
+   "causal/ab",
+   "estadistica/multiples"
+  ]
+ },
+ "comunicar": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "estadistica/intervalos",
+   "estadistica/bootstrap"
+  ],
+  "comp": [
+   "PRY-COM",
+   "EST-REM"
+  ],
+  "min": 60,
+  "rel": [
+   "visualizacion/incertidumbre",
+   "estadistica/pivotes"
+  ]
+ },
+ "reproducible": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "ml/pipeline"
+  ],
+  "comp": [
+   "PRY-REP"
+  ],
+  "min": 45
+ },
+ "produccion": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "previos/informacion",
+   "ml/metricas"
+  ],
+  "comp": [
+   "PRY-REP",
+   "MOD-VAL"
+  ],
+  "min": 75,
+  "rel": [
+   "estadistica/noparametricas"
+  ]
+ },
+ "equidad": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/metricas",
+   "ml/calibracion"
+  ],
+  "comp": [
+   "PRY-ETI",
+   "MOD-MET"
+  ],
+  "min": 80,
+  "rel": [
+   "texto/sesgos-texto"
+  ]
+ },
+ "privacidad": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "previos/probabilidad",
+   "estadistica/distribuciones"
+  ],
+  "comp": [
+   "PRY-ETI"
+  ],
+  "min": 80,
+  "rel": [
+   "generativos/evaluar-gen"
+  ]
+ },
+ "controles-proy": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "proyecto/fugas",
+   "proyecto/potencia",
+   "proyecto/equidad",
+   "proyecto/privacidad"
+  ],
+  "comp": [
+   "PRY-PRO",
+   "EST-EXP",
+   "PRY-ETI"
+  ],
+  "min": 120
+ },
+ "lab-proyecto": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "proyecto/problema",
+   "proyecto/fugas",
+   "proyecto/equidad",
+   "proyecto/produccion"
+  ],
+  "comp": [
+   "PRY-PRO",
+   "MOD-VAL",
+   "PRY-ETI"
+  ],
+  "min": 180
+ }
+}

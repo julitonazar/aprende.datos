@@ -1,0 +1,306 @@
+{
+ "select": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [],
+  "comp": [
+   "PRO-SQL"
+  ],
+  "min": 20
+ },
+ "where": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "sql/select"
+  ],
+  "comp": [
+   "PRO-SQL"
+  ],
+  "min": 20
+ },
+ "orden": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "sql/select"
+  ],
+  "comp": [
+   "PRO-SQL"
+  ],
+  "min": 20
+ },
+ "null": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "sql/where"
+  ],
+  "comp": [
+   "PRO-SQL",
+   "DAT-CAL"
+  ],
+  "min": 20
+ },
+ "agregar": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "sql/where",
+   "sql/null"
+  ],
+  "comp": [
+   "PRO-SQL"
+  ],
+  "min": 25
+ },
+ "groupby": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "sql/agregar"
+  ],
+  "comp": [
+   "PRO-SQL"
+  ],
+  "min": 25,
+  "rel": [
+   "pandas/groupby"
+  ]
+ },
+ "join": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "sql/groupby"
+  ],
+  "comp": [
+   "PRO-SQL"
+  ],
+  "min": 30,
+  "rel": [
+   "pandas/merge"
+  ]
+ },
+ "leftjoin": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "sql/join",
+   "sql/null"
+  ],
+  "comp": [
+   "PRO-SQL",
+   "DAT-CAL"
+  ],
+  "min": 30
+ },
+ "case": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "sql/groupby"
+  ],
+  "comp": [
+   "PRO-SQL"
+  ],
+  "min": 25
+ },
+ "fechas": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "sql/join"
+  ],
+  "comp": [
+   "PRO-SQL"
+  ],
+  "min": 30,
+  "rel": [
+   "pandas/fechas"
+  ]
+ },
+ "cte": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "sql/join"
+  ],
+  "comp": [
+   "PRO-SQL",
+   "PRO-SQLA"
+  ],
+  "min": 30,
+  "par": "sql/recursivas"
+ },
+ "ventana": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "sql/cte",
+   "sql/fechas"
+  ],
+  "comp": [
+   "PRO-SQLA"
+  ],
+  "min": 40,
+  "par": "sql/marcos",
+  "rel": [
+   "pandas/transform"
+  ]
+ },
+ "autojoin": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "sql/leftjoin"
+  ],
+  "comp": [
+   "PRO-SQL"
+  ],
+  "min": 25
+ },
+ "diseno": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "sql/join"
+  ],
+  "comp": [
+   "PRO-SQLA",
+   "DAT-CAL"
+  ],
+  "min": 30,
+  "par": "sql/dimensional"
+ },
+ "indices": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "sql/where",
+   "sql/join"
+  ],
+  "comp": [
+   "PRO-SQLA"
+  ],
+  "min": 25,
+  "par": "sql/plan"
+ },
+ "transacciones": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "sql/diseno"
+  ],
+  "comp": [
+   "PRO-SQLA",
+   "DAT-CAL"
+  ],
+  "min": 25,
+  "rel": [
+   "escala/distribuidos"
+  ]
+ },
+ "recursivas": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "sql/cte",
+   "sql/autojoin",
+   "sql/fechas"
+  ],
+  "comp": [
+   "PRO-SQLA",
+   "MAT-DEM"
+  ],
+  "min": 75,
+  "par": "sql/cte",
+  "rel": [
+   "web/sparql-avanzado"
+  ]
+ },
+ "marcos": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "sql/ventana"
+  ],
+  "comp": [
+   "PRO-SQLA",
+   "EST-TS"
+  ],
+  "min": 75,
+  "par": "sql/ventana",
+  "rel": [
+   "pandas/ventanas-tiempo"
+  ]
+ },
+ "plan": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "sql/indices",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "PRO-SQLA",
+   "MAT-DEM"
+  ],
+  "min": 80,
+  "par": "sql/indices",
+  "rel": [
+   "escala/costo"
+  ]
+ },
+ "dimensional": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "sql/diseno",
+   "sql/cte",
+   "sql/fechas"
+  ],
+  "comp": [
+   "PRO-SQLA",
+   "DAT-CAL"
+  ],
+  "min": 75,
+  "par": "sql/diseno",
+  "rel": [
+   "escala/almacen"
+  ]
+ },
+ "controles-sql": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "sql/recursivas",
+   "sql/marcos",
+   "sql/plan",
+   "sql/dimensional"
+  ],
+  "comp": [
+   "PRO-SQLA",
+   "MAT-DEM"
+  ],
+  "min": 75
+ },
+ "lab-sql": {
+  "capa": "laboratorio",
+  "nivel": 3,
+  "pre": [
+   "sql/recursivas",
+   "sql/marcos",
+   "sql/case"
+  ],
+  "comp": [
+   "PRO-SQLA",
+   "DAT-EXP"
+  ],
+  "min": 120,
+  "rel": [
+   "labs/lab-tienda",
+   "entrevista/sim2"
+  ]
+ }
+}

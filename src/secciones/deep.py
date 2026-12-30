@@ -498,7 +498,7 @@ rnn = Lec('rnn', 'Redes recurrentes, gradientes que se desvanecen y LSTM', 'Retr
     + deriv('Derivación: por qué el gradiente se desvanece o explota', '<p>Con ' + f(r'h_t=\tanh(a_t)') + ' y ' + f(r'a_t=Wh_{t-1}+Ux_t+b') + ', el jacobiano de un paso es ' + f(r'\frac{\partial h_t}{\partial h_{t-1}}=D_tW') + ' con ' + f(r'D_t=\mathrm{diag}(1-h_t^2)') + '. Para llegar del paso ' + f('T') + ' al ' + f('k') + ':</p>'
         + F(r'\frac{\partial h_T}{\partial h_k}=\prod_{t=k+1}^{T}D_tW,\qquad \Big\lVert\frac{\partial h_T}{\partial h_k}\Big\rVert\le\prod_{t=k+1}^{T}\lVert D_t\rVert\,\lVert W\rVert\le\big(\gamma\,\sigma_{\max}(W)\big)^{T-k},')
         + '<p>con ' + f(r'\gamma=\max|\tanh^{\prime}|\le1') + ' y ' + f(r'\sigma_{\max}') + ' el mayor valor singular. Si ' + f(r'\gamma\sigma_{\max}<1') + ' la cota cae exponencialmente: la red no puede aprender dependencias largas porque su señal de error no llega (Bengio, Simard y Frasconi, 1994). '
-          'Si el radio espectral de ' + f('W') + ' es mayor que 1, el producto puede crecer exponencialmente (Pascanu, Mikolov y Bengio, 2013).</p>')
+          'Al revés, ' + f(r'\gamma\sigma_{\max}>1') + ' es condición necesaria (no suficiente) para que el producto crezca exponencialmente y el gradiente explote (Pascanu, Mikolov y Bengio, 2013).</p>')
     + receta('Remedios', ['<b>Recorte del gradiente</b> por norma: si ' + f(r'\lVert g\rVert>\tau') + ', usar ' + f(r'g\,\tau/\lVert g\rVert') + '. Mantiene la dirección y evita pasos gigantes cuando explota.',
         '<b>Inicialización</b> ortogonal o cercana a la identidad para ' + f('W') + '.',
         '<b>Compuertas</b> (LSTM, GRU) que crean un camino aditivo para la memoria.',

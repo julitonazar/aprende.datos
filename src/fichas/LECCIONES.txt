@@ -5,10 +5,10 @@ busqueda/bq-booleano	[Básico]	(nueva)	Consultas booleanas y de frase: intersecc
 busqueda/bq-vectorial	[Básico]	(nueva)	Modelo vectorial a fondo: TF-IDF, coseno y retroalimentación de Rocchio
 busqueda/evaluar	[Intermedio]	(legado)	Evaluar un buscador
 busqueda/similitud	[Intermedio]	(legado)	Búsqueda por similitud y vecinos cercanos
+busqueda/multimedia	[Intermedio]	(legado)	Recuperación multimedia: imágenes por contenido
 busqueda/bq-bm25	[Intermedio]	(nueva)	BM25: de dónde sale cada término
 busqueda/bq-metricas	[Intermedio]	(nueva)	Evaluación a fondo: MAP, nDCG, colecciones de prueba y significancia
 busqueda/bq-compresion	[Intermedio]	(nueva)	Compresión de índices: Zipf, Heaps, gaps y códigos de largo variable
-busqueda/multimedia	[Avanzado]	(legado)	Recuperación multimedia: imágenes por contenido
 busqueda/bq-ann	[Avanzado]	(nueva)	Vecinos aproximados: árboles k-d, maldición de la dimensión y LSH
 busqueda/bq-semantica	[Avanzado]	(nueva)	Búsqueda semántica con embeddings: LSI, recuperación densa e híbrida
 busqueda/bq-descriptores	[Avanzado]	(nueva)	Recuperación multimedia a fondo: histogramas, distancias, descriptores e índices métricos
@@ -32,9 +32,9 @@ causal/iv	[Avanzado]	(legado)	Variables instrumentales
 causal/aipw	[Avanzado]	(nueva)	Doble robustez: el estimador AIPW
 causal/iv-2sls	[Avanzado]	(nueva)	Variables instrumentales a fondo: Wald, MC2E y instrumentos débiles
 causal/late	[Avanzado]	(nueva)	LATE, cumplidores y regresión discontinua difusa
+causal/panel	[Avanzado]	(nueva)	Datos de panel: efectos fijos, efectos aleatorios y la prueba de Hausman
 causal/eventos	[Avanzado]	(nueva)	Diferencias en diferencias con efectos fijos y estudio de eventos
 causal/sintetico	[Avanzado]	(nueva)	Control sintético
-causal/panel	[Avanzado]	(nueva)	Datos de panel: efectos fijos, efectos aleatorios y la prueba de Hausman
 causal/cate	[Avanzado]	(nueva)	Efectos heterogéneos: CATE y metaaprendices S, T y X
 causal/sensibilidad	[Avanzado]	(nueva)	Análisis de sensibilidad: ¿cuánto confusor haría falta?
 causal/controles-causal	[Avanzado]	(nueva)	Problemas tipo control
@@ -145,12 +145,13 @@ llm/lab-rag	[Avanzado]	(nueva, lab)	Laboratorio: un mini sistema RAG evaluado co
 ## ml — Machine learning
 ml/separar	[Básico]	(legado)	Entrenamiento, validación y prueba
 ml/regresion	[Básico]	(legado)	Regresión y sus métricas
+ml/clasificacion	[Básico]	(legado)	Clasificación con regresión logística
 ml/mco	[Básico]	(nueva)	Regresión lineal por mínimos cuadrados: álgebra y geometría
 ml/emv	[Básico]	(nueva)	Máxima verosimilitud y su relación con mínimos cuadrados
-ml/clasificacion	[Básico]	(legado)	Clasificación con regresión logística
 ml/cv	[Intermedio]	(legado)	Validación cruzada y elegir hiperparámetros
 ml/pipeline	[Intermedio]	(legado)	Pipelines y fuga de datos
 ml/metricas	[Intermedio]	(legado)	Precisión, sensibilidad, ROC y umbral
+ml/sesgovarianza	[Intermedio]	(legado)	Sesgo, varianza y regularización
 ml/bases	[Intermedio]	(nueva)	Funciones base, regresión no lineal y la descomposición sesgo-varianza
 ml/ridge-lasso	[Intermedio]	(nueva)	Ridge y lasso: forma cerrada, priors y umbral suave
 ml/bayes-reg	[Intermedio]	(nueva)	Inferencia bayesiana y regresión lineal bayesiana
@@ -159,7 +160,6 @@ ml/discriminante	[Intermedio]	(nueva)	Análisis discriminante (LDA y QDA) y naiv
 ml/criterios	[Intermedio]	(nueva)	Selección de modelos: AIC, BIC y el sesgo de la validación cruzada
 ml/arboles	[Intermedio]	(legado)	Árboles y random forest
 ml/cart	[Intermedio]	(nueva)	Árboles CART por dentro: impurezas, cortes y poda
-ml/sesgovarianza	[Avanzado]	(legado)	Sesgo, varianza y regularización
 ml/svm	[Avanzado]	(nueva)	Máquinas de soporte vectorial: margen, dual y bisagra
 ml/kernels	[Avanzado]	(nueva)	Kernels: el truco del kernel, kernel ridge y procesos gaussianos
 ml/bagging	[Avanzado]	(nueva)	Bagging y random forest: por qué promediar reduce la varianza
@@ -175,11 +175,11 @@ nosupervisado/elegirk	[Básico]	(legado)	Elegir k y evaluar grupos
 nosupervisado/lloyd	[Básico]	(nueva)	k-medias a fondo: por qué converge y cómo partir
 nosupervisado/pca	[Intermedio]	(legado)	Reducir dimensiones con PCA
 nosupervisado/reglas	[Intermedio]	(legado)	Reglas de asociación
+nosupervisado/anomalias	[Intermedio]	(legado)	Detección de anomalías
 nosupervisado/jerarquico	[Intermedio]	(nueva)	Más allá de k-medias: clustering jerárquico y DBSCAN
 nosupervisado/evaluar-clusters	[Intermedio]	(nueva)	Evaluar un clustering: índices internos, externos y estabilidad
 nosupervisado/pca-derivado	[Intermedio]	(nueva)	PCA derivado y su versión con kernels
 nosupervisado/apriori	[Intermedio]	(nueva)	Apriori a fondo: conjuntos frecuentes y medidas de interés
-nosupervisado/anomalias	[Avanzado]	(legado)	Detección de anomalías
 nosupervisado/tsne	[Avanzado]	(nueva)	t-SNE y UMAP: mapas de vecindades
 nosupervisado/nmf	[Avanzado]	(nueva)	Factorización no negativa (NMF) y temas
 nosupervisado/iforest-lof	[Avanzado]	(nueva)	Isolation forest y LOF a fondo
@@ -215,6 +215,8 @@ previos/numpy	[Básico]	(nueva)	NumPy a fondo: vectorización, ejes y broadcasti
 previos/propios	[Intermedio]	(legado)	Valores propios y SVD
 previos/derivadas	[Intermedio]	(legado)	Derivadas, gradiente y regla de la cadena
 previos/probabilidad	[Intermedio]	(legado)	Probabilidad y teorema de Bayes
+previos/optimizacion	[Intermedio]	(legado)	Optimización y descenso de gradiente
+previos/informacion	[Intermedio]	(legado)	Entropía, entropía cruzada y verosimilitud
 previos/espacios	[Intermedio]	(nueva)	Espacios, rango y proyecciones
 previos/simetricas	[Intermedio]	(nueva)	Matrices simétricas y definidas positivas
 previos/svd-condicion	[Intermedio]	(nueva)	SVD a fondo: Eckart–Young, pseudoinversa y número de condición
@@ -222,8 +224,6 @@ previos/calculo-multi	[Intermedio]	(nueva)	Cálculo multivariable y derivadas ma
 previos/variables-aleatorias	[Intermedio]	(nueva)	Variables aleatorias, esperanza condicional y esperanza total
 previos/limites	[Intermedio]	(nueva)	Desigualdades y teoremas límite: de la muestra a la población
 previos/numerico	[Intermedio]	(nueva)	Precisión numérica: punto flotante, cancelación y log-sum-exp
-previos/optimizacion	[Avanzado]	(legado)	Optimización y descenso de gradiente
-previos/informacion	[Avanzado]	(legado)	Entropía, entropía cruzada y verosimilitud
 previos/gaussiana-multi	[Avanzado]	(nueva)	La gaussiana multivariada: marginales, condicionales y distancia de Mahalanobis
 previos/convexidad-descenso	[Avanzado]	(nueva)	Convexidad y descenso de gradiente: cuándo y qué tan rápido converge
 previos/lagrange-kkt	[Avanzado]	(nueva)	Optimización con restricciones: multiplicadores de Lagrange y KKT
@@ -272,11 +272,11 @@ texto/normalizar	[Básico]	(nueva)	Normalizar español y la forma del vocabulari
 texto/bayes-ingenuo	[Básico]	(nueva)	Naive Bayes multinomial
 texto/clasificar	[Intermedio]	(legado)	Clasificar texto
 texto/ngramas	[Intermedio]	(legado)	n-gramas y modelos de lenguaje
+texto/embeddings	[Intermedio]	(legado)	Embeddings: palabras como vectores
 texto/logistica-texto	[Intermedio]	(nueva)	Regresión logística para texto
 texto/evaluar-texto	[Intermedio]	(nueva)	Evaluar en NLP: F1 macro y micro, y acuerdo entre anotadores
 texto/hmm	[Intermedio]	(nueva)	Etiquetado de secuencias con modelos ocultos de Markov
 texto/viterbi	[Intermedio]	(nueva)	El algoritmo de Viterbi
-texto/embeddings	[Avanzado]	(legado)	Embeddings: palabras como vectores
 texto/ner	[Avanzado]	(nueva)	Reconocimiento de entidades y campos aleatorios condicionales
 texto/temas	[Avanzado]	(nueva)	Modelos de temas: NMF y LDA
 texto/dedup	[Avanzado]	(nueva)	Similitud de documentos y deduplicación con MinHash
@@ -290,10 +290,10 @@ visualizacion/percepcion	[Básico]	(nueva)	Percepción: cómo lee el ojo un grá
 visualizacion/gramatica	[Básico]	(nueva)	La gramática de los gráficos
 visualizacion/distribuciones	[Intermedio]	(legado)	Comparar distribuciones
 visualizacion/relaciones	[Intermedio]	(legado)	Relaciones y series de tiempo
+visualizacion/honesto	[Intermedio]	(legado)	Color, accesibilidad y gráficos honestos
+visualizacion/multiples	[Intermedio]	(legado)	Small multiples y contar una historia
 visualizacion/color-perceptual	[Intermedio]	(nueva)	Color con fundamento: luminancia, escalas y daltonismo
 visualizacion/densidades	[Intermedio]	(nueva)	Estimar distribuciones: ancho de banda, kernels y binning hexagonal
-visualizacion/honesto	[Avanzado]	(legado)	Color, accesibilidad y gráficos honestos
-visualizacion/multiples	[Avanzado]	(legado)	Small multiples y contar una historia
 visualizacion/mapas	[Avanzado]	(nueva)	Datos geográficos: proyecciones, coropletas y la unidad de área modificable
 visualizacion/altadim	[Avanzado]	(nueva)	Muchas variables: matrices de dispersión, coordenadas paralelas y proyecciones
 visualizacion/incertidumbre	[Avanzado]	(nueva)	Visualizar la incertidumbre
@@ -306,9 +306,9 @@ web/rdf	[Básico]	(legado)	Tripletas y el modelo RDF
 web/recoleccion	[Básico]	(nueva)	Recolectar datos de la web: HTTP, APIs, robots.txt y ética
 web/sparql	[Intermedio]	(legado)	Consultas de patrones (SPARQL)
 web/inferencia	[Intermedio]	(legado)	Esquemas, ontologías e inferencia
+web/shapes	[Intermedio]	(legado)	Validar un grafo con formas
 web/sparql-avanzado	[Intermedio]	(nueva)	SPARQL a fondo: OPTIONAL, UNION, agregación y caminos
 web/rdfs-owl	[Intermedio]	(nueva)	RDFS y OWL: reglas de inferencia, punto fijo y mundo abierto
-web/shapes	[Avanzado]	(legado)	Validar un grafo con formas
 web/grafos	[Avanzado]	(legado)	Análisis de grafos: caminos y PageRank
 web/completar-kg	[Avanzado]	(nueva)	Completar grafos de conocimiento: reglas y embeddings (TransE)
 web/centralidades	[Avanzado]	(nueva)	Centralidades: grado, cercanía, intermediación y vector propio

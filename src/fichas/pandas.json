@@ -1,0 +1,288 @@
+{
+ "leer": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "previos/python"
+  ],
+  "comp": [
+   "PRO-PD"
+  ],
+  "min": 20
+ },
+ "seleccionar": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "pandas/leer"
+  ],
+  "comp": [
+   "PRO-PD"
+  ],
+  "min": 20
+ },
+ "filtrar": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "pandas/seleccionar"
+  ],
+  "comp": [
+   "PRO-PD"
+  ],
+  "min": 20,
+  "rel": [
+   "sql/where"
+  ]
+ },
+ "crear": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "pandas/seleccionar"
+  ],
+  "comp": [
+   "PRO-PD"
+  ],
+  "min": 20
+ },
+ "faltantes": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "pandas/crear"
+  ],
+  "comp": [
+   "PRO-PD",
+   "DAT-CAL"
+  ],
+  "min": 25,
+  "rel": [
+   "sql/null",
+   "ml/pipeline"
+  ]
+ },
+ "groupby": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/filtrar"
+  ],
+  "comp": [
+   "PRO-PD"
+  ],
+  "min": 30,
+  "rel": [
+   "sql/groupby"
+  ]
+ },
+ "conteos": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/groupby"
+  ],
+  "comp": [
+   "PRO-PD",
+   "EST-DES"
+  ],
+  "min": 20
+ },
+ "merge": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/groupby"
+  ],
+  "comp": [
+   "PRO-PD"
+  ],
+  "min": 30,
+  "par": "pandas/uniones",
+  "rel": [
+   "sql/join",
+   "sql/leftjoin"
+  ]
+ },
+ "pivot": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/groupby"
+  ],
+  "comp": [
+   "PRO-PD"
+  ],
+  "min": 25
+ },
+ "fechas": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/groupby"
+  ],
+  "comp": [
+   "PRO-PD",
+   "EST-TS"
+  ],
+  "min": 30,
+  "rel": [
+   "sql/fechas"
+  ]
+ },
+ "cortes": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/groupby",
+   "pandas/crear"
+  ],
+  "comp": [
+   "PRO-PD"
+  ],
+  "min": 30
+ },
+ "transform": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/groupby",
+   "pandas/fechas"
+  ],
+  "comp": [
+   "PRO-PD"
+  ],
+  "min": 30,
+  "par": "pandas/ventanas-tiempo",
+  "rel": [
+   "sql/ventana"
+  ]
+ },
+ "limpieza": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/conteos"
+  ],
+  "comp": [
+   "PRO-PD",
+   "DAT-CAL"
+  ],
+  "min": 25,
+  "rel": [
+   "texto/limpiar"
+  ]
+ },
+ "rendimiento": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "pandas/transform",
+   "pandas/cortes",
+   "previos/numpy"
+  ],
+  "comp": [
+   "PRO-PD",
+   "PRO-NUM"
+  ],
+  "min": 60
+ },
+ "memoria": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "pandas/merge",
+   "pandas/faltantes",
+   "previos/numerico"
+  ],
+  "comp": [
+   "PRO-PD",
+   "PRO-NUM"
+  ],
+  "min": 60,
+  "rel": [
+   "escala/columnar"
+  ]
+ },
+ "uniones": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "pandas/merge",
+   "pandas/fechas"
+  ],
+  "comp": [
+   "PRO-PD",
+   "DAT-CAL"
+  ],
+  "min": 75,
+  "par": "pandas/merge",
+  "rel": [
+   "sql/dimensional"
+  ]
+ },
+ "multiindex": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "pandas/pivot",
+   "pandas/transform",
+   "pandas/merge"
+  ],
+  "comp": [
+   "PRO-PD"
+  ],
+  "min": 60
+ },
+ "ventanas-tiempo": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "pandas/transform"
+  ],
+  "comp": [
+   "PRO-PD",
+   "EST-TS"
+  ],
+  "min": 75,
+  "par": "pandas/transform",
+  "rel": [
+   "sql/marcos",
+   "estadistica/series"
+  ]
+ },
+ "controles-pandas": {
+  "capa": "control",
+  "nivel": 3,
+  "pre": [
+   "pandas/uniones",
+   "pandas/ventanas-tiempo",
+   "pandas/memoria",
+   "pandas/rendimiento"
+  ],
+  "comp": [
+   "PRO-PD",
+   "PRO-NUM"
+  ],
+  "min": 75
+ },
+ "lab-pandas": {
+  "capa": "laboratorio",
+  "nivel": 3,
+  "pre": [
+   "pandas/uniones",
+   "pandas/multiindex",
+   "pandas/ventanas-tiempo",
+   "pandas/memoria"
+  ],
+  "comp": [
+   "PRO-PD",
+   "DAT-CAL",
+   "EST-TS"
+  ],
+  "min": 120,
+  "rel": [
+   "labs/lab-estudiantes"
+  ]
+ }
+}

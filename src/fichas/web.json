@@ -1,0 +1,266 @@
+{
+ "json": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "previos/python",
+   "pandas/groupby"
+  ],
+  "comp": [
+   "DAT-WEB",
+   "PRO-PD"
+  ],
+  "min": 25,
+  "par": "web/recoleccion"
+ },
+ "rdf": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "pandas/filtrar"
+  ],
+  "comp": [
+   "DAT-WEB"
+  ],
+  "min": 20
+ },
+ "recoleccion": {
+  "capa": "a fondo",
+  "nivel": 2,
+  "pre": [
+   "web/json"
+  ],
+  "comp": [
+   "DAT-WEB",
+   "PRY-ETI"
+  ],
+  "min": 70,
+  "par": "web/json",
+  "rel": [
+   "proyecto/privacidad"
+  ]
+ },
+ "sparql": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "web/rdf",
+   "pandas/merge"
+  ],
+  "comp": [
+   "DAT-WEB"
+  ],
+  "min": 30,
+  "par": "web/sparql-avanzado",
+  "rel": [
+   "sql/join"
+  ]
+ },
+ "inferencia": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "web/rdf"
+  ],
+  "comp": [
+   "DAT-WEB"
+  ],
+  "min": 25,
+  "par": "web/rdfs-owl"
+ },
+ "shapes": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "web/rdf"
+  ],
+  "comp": [
+   "DAT-WEB",
+   "DAT-CAL"
+  ],
+  "min": 20,
+  "rel": [
+   "web/rdfs-owl",
+   "sql/diseno"
+  ]
+ },
+ "sparql-avanzado": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "web/sparql"
+  ],
+  "comp": [
+   "DAT-WEB",
+   "PRO-PD"
+  ],
+  "min": 90,
+  "par": "web/sparql",
+  "rel": [
+   "sql/leftjoin",
+   "sql/recursivas"
+  ]
+ },
+ "rdfs-owl": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "web/inferencia"
+  ],
+  "comp": [
+   "DAT-WEB",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "web/inferencia",
+  "rel": [
+   "web/shapes"
+  ]
+ },
+ "grafos": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "web/rdf"
+  ],
+  "comp": [
+   "DAT-RED"
+  ],
+  "min": 30,
+  "par": "web/pagerank-markov"
+ },
+ "completar-kg": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "web/sparql",
+   "web/rdfs-owl",
+   "previos/calculo-multi"
+  ],
+  "comp": [
+   "DAT-WEB",
+   "MOD-MET",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "rel": [
+   "llm/embeddings",
+   "nosupervisado/recomendacion"
+  ]
+ },
+ "centralidades": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "web/grafos",
+   "previos/propios"
+  ],
+  "comp": [
+   "DAT-RED",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "rel": [
+   "web/pagerank-markov"
+  ]
+ },
+ "pagerank-markov": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "web/grafos",
+   "previos/svd-condicion",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "DAT-RED",
+   "MAT-ALG",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "par": "web/grafos",
+  "rel": [
+   "web/centralidades"
+  ]
+ },
+ "modelos-redes": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "web/grafos",
+   "previos/variables-aleatorias",
+   "estadistica/emv"
+  ],
+  "comp": [
+   "DAT-RED",
+   "EST-EST",
+   "MAT-DEM"
+  ],
+  "min": 110
+ },
+ "comunidades": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "web/grafos",
+   "previos/simetricas"
+  ],
+  "comp": [
+   "DAT-RED",
+   "MOD-NSU",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "rel": [
+   "nosupervisado/jerarquico",
+   "nosupervisado/evaluar-clusters"
+  ]
+ },
+ "difusion": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "web/centralidades",
+   "web/modelos-redes",
+   "previos/limites"
+  ],
+  "comp": [
+   "DAT-RED",
+   "MAT-DEM"
+  ],
+  "min": 110
+ },
+ "controles-web": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "web/sparql-avanzado",
+   "web/rdfs-owl",
+   "web/pagerank-markov",
+   "web/comunidades"
+  ],
+  "comp": [
+   "DAT-WEB",
+   "DAT-RED"
+  ],
+  "min": 120,
+  "rel": [
+   "web/centralidades",
+   "web/difusion"
+  ]
+ },
+ "lab-web": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "web/difusion",
+   "web/comunidades",
+   "web/pagerank-markov"
+  ],
+  "comp": [
+   "DAT-RED",
+   "MOD-VAL"
+  ],
+  "min": 150
+ }
+}

@@ -217,14 +217,14 @@ resultado = reglas""",
        'Si el símbolo i y el i+1 forman el par, agrega los dos unidos y avanza 2; si no, agrega el símbolo i y avanza 1.', orden=True),
     Ej('<p>Ahora usa las reglas para tokenizar una palabra <b>nueva</b>, que no estaba en el corpus: ' + c("'rebajos'") + '. Aplica las reglas en '
        'orden sobre sus caracteres y guarda la lista de tokens resultante.</p>',
-       VOCAB + """reglas = [('b', 'a'), ('ba', 'j'), ('baj', 'o'), ('baj', 'a'), ('a', '</w>'), ('bajo', '</w>')]
+       VOCAB + """reglas = [('b', 'a'), ('ba', 'j'), ('baj', 'a'), ('baj', 'o'), ('bajo', '</w>'), ('baja', '</w>')]   # las 6 que aprendiste
 def tokenizar(palabra, reglas):
     s = list(a_simbolos(palabra))
     for par in reglas:
         ...
     return s
 resultado = tokenizar('rebajos', reglas)""",
-       VOCAB + """reglas = [('b', 'a'), ('ba', 'j'), ('baj', 'o'), ('baj', 'a'), ('a', '</w>'), ('bajo', '</w>')]
+       VOCAB + """reglas = [('b', 'a'), ('ba', 'j'), ('baj', 'a'), ('baj', 'o'), ('bajo', '</w>'), ('baja', '</w>')]   # las 6 que aprendiste
 def tokenizar(palabra, reglas):
     s = list(a_simbolos(palabra))
     for par in reglas:

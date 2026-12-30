@@ -4,6 +4,8 @@ from sitio import (Ej, Lec, Seccion, legado, c, pre, caja, tabla, demo, f, F, id
                    propuestos, check, control, pasos_lab, intro_lab)
 
 S = legado('visualizacion')
+for _l in S.lecciones:   # lecciones legadas de nivel panorama que deben ir antes de sus versiones a fondo
+    if _l.id in ('honesto', 'multiples'): _l.nivel = 'Intermedio'
 PLT = "import matplotlib.pyplot as plt\n"
 EST = "df = pd.read_csv('estudiantes.csv')\n"
 
@@ -292,7 +294,7 @@ v5 = Lec('mapas', 'Datos geográficos: proyecciones, coropletas y la unidad de �
     + '<h3>Proyecciones</h3><p>Gauss demostró (Theorema Egregium, 1827) que la esfera no se puede aplanar sin deformar distancias; por eso cada proyección elige qué conservar:</p>'
     + tabla(['proyección', 'conserva', 'uso'], [
         ['Mercator', 'ángulos (conforme)', 'navegación, mapas web; mala para comparar áreas'],
-        ['Equirrectangular', 'nada en particular; es la más simple', 'visualización rápida; x = λ, y = φ'],
+        ['Equirrectangular', 'distancias a lo largo de los meridianos (ni áreas ni ángulos); es la más simple', 'visualización rápida; x = λ, y = φ'],
         ['Lambert cilíndrica, Albers', 'áreas', 'coropletas y mapas de densidad'],
         ['UTM (Mercator transversa por zonas)', 'ángulos, y distancias casi exactas dentro de cada zona', 'cartografía oficial; Chile continental usa las zonas 18S y 19S']])
     + deriv('Derivación: cuánto agranda Mercator', '<p>Mercator usa ' + f(r'x = R\lambda') + ' y ' + f(r'y = R\ln\tan(\pi/4+\varphi/2)') + '. Un paralelo a latitud ' + f(r'\varphi') + ' mide en la esfera ' + f(r'2\pi R\cos\varphi') + ' pero en el mapa ' + f(r'2\pi R') + ': se estira por ' + f(r'1/\cos\varphi=\sec\varphi') + ' en dirección este-oeste. '

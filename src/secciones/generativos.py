@@ -72,7 +72,7 @@ l2 = Lec('em', 'Mezclas de gaussianas y el algoritmo EM', 'Variables latentes, r
           'La verosimilitud tiene un log de una suma y no hay fórmula cerrada. <b>EM</b> alterna: estimar a qué componente pertenece cada punto (paso E) y reajustar los parámetros con esos pesos (paso M).',
           'EM sube la verosimilitud en cada iteración (o la deja igual), pero puede quedar en un máximo local.'),
     formula('Mezcla de K gaussianas', r'p(x) = \sum_{k=1}^K \pi_k\,\mathcal N(x\mid\mu_k,\Sigma_k),\qquad \pi_k\ge 0,\ \sum_k\pi_k=1')
-    + '<p>Equivale al modelo con latente ' + f(r'z\sim\mathrm{Categórica}(\pi)') + ' y ' + f(r'x\mid z=k\sim\mathcal N(\mu_k,\Sigma_k)') + '. La log-verosimilitud es '
+    + '<p>Equivale al modelo con latente ' + f(r'z\sim\text{Categórica}(\pi)') + ' y ' + f(r'x\mid z=k\sim\mathcal N(\mu_k,\Sigma_k)') + '. La log-verosimilitud es '
       + f(r'\ell(\theta)=\sum_i\log\sum_k\pi_k\mathcal N(x_i\mid\mu_k,\Sigma_k)') + ': el logaritmo no "entra" a la suma y derivar da ecuaciones acopladas.</p>'
     + receta('Algoritmo EM para mezclas de gaussianas', [
         '<b>Paso E</b>: calcula las responsabilidades ' + f(r'\gamma_{ik} = \frac{\pi_k\mathcal N(x_i\mid\mu_k,\Sigma_k)}{\sum_j\pi_j\mathcal N(x_i\mid\mu_j,\Sigma_j)}') + ' (probabilidad posterior de que ' + f('x_i') + ' venga del componente ' + f('k') + ').',
@@ -256,7 +256,7 @@ l5 = Lec('vae', 'Autoencoders variacionales (VAE)', 'Codificador, decodificador,
         + F(r'D_{\mathrm{KL}}\big(\mathcal N(\mu,\mathrm{diag}(\sigma^2))\Vert\mathcal N(0,I)\big) = \sum_{j=1}^{k}\Big(-\log\sigma_j + \frac{\sigma_j^2+\mu_j^2}{2} - \frac12\Big) = \frac12\sum_{j=1}^k\big(\mu_j^2+\sigma_j^2-\log\sigma_j^2-1\big).'))
     + deriv('El truco de reparametrización', '<p>Queremos ' + f(r'\nabla_\phi\,\mathbb E_{q_\phi(z)}[g(z)]') + '. La dependencia de ' + f(r'\phi') + ' está en la distribución, así que no se puede meter el gradiente adentro directamente. '
         'Pero si ' + f(r'z = \mu_\phi + \sigma_\phi\varepsilon') + ' con ' + f(r'\varepsilon\sim\mathcal N(0,1)') + ' fijo:</p>'
-        + F(r'\nabla_\phi\,\mathbb E_{\varepsilon}\big[g(\mu_\phi+\sigma_\phi\varepsilon)\big] = \mathbb E_\varepsilon\big[g\'(\mu_\phi+\sigma_\phi\varepsilon)\,\nabla_\phi(\mu_\phi+\sigma_\phi\varepsilon)\big].')
+        + F(r'\nabla_\phi\,\mathbb E_{\varepsilon}\big[g(\mu_\phi+\sigma_\phi\varepsilon)\big] = \mathbb E_\varepsilon\big[g^\prime(\mu_\phi+\sigma_\phi\varepsilon)\,\nabla_\phi(\mu_\phi+\sigma_\phi\varepsilon)\big].')
         + '<p>Ahora la esperanza es sobre algo que no depende de ' + f(r'\phi') + ' y el gradiente pasa por ' + f('g') + ' con retropropagación normal. La alternativa sin reparametrizar (el estimador de la función score, ' + f(r'\mathbb E[g(z)\nabla_\phi\log q_\phi(z)]') + ') es insesgada pero tiene mucha más varianza.</p>')
     + ojo('<b>Colapso de la posterior:</b> si el decodificador es muy poderoso (por ejemplo autorregresivo), puede ignorar ' + f('z') + ' y la KL se va a cero: el VAE deja de usar el latente. Se mitiga con "KL annealing" (subir el peso de la KL de a poco) o con decodificadores más débiles. '
           'Y los VAE con decodificador gaussiano tienden a dar muestras <b>borrosas</b>: promediar bajo incertidumbre es lo que minimiza el error cuadrático.'),
@@ -333,7 +333,7 @@ resultado = np.concatenate([x.ravel(), logdet, [np.abs(inversa(x) - z).max()]])"
        'El log-det es s(z₁) (una sola dimensión transformada). La inversa usa x₁ = z₁.', orden=True, rt=-1e-9),
     propuestos([
         ('Calcula el jacobiano de la capa de acoplamiento 2D y verifica que su determinante es ' + f(r'e^{s(z_1)}') + '.',
-         f(r'J = \begin{pmatrix}1 & 0\\ z_2 s\'(z_1)e^{s(z_1)} + t\'(z_1) & e^{s(z_1)}\end{pmatrix}') + ', triangular inferior: ' + f(r'\det J = e^{s(z_1)}') + '. El término fuera de la diagonal no importa.'),
+         f(r'J = \begin{pmatrix}1 & 0\\ z_2 s^\prime(z_1)e^{s(z_1)} + t^\prime(z_1) & e^{s(z_1)}\end{pmatrix}') + ', triangular inferior: ' + f(r'\det J = e^{s(z_1)}') + '. El término fuera de la diagonal no importa.'),
         ('Un flujo lineal ' + f(r'x = Az') + ' con ' + f(r'A\in\mathbb R^{D\times D}') + ' general cuesta ' + f(r'O(D^3)') + ' por el determinante. ¿Cómo lo abarata la descomposición LU?',
          'Con ' + f('A=PLU') + ' (P permutación, L triangular con unos, U triangular), ' + f(r'\log|\det A| = \sum_i\log|U_{ii}|') + ': ' + f('O(D)') + '. Es la idea de las convoluciones 1×1 invertibles de Glow.'),
         ('¿Qué distribución de ' + f('x') + ' produce el flujo ' + f(r'x=e^{z}') + ' con ' + f(r'z\sim\mathcal N(0,1)') + '? Escribe su densidad.',

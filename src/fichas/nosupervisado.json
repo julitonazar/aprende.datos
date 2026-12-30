@@ -1,0 +1,256 @@
+{
+ "kmeans": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "previos/vectores",
+   "estadistica/describir"
+  ],
+  "comp": [
+   "MOD-NSU"
+  ],
+  "min": 35,
+  "par": "nosupervisado/lloyd"
+ },
+ "elegirk": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "nosupervisado/kmeans"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "MOD-VAL"
+  ],
+  "min": 30,
+  "par": "nosupervisado/evaluar-clusters"
+ },
+ "lloyd": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "nosupervisado/kmeans",
+   "previos/derivadas"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "nosupervisado/kmeans",
+  "rel": [
+   "generativos/em"
+  ]
+ },
+ "pca": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "previos/propios",
+   "estadistica/describir"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "MAT-ALG"
+  ],
+  "min": 35,
+  "par": "nosupervisado/pca-derivado"
+ },
+ "reglas": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/conteos",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "MOD-NSU"
+  ],
+  "min": 30,
+  "par": "nosupervisado/apriori"
+ },
+ "anomalias": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "estadistica/describir"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "DAT-CAL"
+  ],
+  "min": 30,
+  "par": "nosupervisado/iforest-lof"
+ },
+ "jerarquico": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "nosupervisado/lloyd"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "rel": [
+   "nosupervisado/evaluar-clusters"
+  ]
+ },
+ "evaluar-clusters": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "nosupervisado/elegirk",
+   "nosupervisado/jerarquico"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "MOD-VAL",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "nosupervisado/elegirk",
+  "rel": [
+   "previos/info-mutua"
+  ]
+ },
+ "pca-derivado": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "nosupervisado/pca",
+   "previos/propios",
+   "previos/lagrange-kkt"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "MAT-ALG",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "nosupervisado/pca",
+  "rel": [
+   "previos/svd-condicion",
+   "ml/kernels",
+   "generativos/elbo"
+  ]
+ },
+ "apriori": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "nosupervisado/reglas"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "MAT-DEM"
+  ],
+  "min": 80,
+  "par": "nosupervisado/reglas",
+  "rel": [
+   "estadistica/multiples"
+  ]
+ },
+ "tsne": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "nosupervisado/pca",
+   "previos/informacion",
+   "previos/derivadas"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "MAT-INF"
+  ],
+  "min": 90,
+  "rel": [
+   "nosupervisado/pca-derivado"
+  ]
+ },
+ "nmf": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "nosupervisado/pca-derivado",
+   "texto/bolsa"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "MAT-OPT",
+   "APL-NLP"
+  ],
+  "min": 90,
+  "rel": [
+   "texto/temas"
+  ]
+ },
+ "iforest-lof": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "nosupervisado/anomalias",
+   "ml/metricas"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "MOD-MET",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "nosupervisado/anomalias",
+  "rel": [
+   "ml/arboles"
+  ]
+ },
+ "recomendacion": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/ridge-lasso",
+   "ml/separar",
+   "previos/svd-condicion"
+  ],
+  "comp": [
+   "APL-REC",
+   "MAT-OPT",
+   "MOD-VAL"
+  ],
+  "min": 100,
+  "rel": [
+   "busqueda/bq-metricas",
+   "nosupervisado/nmf"
+  ]
+ },
+ "controles-ns": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "nosupervisado/lloyd",
+   "nosupervisado/pca-derivado",
+   "nosupervisado/apriori",
+   "nosupervisado/recomendacion"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "MAT-DEM"
+  ],
+  "min": 90
+ },
+ "lab-segmentos": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "nosupervisado/evaluar-clusters",
+   "nosupervisado/iforest-lof",
+   "pandas/groupby"
+  ],
+  "comp": [
+   "MOD-NSU",
+   "DAT-EXP",
+   "PRO-PD"
+  ],
+  "min": 120
+ }
+}

@@ -103,13 +103,13 @@ mem = Lec('memoria', 'Tipos de datos y memoria', 'object contra category, entero
         '<p>Además del espacio, las operaciones (<code>groupby</code>, comparaciones, <code>value_counts</code>) trabajan sobre los códigos enteros y son más rápidas.</p>')
     + tabla(['tipo', 'bytes por valor', 'rango o precisión', 'faltante'], [
         [c('int8') + ' / ' + c('int16') + ' / ' + c('int32') + ' / ' + c('int64'), '1 / 2 / 4 / 8', f(r'\pm 2^{7}, 2^{15}, 2^{31}, 2^{63}'), 'no admite (pasa a float64)'],
-        [c('Int8') + ' … ' + c('Int64') + ' (anulables)', 'igual + 1 bit de máscara', 'el mismo', c('pd.NA')],
+        [c('Int8') + ' … ' + c('Int64') + ' (anulables)', 'igual + 1 byte de máscara', 'el mismo', c('pd.NA')],
         [c('float32'), '4', 'unos 7 dígitos significativos', c('NaN')],
         [c('float64'), '8', 'unos 16 dígitos; enteros exactos hasta ' + f('2^{53}'), c('NaN')],
         [c('category'), 'código de 1 a 4 + los valores una vez', 'conjunto fijo de valores', c('NaN') + ' (código −1)'],
-        [c('bool') + ' / ' + c('boolean'), '1', 'verdadero o falso', 'no admite / ' + c('pd.NA')]])
+        [c('bool') + ' / ' + c('boolean'), '1 / 2 (con su máscara)', 'verdadero o falso', 'no admite / ' + c('pd.NA')]])
     + ojo('<b>Identificadores que se vuelven decimales.</b> Si una columna de ids tiene un faltante, pandas la lee como <code>float64</code>: el cliente 82 pasa a ser <code>82.0</code>. Al convertirlo a texto para unir con otra tabla, <code>\'82.0\'</code> no calza con <code>\'82\'</code> y el join pierde filas sin avisar.')
-    + ojo('<b>float32 y plata.</b> <code>float32</code> solo representa exactos los enteros hasta ' + f(r'2^{24}=16.777.216') + ': un monto de 20 millones de pesos ya no es exacto. Para montos usa enteros (pesos) o <code>float64</code>.')
+    + ojo('<b>float32 y plata.</b> <code>float32</code> solo representa exactos los enteros hasta ' + f(r'2^{24}=16.777.216') + ': sobre esa cifra, un monto impar como 20.000.001 pesos se guarda como 20.000.000. Para montos usa enteros (pesos) o <code>float64</code>.')
     + ojo('Una <code>category</code> recuerda <b>todas</b> sus categorías, aunque filtres la tabla. Un <code>groupby</code> sobre ella puede devolver grupos vacíos; usa <code>observed=True</code> para ver solo los presentes.'),
     demo("""cli = pd.read_csv('clientes.csv')
 antes = cli.memory_usage(deep=True)

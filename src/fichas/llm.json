@@ -1,0 +1,161 @@
+{
+ "ml-prob": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "previos/probabilidad",
+   "previos/informacion"
+  ],
+  "comp": [
+   "APL-LLM",
+   "MAT-INF",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "rel": [
+   "texto/ngramas"
+  ]
+ },
+ "tokens": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "previos/python"
+  ],
+  "comp": [
+   "APL-LLM",
+   "APL-NLP"
+  ],
+  "min": 60,
+  "rel": [
+   "texto/limpiar"
+  ]
+ },
+ "embeddings": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "texto/bolsa",
+   "previos/svd-condicion"
+  ],
+  "comp": [
+   "APL-LLM",
+   "MAT-ALG",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "duena": "texto/embeddings"
+ },
+ "atencion": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "llm/embeddings",
+   "previos/matrices",
+   "previos/variables-aleatorias"
+  ],
+  "comp": [
+   "APL-LLM",
+   "MAT-DEM"
+  ],
+  "min": 90
+ },
+ "transformer": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "llm/atencion",
+   "deep/inicializacion"
+  ],
+  "comp": [
+   "APL-LLM",
+   "MOD-RN"
+  ],
+  "min": 100,
+  "rel": [
+   "deep/resnet"
+  ]
+ },
+ "escala": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "llm/transformer",
+   "deep/optimizadores"
+  ],
+  "comp": [
+   "APL-LLM",
+   "PRO-NUM"
+  ],
+  "min": 90
+ },
+ "decodificar": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "llm/ml-prob"
+  ],
+  "comp": [
+   "APL-LLM"
+  ],
+  "min": 70
+ },
+ "rag": {
+  "capa": "panorama",
+  "nivel": 4,
+  "pre": [
+   "llm/embeddings",
+   "busqueda/evaluar"
+  ],
+  "comp": [
+   "APL-LLM",
+   "APL-RI",
+   "MOD-MET"
+  ],
+  "min": 80,
+  "rel": [
+   "busqueda/bq-semantica"
+  ]
+ },
+ "alinear": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "llm/escala",
+   "llm/decodificar",
+   "previos/informacion"
+  ],
+  "comp": [
+   "APL-LLM",
+   "MAT-DEM"
+  ],
+  "min": 110
+ },
+ "controles": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "llm/ml-prob",
+   "llm/escala",
+   "llm/alinear"
+  ],
+  "comp": [
+   "APL-LLM",
+   "MAT-DEM"
+  ],
+  "min": 90
+ },
+ "lab-rag": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "llm/rag"
+  ],
+  "comp": [
+   "APL-LLM",
+   "APL-RI",
+   "MOD-VAL"
+  ],
+  "min": 120
+ }
+}

@@ -1,0 +1,266 @@
+{
+ "neurona": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "previos/vectores"
+  ],
+  "comp": [
+   "MOD-RN"
+  ],
+  "min": 25,
+  "rel": [
+   "ml/logistica"
+  ]
+ },
+ "backprop": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "deep/neurona",
+   "previos/derivadas"
+  ],
+  "comp": [
+   "MOD-RN",
+   "MAT-CAL"
+  ],
+  "min": 35
+ },
+ "perdidas": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "deep/neurona",
+   "ml/emv"
+  ],
+  "comp": [
+   "MOD-RN",
+   "MAT-INF",
+   "PRO-NUM"
+  ],
+  "min": 90,
+  "rel": [
+   "ml/logistica"
+  ]
+ },
+ "mlp": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "deep/backprop",
+   "ml/separar"
+  ],
+  "comp": [
+   "MOD-RN",
+   "MOD-VAL"
+  ],
+  "min": 30
+ },
+ "entrenar": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "deep/mlp"
+  ],
+  "comp": [
+   "MOD-RN",
+   "MOD-VAL"
+  ],
+  "min": 30,
+  "par": "deep/optimizadores",
+  "rel": [
+   "deep/regularizacion"
+  ]
+ },
+ "inicializacion": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "deep/backprop",
+   "previos/variables-aleatorias"
+  ],
+  "comp": [
+   "MOD-RN",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "rel": [
+   "deep/resnet"
+  ]
+ },
+ "optimizadores": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "deep/backprop",
+   "previos/propios",
+   "previos/variables-aleatorias"
+  ],
+  "comp": [
+   "MOD-RN",
+   "MAT-OPT",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "par": "deep/entrenar",
+  "rel": [
+   "previos/convexidad-descenso"
+  ]
+ },
+ "regularizacion": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "deep/optimizadores",
+   "ml/ridge-lasso"
+  ],
+  "comp": [
+   "MOD-RN",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "rel": [
+   "deep/entrenar"
+  ]
+ },
+ "convolucion": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "deep/mlp"
+  ],
+  "comp": [
+   "MOD-RN",
+   "APL-VIS"
+  ],
+  "min": 35,
+  "par": "deep/cnn"
+ },
+ "arquitecturas": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "deep/convolucion"
+  ],
+  "comp": [
+   "MOD-RN",
+   "APL-VIS"
+  ],
+  "min": 25,
+  "par": "deep/resnet",
+  "rel": [
+   "llm/transformer"
+  ]
+ },
+ "cnn": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "deep/convolucion",
+   "deep/backprop"
+  ],
+  "comp": [
+   "MOD-RN",
+   "APL-VIS",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "deep/convolucion"
+ },
+ "resnet": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "deep/cnn",
+   "deep/inicializacion"
+  ],
+  "comp": [
+   "MOD-RN",
+   "APL-VIS",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "deep/arquitecturas"
+ },
+ "rnn": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "deep/backprop",
+   "deep/inicializacion",
+   "previos/svd-condicion"
+  ],
+  "comp": [
+   "MOD-RN",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "rel": [
+   "deep/resnet",
+   "llm/atencion",
+   "estadistica/series"
+  ]
+ },
+ "vision": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "deep/cnn",
+   "ml/metricas"
+  ],
+  "comp": [
+   "APL-VIS",
+   "MOD-MET"
+  ],
+  "min": 100
+ },
+ "interpretabilidad": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "deep/backprop",
+   "deep/mlp"
+  ],
+  "comp": [
+   "MOD-RN",
+   "PRY-COM"
+  ],
+  "min": 100,
+  "rel": [
+   "ml/importancia"
+  ]
+ },
+ "controles-deep": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "deep/backprop",
+   "deep/optimizadores",
+   "deep/cnn",
+   "deep/rnn"
+  ],
+  "comp": [
+   "MOD-RN",
+   "MAT-DEM"
+  ],
+  "min": 90
+ },
+ "lab-mlp": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "deep/perdidas",
+   "deep/optimizadores",
+   "deep/regularizacion"
+  ],
+  "comp": [
+   "MOD-RN",
+   "PRO-PY",
+   "MOD-VAL"
+  ],
+  "min": 120,
+  "rel": [
+   "deep/mlp"
+  ]
+ }
+}

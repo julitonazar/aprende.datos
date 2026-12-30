@@ -5,6 +5,9 @@ from sitio import (Ej, Lec, Seccion, legado, c, pre, caja, tabla, demo, f, F, id
                    propuestos, check, control, pasos_lab, intro_lab)
 
 S = legado('texto')
+for _l in S.lecciones:              # la lección legada de embeddings es un panorama (coocurrencias + SVD): nivel intermedio
+    if _l.id == 'embeddings':
+        _l.nivel = 'Intermedio'
 
 RES = """r = pd.read_csv('resenas.csv')
 from sklearn.model_selection import train_test_split
@@ -20,7 +23,7 @@ normalizar = Lec('normalizar', 'Normalizar español y la forma del vocabulario',
     '<h3>Unicode y las formas normales</h3><p>Unicode permite escribir "á" como el carácter U+00E1 o como "a" (U+0061) seguida del acento agudo combinante (U+0301). Se ven iguales, pero ' + c("'á' == 'á'") + ' puede dar ' + c('False') + ' si vienen de fuentes distintas (un PDF, un teclado de celular, una base de datos). '
     'La forma <b>NFC</b> compone todo lo que se puede; la <b>NFD</b> descompone. Para limpiar: pasar a NFC para comparar y a NFD solo como truco para quitar las marcas combinantes (categoría ' + c('Mn') + ').</p>'
     + tabla(['paso', 'ejemplo', 'cuidado'], [
-        ['NFC + minúsculas', '"CAMIÓN" → "camión"', 'la "I" turca y otras excepciones de mayúsculas (usa <code>casefold()</code>)'],
+        ['NFC + minúsculas', '"CAMIÓN" → "camión"', 'excepciones de mayúsculas como la "ß" alemana (usa <code>casefold()</code>); la "I" turca necesita reglas del idioma'],
         ['quitar tildes', '"camión" → "camion"', 'protege la ñ; "papa" y "papá" quedan iguales'],
         ['separar en tokens', '"¡No me gustó!" → no, me, gustó', 'signos de interrogación y exclamación de apertura, emojis, "x" por "por"'],
         ['palabras vacías', 'quitar "el", "de", "que"', 'nunca quites "no" en análisis de sentimiento'],
@@ -254,7 +257,7 @@ evaluar_texto = Lec('evaluar-texto', 'Evaluar en NLP: F1 macro y micro, y acuerd
               'n_kk: veces que ambos anotadores eligieron k; n_k· y n_·k: totales de cada anotador (filas y columnas de la tabla de acuerdo).')
     + deriv('Derivación: de dónde sale el kappa (Cohen, 1960)', '<p>Si los anotadores eligieran al azar e independientes, cada uno con sus propias frecuencias ' + f(r'a_k=n_{k\cdot}/n') + ' y ' + f(r'b_k=n_{\cdot k}/n') + ', coincidirían en ' + f('k') + ' con probabilidad ' + f(r'a_kb_k') + ', y el acuerdo esperado sería ' + f(r'p_e=\sum_ka_kb_k') + '. '
         'El acuerdo que va más allá del azar es ' + f(r'p_o-p_e') + ', y el máximo posible más allá del azar es ' + f(r'1-p_e') + '. Kappa es el cociente: vale 1 con acuerdo perfecto, 0 cuando el acuerdo es el del azar y es negativo si coinciden menos que al azar.</p>'
-        + '<p>Es independiente de cómo se llamen las clases y no premia que ambos digan siempre la clase mayoritaria: con 90 % de una clase, dos anotadores que ponen todo en ella tienen ' + f('p_o=0{,}9') + ' pero ' + f(r'\kappa\approx0') + ' si no coinciden en los casos raros.</p>')
+        + '<p>Es independiente de cómo se llamen las clases y no premia que ambos digan siempre la clase mayoritaria: si cada anotador marca el 95 % de los casos con la clase mayoritaria y nunca coinciden en los raros, tienen ' + f('p_o=0{,}9') + ', pero ' + f(r'p_e=0{,}95^2+0{,}05^2=0{,}905') + ' y ' + f(r'\kappa\approx-0{,}05') + '.</p>')
     + receta('Cómo armar un conjunto anotado', ['Escribe una guía con definiciones y ejemplos difíciles.', 'Haz que dos personas anoten independientemente una muestra (por ejemplo, 200 casos) y calcula kappa.',
         'Revisa los desacuerdos, mejora la guía y repite hasta un acuerdo aceptable.', 'Para más de dos anotadores usa el kappa de Fleiss o el alfa de Krippendorff; la escala de Landis y Koch (1977) que llama "sustancial" a 0,61–0,80 es solo una convención.'])
     + ojo('Kappa depende de la prevalencia: con clases muy desbalanceadas, un acuerdo bruto alto puede dar kappa bajo (la "paradoja del kappa"). Reporta siempre ' + f('p_o') + ', ' + f('p_e') + ' y la tabla, no solo el número.'),

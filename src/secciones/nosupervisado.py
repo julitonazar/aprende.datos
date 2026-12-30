@@ -3,6 +3,9 @@ from sitio import (Ej, Lec, legado, c, pre, caja, tabla, demo, f, F, ideas, form
                    propuestos, check, control, pasos_lab, intro_lab)
 
 S = legado('nosupervisado')
+for _l in S.lecciones:
+    if _l.id == 'anomalias':
+        _l.nivel = 'Intermedio'   # la versión panorama de anomalías es intermedia: queda antes de las lecciones avanzadas
 
 EST = ("df = pd.read_csv('estudiantes.csv').dropna()\n"
        "X = df[['nem', 'paes_mat', 'paes_lec', 'asistencia', 'horas_estudio']]\n"
@@ -125,7 +128,7 @@ l_jer = Lec('jerarquico', 'Más allá de k-medias: clustering jerárquico y DBSC
         ['promedio', f(r'\frac{1}{|A||B|}\sum_{a,b} d(a,b)'), 'un término medio'],
         ['Ward', 'aumento de la inercia al fusionar', 'grupos esféricos de tamaño parecido, como k-medias']])
     + formula('Costo de fusión de Ward', r'\Delta(A,B) = \mathrm{SSE}(A\cup B)-\mathrm{SSE}(A)-\mathrm{SSE}(B) = \frac{n_An_B}{n_A+n_B}\,\lVert\bar x_A-\bar x_B\rVert^2')
-    + deriv('Derivación del costo de Ward', '<p>El promedio del grupo unido es ' + f(r'\bar x = (n_A\bar x_A+n_B\bar x_B)/(n_A+n_B)') + '. Por la descomposición de la lección anterior aplicada a cada parte:</p>'
+    + deriv('Derivación del costo de Ward', '<p>El promedio del grupo unido es ' + f(r'\bar x = (n_A\bar x_A+n_B\bar x_B)/(n_A+n_B)') + '. Por la descomposición de <a href="#lloyd">k-medias a fondo</a> aplicada a cada parte:</p>'
         + F(r'\mathrm{SSE}(A\cup B) = \mathrm{SSE}(A)+n_A\lVert\bar x_A-\bar x\rVert^2 + \mathrm{SSE}(B)+n_B\lVert\bar x_B-\bar x\rVert^2.')
         + '<p>Como ' + f(r'\bar x_A-\bar x = \frac{n_B}{n_A+n_B}(\bar x_A-\bar x_B)') + ' y ' + f(r'\bar x_B-\bar x = \frac{n_A}{n_A+n_B}(\bar x_B-\bar x_A)') + ':</p>'
         + F(r'\Delta = \frac{n_An_B^2 + n_Bn_A^2}{(n_A+n_B)^2}\lVert\bar x_A-\bar x_B\rVert^2 = \frac{n_An_B}{n_A+n_B}\lVert\bar x_A-\bar x_B\rVert^2.')
@@ -794,7 +797,7 @@ l_iso = Lec('iforest-lof', 'Isolation forest y LOF a fondo', 'Largo de camino es
     formula('Puntaje de Isolation forest', r's(x,n)=2^{-\mathbb E[h(x)]/c(n)},\qquad c(n)=2H(n-1)-\frac{2(n-1)}{n},\quad H(i)\approx\ln i+0{,}5772',
             f('h(x)') + ': número de cortes hasta aislar ' + f('x') + ' en un árbol; ' + f('n') + ': tamaño de la submuestra de cada árbol (256 por defecto). ' + f('s') + ' cerca de 1: anomalía; bastante menor que 0,5: normal.')
     + deriv('De dónde sale c(n)', '<p>Un árbol de aislamiento tiene la misma estructura que un árbol binario de búsqueda construido con claves en orden aleatorio: cada corte al azar separa los datos como lo haría una clave elegida al azar. '
-        'Para un árbol así con ' + f('n') + ' claves, el largo promedio de una búsqueda <b>sin éxito</b> (que termina en una hoja externa) es un resultado clásico de análisis de algoritmos: ' + f(r'2H(n-1)-2(n-1)/n') + ', con ' + f('H') + ' el número armónico. '
+        'Un árbol de aislamiento con ' + f('n') + ' puntos tiene ' + f('n') + ' hojas, como un árbol de búsqueda con ' + f('n-1') + ' claves (que tiene ' + f('n') + ' hojas externas). Para él, el largo promedio de una búsqueda <b>sin éxito</b> (que termina en una hoja externa) es un resultado clásico de análisis de algoritmos: ' + f(r'2H(n)-2 = 2H(n-1)-2(n-1)/n') + ', con ' + f('H') + ' el número armónico. '
         'Es el "largo típico" de un punto cualquiera, así que ' + f(r'\mathbb E[h]/c(n)') + ' vale cerca de 1 para un punto normal (' + f(r's\approx0{,}5') + ') y cerca de 0 para uno que se aísla de inmediato (' + f(r's\approx1') + '). '
         'Como ' + f('c(n)') + ' crece como ' + f(r'2\ln n') + ', el puntaje es comparable entre árboles de distinto tamaño.</p>')
     + '<h3>El factor local de anomalía</h3>'

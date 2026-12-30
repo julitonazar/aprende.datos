@@ -247,7 +247,7 @@ ZST = REG + COLS + "Z = df[cols].to_numpy(float)\nZ = (Z - Z.mean(axis=0)) / Z.s
 ridge = Lec('ridge-lasso', 'Ridge y lasso: forma cerrada, priors y umbral suave', 'Ridge como MAP gaussiano y encogimiento en la SVD; lasso como MAP de Laplace y descenso por coordenadas', 'Intermedio', [
     ideas('<b>Ridge</b> agrega ' + f(r'\lambda\lVert\beta\rVert_2^2') + ' y tiene forma cerrada ' + f(r'\hat\beta=(X^\top X+\lambda I)^{-1}X^\top y') + ': siempre invertible, encoge todos los coeficientes.',
           '<b>Lasso</b> agrega ' + f(r'\lambda\lVert\beta\rVert_1') + ': no tiene forma cerrada, pero cada coordenada sí, el <b>umbral suave</b>. Por eso deja coeficientes exactamente en cero.',
-          'Ambos son estimadores MAP: ridge corresponde a un prior gaussiano sobre ' + f(r'\beta') + ' y lasso a uno de Laplace, con ' + f(r'\lambda') + ' = varianza del ruido / escala del prior.'),
+          'Ambos son estimadores MAP: ridge corresponde a un prior gaussiano sobre ' + f(r'\beta') + ' y lasso a uno de Laplace, con ' + f(r'\lambda=\sigma^2/\tau^2') + ' (varianza del ruido / varianza del prior) en ridge y ' + f(r'\lambda=\sigma^2/b') + ' (escala ' + f('b') + ' del prior) en lasso.'),
     formula('Ridge', r'\hat\beta_\lambda = \arg\min_\beta\ \lVert y-X\beta\rVert^2+\lambda\lVert\beta\rVert^2 = (X^\top X+\lambda I)^{-1}X^\top y')
     + deriv('Derivación y lectura en la SVD', '<p>El gradiente es ' + f(r'-2X^\top(y-X\beta)+2\lambda\beta') + '; igualando a cero, ' + f(r'(X^\top X+\lambda I)\beta = X^\top y') + '. Para ' + f(r'\lambda>0') + ' la matriz es definida positiva, así que hay solución única aunque haya colinealidad o ' + f('p>n') + '.</p>'
         + '<p>Con la SVD ' + f(r'X = UDV^\top') + ' (valores singulares ' + f('d_j') + '):</p>'
@@ -364,7 +364,7 @@ print('ridge con lambda = sigma²/tau²:', Ridge(alpha=sigma**2 / tau**2, fit_in
         ('Con prior ' + f(r'\mathrm{Beta}(1,1)') + ' (uniforme) y 0 éxitos en 10 ensayos, da la media posterior y compárala con el EMV. ¿Por qué la diferencia es razonable?',
          'Posterior ' + f(r'\mathrm{Beta}(1,11)') + ', media ' + f(r'1/12\approx0{,}083') + '; el EMV es 0. Diez fracasos no prueban que la probabilidad sea cero: el prior evita una conclusión extrema (es la "regla de sucesión" de Laplace).'),
         ('Muestra que con ' + f(r'S_0=\tau^2I') + ' y ' + f(r'\tau\to\infty') + ', ' + f(r'm_N') + ' tiende a MCO y ' + f(r'S_N') + ' a ' + f(r'\sigma^2(X^\top X)^{-1}') + '.',
-         f(r'S_0^{-1}=I/\tau^2\to0') + ', así que ' + f(r'S_N^{-1}\to X^\top X/\sigma^2') + ' y ' + f(r'm_N\to(X^\top X)^{-1}X^\top y') + '. Un prior plano reproduce los resultados frecuentistas: la covarianza posterior es la varianza muestral de MCO.'),
+         f(r'S_0^{-1}=I/\tau^2\to0') + ', así que ' + f(r'S_N^{-1}\to X^\top X/\sigma^2') + ' y ' + f(r'm_N\to(X^\top X)^{-1}X^\top y') + '. Un prior plano reproduce los resultados frecuentistas: la covarianza posterior coincide con la varianza de muestreo del estimador MCO.'),
         ('Explica por qué actualizar la posterior con un lote de datos y luego con otro da lo mismo que usar todos juntos.',
          'La posterior del primer lote, ' + f(r'p(\beta\mid D_1)\propto p(D_1\mid\beta)p(\beta)') + ', actúa como prior del segundo: ' + f(r'p(\beta\mid D_1,D_2)\propto p(D_2\mid\beta)p(D_1\mid\beta)p(\beta)') + ' si los lotes son condicionalmente independientes dado ' + f(r'\beta') + '. En las fórmulas, las precisiones ' + f(r'X^\top X/\sigma^2') + ' simplemente se suman.'),
     ]),
@@ -827,7 +827,7 @@ kernels = Lec('kernels', 'Kernels: el truco del kernel, kernel ridge y procesos 
     ideas('Un <b>kernel</b> ' + f(r'k(x,z)=\varphi(x)^\top\varphi(z)') + ' calcula un producto punto en un espacio de características (incluso de dimensión infinita) sin construirlo. Todo algoritmo que dependa de los datos solo por productos punto se puede "kernelizar".',
           'Una función es un kernel válido si toda matriz de Gram ' + f(r'K_{ij}=k(x_i,x_j)') + ' es <b>semidefinida positiva</b> (condición de Mercer).',
           '<b>Kernel ridge</b> resuelve ' + f(r'\alpha=(K+\lambda I)^{-1}y') + '. Un <b>proceso gaussiano</b> da exactamente esa media como posterior, y además una varianza: la incertidumbre de la predicción.'),
-    '<h3>El truco</h3><p>En 2D, ' + f(r'k(x,z) = (1+x^\top z)^2') + ' se expande como ' + f(r'1 + 2x_1z_1 + 2x_2z_2 + x_1^2z_1^2 + x_2^2z_2^2 + 2x_1x_2z_1z_2 = \varphi(x)^\top\varphi(z)') + ' con ' + f(r'\varphi(x) = (1,\sqrt2x_1,\sqrt2x_2,x_1^2,x_2^2,\sqrt2x_1x_2)') + ': todos los monomios de grado 2 en 6 dimensiones, a costo de un producto punto en 2. '
+    '<h3>El truco</h3><p>En 2D, ' + f(r'k(x,z) = (1+x^\top z)^2') + ' se expande como ' + f(r'1 + 2x_1z_1 + 2x_2z_2 + x_1^2z_1^2 + x_2^2z_2^2 + 2x_1x_2z_1z_2 = \varphi(x)^\top\varphi(z)') + ' con ' + f(r'\varphi(x) = (1,\sqrt2x_1,\sqrt2x_2,x_1^2,x_2^2,\sqrt2x_1x_2)') + ': todos los monomios de grado a lo más 2 (6 dimensiones), a costo de un producto punto en 2. '
       'Con grado ' + f('M') + ' en ' + f('d') + ' dimensiones serían ' + f(r'\binom{d+M}{M}') + ' características (<a href="#bases">lección de bases</a>); el kernel cuesta lo mismo. El kernel gaussiano (RBF) ' + f(r'k(x,z)=\exp(-\gamma\lVert x-z\rVert^2)') + ' corresponde a un ' + f(r'\varphi') + ' de dimensión infinita.</p>'
     + formula('Condición de Mercer (versión finita)', r'k\ \text{es un kernel}\iff \sum_{i,j}c_ic_j\,k(x_i,x_j)\ \ge\ 0\quad\text{para todo } n,\ x_1,\dots,x_n\ \text{y}\ c\in\mathbb R^n',
               'Si ' + f(r'k=\varphi^\top\varphi') + ', la suma es ' + f(r'\lVert\sum_ic_i\varphi(x_i)\rVert^2\ge0') + '. El teorema de Mercer da el recíproco. Sumas, productos, múltiplos positivos y exponenciales de kernels son kernels.')
@@ -843,7 +843,7 @@ kernels = Lec('kernels', 'Kernels: el truco del kernel, kernel ridge y procesos 
         + '<p>La media es ' + f(r'\sum_i\alpha_ik(x_i,x_*)') + ' con ' + f(r'\alpha=(K+\sigma^2I)^{-1}y') + ': <b>kernel ridge con ' + f(r'\lambda=\sigma^2') + '</b>. La varianza no depende de ' + f('y') + ': baja cerca de los datos y vuelve a ' + f(r'k(x_*,x_*)') + ' lejos de ellos. Para predecir ' + f(r'y_*') + ' (con ruido) se suma ' + f(r'\sigma^2') + '.</p>')
     + formula('Verosimilitud marginal (para elegir hiperparámetros)', r'\log p(y) = -\tfrac12y^\top(K+\sigma^2I)^{-1}y - \tfrac12\log|K+\sigma^2I| - \tfrac n2\log2\pi',
               'El primer término premia el ajuste y el segundo castiga la complejidad: es una navaja de Occam automática. Se calcula con Cholesky ' + f(r'K+\sigma^2I=LL^\top') + ', donde ' + f(r'\log|K+\sigma^2I| = 2\sum_i\log L_{ii}') + '.')
-    + ojo('El largo ' + f(r'\ell') + ' (o ' + f(r'\gamma = 1/2\ell^2') + ') del kernel RBF lo es todo: muy chico memoriza (cada punto es una isla), muy grande suaviza hasta una constante. Elígelo con validación o con la verosimilitud marginal, y estandariza las variables, porque el kernel usa distancias.'),
+    + ojo('El largo ' + f(r'\ell') + ' (o ' + f(r'\gamma = 1/(2\ell^2)') + ') del kernel RBF lo es todo: muy chico memoriza (cada punto es una isla), muy grande suaviza hasta una constante. Elígelo con validación o con la verosimilitud marginal, y estandariza las variables, porque el kernel usa distancias.'),
     demo(GPD + """K = kern(xs, xs) + s2 * np.eye(30)
 L = np.linalg.cholesky(K)
 alpha = np.linalg.solve(L.T, np.linalg.solve(L, ys))
@@ -1254,13 +1254,14 @@ r2_te = 1 - np.sum((pred - y_te) ** 2) / np.sum((y_te - y_te.mean()) ** 2)
 # ============================================================ armar la sección
 S = legado('ml')
 L = {l.id: l for l in S.lecciones}
+L['sesgovarianza'].nivel = 'Intermedio'   # panorama de ml/bases: va justo antes de ella
 S.lecciones = [
     # Básico
-    L['separar'], L['regresion'], mco, emv, L['clasificacion'],
+    L['separar'], L['regresion'], L['clasificacion'], mco, emv,
     # Intermedio
-    L['cv'], L['pipeline'], L['metricas'], bases, ridge, bayes, logistica, discr, criterios, L['arboles'], cart,
+    L['cv'], L['pipeline'], L['metricas'], L['sesgovarianza'], bases, ridge, bayes, logistica, discr, criterios, L['arboles'], cart,
     # Avanzado
-    L['sesgovarianza'], svm, kernels, bagging, boosting, calibracion, L['importancia'], L['protocolo'], controles, lab,
+    svm, kernels, bagging, boosting, calibracion, L['importancia'], L['protocolo'], controles, lab,
 ]
 S.subtitulo = 'Del modelo lineal a SVM, kernels y ensambles: teoría derivada y validación bien hecha'
 S.intro += caja('<b>Teoría a fondo.</b> Además de usar scikit-learn con buena validación, el curso deriva paso a paso lo que hay detrás, al nivel de un '

@@ -3,6 +3,9 @@ from sitio import (Ej, Lec, legado, c, pre, caja, tabla, demo, f, F, ideas, form
                    propuestos, check, control, pasos_lab, intro_lab)
 
 S = legado('web')
+for _l in S.lecciones:              # validar con formas es un tema intermedio: va después de la inferencia
+    if _l.id == 'shapes':
+        _l.nivel = 'Intermedio'
 
 T = "t = pd.read_csv('tripletas.csv')\n"
 # grafo no dirigido de conoceA con los 60 clientes (algunos quedan aislados)
@@ -885,7 +888,7 @@ l_com = Lec('comunidades', 'Comunidades: modularidad, Louvain y método espectra
       'Para dos grupos hay una vía espectral (Newman, 2006): con ' + f(r's_i=\pm1') + ', ' + f(r'\delta(c_i,c_j)=(1+s_is_j)/2') + ' y, como las filas de ' + f(r'B=A-\mathbf k\mathbf k^\top/2m') + ' suman cero, '
       + f(r'Q=\frac{1}{4m}\mathbf s^\top B\mathbf s') + '. Relajando ' + f(r'\mathbf s') + ' a valores reales con norma fija, el óptimo es el vector propio principal de ' + f('B') + ' (cociente de Rayleigh), y su signo da los grupos.</p>'
     + ojo('Un ' + f('Q') + ' alto no prueba que haya comunidades: Guimerà, Sales-Pardo y Amaral (2004) mostraron que grafos completamente al azar tienen particiones con modularidad sorprendentemente alta. '
-          'Además, Fortunato y Barthélemy (2007) probaron el <b>límite de resolución</b>: al maximizar ' + f('Q') + ', grupos con menos de unas ' + f(r'\sqrt{2m}') + ' aristas internas pueden quedar fusionados aunque sean muy densos. '
+          'Además, Fortunato y Barthélemy (2007) probaron el <b>límite de resolución</b>: al maximizar ' + f('Q') + ', grupos con un número de aristas internas del orden de ' + f(r'\sqrt{m}') + ' o menor pueden quedar fusionados aunque sean muy densos. '
           'Compara siempre contra grafos al azar con los mismos grados y, si tienes etiquetas, contra ellas.'),
     demo(SBM + """import networkx as nx
 A, g = sbm(0.15, 0.02)

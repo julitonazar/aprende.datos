@@ -1,0 +1,432 @@
+{
+ "separar": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "pandas/leer"
+  ],
+  "comp": [
+   "MOD-VAL"
+  ],
+  "min": 25,
+  "rel": [
+   "proyecto/fugas",
+   "estadistica/series"
+  ]
+ },
+ "regresion": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "ml/separar"
+  ],
+  "comp": [
+   "MOD-LIN",
+   "MOD-MET"
+  ],
+  "min": 25
+ },
+ "mco": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "ml/regresion",
+   "previos/espacios",
+   "previos/calculo-multi",
+   "previos/variables-aleatorias"
+  ],
+  "comp": [
+   "MOD-LIN",
+   "MAT-ALG",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "rel": [
+   "causal/regsimple",
+   "causal/regmultiple",
+   "estadistica/reg-inferencia",
+   "previos/lab-previos"
+  ]
+ },
+ "emv": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "ml/mco",
+   "previos/informacion"
+  ],
+  "comp": [
+   "MOD-LIN",
+   "EST-EST",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "duena": "estadistica/emv",
+  "rel": [
+   "deep/perdidas"
+  ]
+ },
+ "clasificacion": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "ml/separar"
+  ],
+  "comp": [
+   "MOD-LIN",
+   "MOD-MET"
+  ],
+  "min": 25,
+  "par": "ml/logistica"
+ },
+ "cv": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "ml/clasificacion"
+  ],
+  "comp": [
+   "MOD-VAL"
+  ],
+  "min": 30,
+  "par": "ml/criterios"
+ },
+ "pipeline": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "ml/cv",
+   "pandas/faltantes"
+  ],
+  "comp": [
+   "MOD-VAL",
+   "DAT-CAL"
+  ],
+  "min": 35,
+  "rel": [
+   "proyecto/fugas"
+  ]
+ },
+ "metricas": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "ml/clasificacion",
+   "ml/cv"
+  ],
+  "comp": [
+   "MOD-MET"
+  ],
+  "min": 35,
+  "rel": [
+   "proyecto/problema",
+   "texto/evaluar-texto"
+  ]
+ },
+ "sesgovarianza": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "ml/regresion",
+   "ml/pipeline"
+  ],
+  "comp": [
+   "MOD-VAL",
+   "MOD-LIN"
+  ],
+  "min": 35,
+  "par": "ml/bases",
+  "rel": [
+   "ml/ridge-lasso",
+   "deep/regularizacion"
+  ]
+ },
+ "bases": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "ml/mco",
+   "previos/variables-aleatorias"
+  ],
+  "comp": [
+   "MOD-LIN",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "ml/sesgovarianza"
+ },
+ "ridge-lasso": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/mco",
+   "ml/emv",
+   "previos/svd-condicion",
+   "previos/convexidad-descenso"
+  ],
+  "comp": [
+   "MOD-LIN",
+   "MAT-OPT",
+   "MAT-DEM"
+  ],
+  "min": 120,
+  "rel": [
+   "ml/sesgovarianza"
+  ]
+ },
+ "bayes-reg": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/ridge-lasso",
+   "previos/probabilidad",
+   "previos/gaussiana-multi"
+  ],
+  "comp": [
+   "EST-BAY",
+   "MOD-LIN",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "rel": [
+   "estadistica/bayes"
+  ]
+ },
+ "logistica": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "ml/emv",
+   "ml/clasificacion",
+   "previos/calculo-multi",
+   "previos/optimizacion"
+  ],
+  "comp": [
+   "MOD-LIN",
+   "MAT-OPT",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "par": "ml/clasificacion",
+  "rel": [
+   "texto/logistica-texto",
+   "deep/perdidas",
+   "causal/propension"
+  ]
+ },
+ "discriminante": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/logistica",
+   "previos/gaussiana-multi",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "MOD-LIN",
+   "MAT-PRO",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "rel": [
+   "texto/bayes-ingenuo"
+  ]
+ },
+ "criterios": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/cv",
+   "ml/emv",
+   "ml/bases",
+   "previos/informacion"
+  ],
+  "comp": [
+   "MOD-VAL",
+   "MAT-INF",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "par": "ml/cv"
+ },
+ "arboles": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "ml/cv"
+  ],
+  "comp": [
+   "MOD-ARB"
+  ],
+  "min": 30,
+  "par": "ml/cart"
+ },
+ "cart": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "ml/arboles",
+   "previos/informacion"
+  ],
+  "comp": [
+   "MOD-ARB",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "ml/arboles",
+  "rel": [
+   "nosupervisado/iforest-lof",
+   "labs/lab-ml"
+  ]
+ },
+ "svm": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/logistica",
+   "ml/ridge-lasso",
+   "previos/lagrange-kkt"
+  ],
+  "comp": [
+   "MOD-KER",
+   "MAT-OPT",
+   "MAT-DEM"
+  ],
+  "min": 120
+ },
+ "kernels": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/svm",
+   "ml/bayes-reg",
+   "previos/simetricas"
+  ],
+  "comp": [
+   "MOD-KER",
+   "MAT-ALG",
+   "MAT-DEM"
+  ],
+  "min": 120,
+  "rel": [
+   "nosupervisado/pca-derivado"
+  ]
+ },
+ "bagging": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/cart",
+   "estadistica/bootstrap",
+   "previos/variables-aleatorias"
+  ],
+  "comp": [
+   "MOD-ARB",
+   "EST-REM",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "rel": [
+   "estadistica/remuestreo"
+  ]
+ },
+ "boosting": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/cart",
+   "ml/bagging",
+   "ml/logistica"
+  ],
+  "comp": [
+   "MOD-ARB",
+   "MAT-OPT",
+   "MAT-DEM"
+  ],
+  "min": 110
+ },
+ "calibracion": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "ml/metricas",
+   "ml/discriminante"
+  ],
+  "comp": [
+   "MOD-MET",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "rel": [
+   "proyecto/problema",
+   "proyecto/equidad"
+  ]
+ },
+ "importancia": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "ml/arboles",
+   "ml/metricas"
+  ],
+  "comp": [
+   "MOD-MET",
+   "MOD-ARB"
+  ],
+  "min": 25,
+  "rel": [
+   "deep/interpretabilidad",
+   "causal/dags"
+  ]
+ },
+ "protocolo": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "ml/pipeline",
+   "ml/metricas",
+   "ml/arboles"
+  ],
+  "comp": [
+   "PRY-PRO",
+   "MOD-VAL"
+  ],
+  "min": 40,
+  "rel": [
+   "proyecto/lab-proyecto",
+   "labs/lab-ml",
+   "entrevista/sim5"
+  ]
+ },
+ "controles-ml": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "ml/criterios",
+   "ml/bayes-reg",
+   "ml/kernels",
+   "ml/boosting"
+  ],
+  "comp": [
+   "MAT-DEM",
+   "MOD-LIN",
+   "MOD-KER"
+  ],
+  "min": 150
+ },
+ "lab-regresion": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "ml/protocolo",
+   "ml/ridge-lasso",
+   "ml/boosting"
+  ],
+  "comp": [
+   "MOD-VAL",
+   "MOD-LIN",
+   "MOD-ARB"
+  ],
+  "min": 90
+ }
+}

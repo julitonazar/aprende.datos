@@ -1,0 +1,254 @@
+{
+ "invertido": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [],
+  "comp": [
+   "APL-RI"
+  ],
+  "min": 25,
+  "par": "busqueda/bq-booleano"
+ },
+ "ranking": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "busqueda/invertido",
+   "texto/bolsa"
+  ],
+  "comp": [
+   "APL-RI"
+  ],
+  "min": 30,
+  "par": "busqueda/bq-bm25",
+  "rel": [
+   "busqueda/bq-vectorial"
+  ]
+ },
+ "bq-booleano": {
+  "capa": "a fondo",
+  "nivel": 2,
+  "pre": [
+   "busqueda/invertido"
+  ],
+  "comp": [
+   "APL-RI",
+   "PRO-NUM"
+  ],
+  "min": 75,
+  "par": "busqueda/invertido",
+  "rel": [
+   "texto/limpiar"
+  ]
+ },
+ "bq-vectorial": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "busqueda/ranking",
+   "texto/bolsa",
+   "previos/vectores"
+  ],
+  "comp": [
+   "APL-RI",
+   "MAT-INF"
+  ],
+  "min": 80,
+  "rel": [
+   "busqueda/bq-semantica"
+  ]
+ },
+ "evaluar": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "busqueda/ranking"
+  ],
+  "comp": [
+   "APL-RI",
+   "MOD-MET"
+  ],
+  "min": 30,
+  "par": "busqueda/bq-metricas"
+ },
+ "similitud": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "previos/vectores"
+  ],
+  "comp": [
+   "APL-RI"
+  ],
+  "min": 30,
+  "par": "busqueda/bq-ann",
+  "rel": [
+   "llm/embeddings"
+  ]
+ },
+ "multimedia": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "busqueda/similitud"
+  ],
+  "comp": [
+   "APL-RI",
+   "APL-VIS"
+  ],
+  "min": 30,
+  "par": "busqueda/bq-descriptores"
+ },
+ "bq-bm25": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "busqueda/ranking",
+   "busqueda/bq-vectorial",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "APL-RI",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "busqueda/ranking"
+ },
+ "bq-metricas": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "busqueda/evaluar",
+   "estadistica/noparametricas"
+  ],
+  "comp": [
+   "APL-RI",
+   "MOD-MET",
+   "EST-PRU"
+  ],
+  "min": 90,
+  "par": "busqueda/evaluar",
+  "rel": [
+   "estadistica/multiples",
+   "llm/rag"
+  ]
+ },
+ "bq-compresion": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "busqueda/bq-booleano",
+   "previos/informacion"
+  ],
+  "comp": [
+   "APL-RI",
+   "PRO-NUM",
+   "MAT-INF"
+  ],
+  "min": 80,
+  "rel": [
+   "texto/normalizar"
+  ]
+ },
+ "bq-ann": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "busqueda/similitud",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "APL-RI",
+   "MAT-PRO",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "busqueda/similitud",
+  "rel": [
+   "texto/dedup"
+  ]
+ },
+ "bq-semantica": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "busqueda/bq-vectorial",
+   "nosupervisado/pca-derivado",
+   "llm/embeddings"
+  ],
+  "comp": [
+   "APL-RI",
+   "APL-LLM"
+  ],
+  "min": 90,
+  "rel": [
+   "llm/rag",
+   "busqueda/bq-ann"
+  ]
+ },
+ "bq-descriptores": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "busqueda/multimedia",
+   "busqueda/bq-ann"
+  ],
+  "comp": [
+   "APL-RI",
+   "APL-VIS",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "busqueda/multimedia",
+  "rel": [
+   "deep/vision"
+  ]
+ },
+ "bq-ltr": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "busqueda/bq-bm25",
+   "busqueda/bq-metricas",
+   "ml/logistica"
+  ],
+  "comp": [
+   "APL-RI",
+   "MOD-LIN",
+   "MOD-VAL"
+  ],
+  "min": 100,
+  "rel": [
+   "ml/boosting"
+  ]
+ },
+ "controles-bq": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "busqueda/bq-bm25",
+   "busqueda/bq-metricas",
+   "busqueda/bq-compresion",
+   "busqueda/bq-ann"
+  ],
+  "comp": [
+   "APL-RI",
+   "MAT-DEM"
+  ],
+  "min": 90
+ },
+ "lab-buscador": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "busqueda/bq-bm25",
+   "busqueda/bq-metricas"
+  ],
+  "comp": [
+   "APL-RI",
+   "MOD-VAL",
+   "EST-PRU"
+  ],
+  "min": 120
+ }
+}

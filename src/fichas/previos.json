@@ -1,0 +1,353 @@
+{
+ "python": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [],
+  "comp": [
+   "PRO-PY"
+  ],
+  "min": 20,
+  "par": "previos/numpy"
+ },
+ "vectores": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "previos/python"
+  ],
+  "comp": [
+   "MAT-ALG"
+  ],
+  "min": 20
+ },
+ "matrices": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "previos/vectores"
+  ],
+  "comp": [
+   "MAT-ALG"
+  ],
+  "min": 25,
+  "par": "previos/espacios"
+ },
+ "numpy": {
+  "capa": "a fondo",
+  "nivel": 2,
+  "pre": [
+   "previos/python",
+   "previos/matrices"
+  ],
+  "comp": [
+   "PRO-PY",
+   "PRO-NUM"
+  ],
+  "min": 60,
+  "par": "previos/python"
+ },
+ "propios": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "previos/matrices"
+  ],
+  "comp": [
+   "MAT-ALG"
+  ],
+  "min": 25,
+  "par": "previos/svd-condicion",
+  "rel": [
+   "nosupervisado/pca-derivado",
+   "nosupervisado/pca"
+  ]
+ },
+ "derivadas": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "previos/python"
+  ],
+  "comp": [
+   "MAT-CAL"
+  ],
+  "min": 20,
+  "par": "previos/calculo-multi",
+  "rel": [
+   "deep/backprop"
+  ]
+ },
+ "probabilidad": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "previos/python"
+  ],
+  "comp": [
+   "MAT-PRO"
+  ],
+  "min": 25,
+  "par": "previos/variables-aleatorias",
+  "rel": [
+   "estadistica/distribuciones"
+  ]
+ },
+ "optimizacion": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "previos/derivadas"
+  ],
+  "comp": [
+   "MAT-OPT"
+  ],
+  "min": 25,
+  "par": "previos/convexidad-descenso",
+  "rel": [
+   "deep/optimizadores"
+  ]
+ },
+ "informacion": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "MAT-INF"
+  ],
+  "min": 25,
+  "par": "previos/info-mutua",
+  "rel": [
+   "deep/perdidas",
+   "texto/ngramas",
+   "llm/ml-prob"
+  ]
+ },
+ "espacios": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "previos/matrices",
+   "previos/numpy"
+  ],
+  "comp": [
+   "MAT-ALG",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "previos/matrices",
+  "rel": [
+   "ml/mco"
+  ]
+ },
+ "simetricas": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "previos/propios",
+   "previos/espacios"
+  ],
+  "comp": [
+   "MAT-ALG",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "rel": [
+   "nosupervisado/pca-derivado"
+  ]
+ },
+ "svd-condicion": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "previos/simetricas"
+  ],
+  "comp": [
+   "MAT-ALG",
+   "PRO-NUM",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "previos/propios",
+  "rel": [
+   "nosupervisado/pca-derivado",
+   "nosupervisado/recomendacion",
+   "previos/numerico"
+  ]
+ },
+ "calculo-multi": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "previos/derivadas",
+   "previos/simetricas"
+  ],
+  "comp": [
+   "MAT-CAL",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "previos/derivadas",
+  "rel": [
+   "deep/backprop",
+   "ml/emv"
+  ]
+ },
+ "variables-aleatorias": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "previos/probabilidad",
+   "previos/derivadas"
+  ],
+  "comp": [
+   "MAT-PRO",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "par": "previos/probabilidad",
+  "rel": [
+   "estadistica/anova"
+  ]
+ },
+ "limites": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "previos/variables-aleatorias"
+  ],
+  "comp": [
+   "MAT-PRO",
+   "MAT-DEM"
+  ],
+  "min": 90,
+  "rel": [
+   "estadistica/muestreo",
+   "estadistica/estimadores"
+  ]
+ },
+ "numerico": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "previos/numpy"
+  ],
+  "comp": [
+   "PRO-NUM"
+  ],
+  "min": 70,
+  "rel": [
+   "previos/svd-condicion",
+   "deep/perdidas"
+  ]
+ },
+ "gaussiana-multi": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "previos/simetricas",
+   "previos/variables-aleatorias"
+  ],
+  "comp": [
+   "MAT-PRO",
+   "MAT-ALG",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "rel": [
+   "ml/discriminante",
+   "nosupervisado/anomalias"
+  ]
+ },
+ "convexidad-descenso": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "previos/optimizacion",
+   "previos/calculo-multi"
+  ],
+  "comp": [
+   "MAT-OPT",
+   "MAT-DEM"
+  ],
+  "min": 110,
+  "par": "previos/optimizacion",
+  "rel": [
+   "deep/optimizadores",
+   "ml/logistica"
+  ]
+ },
+ "lagrange-kkt": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "previos/convexidad-descenso"
+  ],
+  "comp": [
+   "MAT-OPT",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "rel": [
+   "ml/svm",
+   "ml/ridge-lasso"
+  ]
+ },
+ "info-mutua": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "previos/informacion",
+   "previos/variables-aleatorias"
+  ],
+  "comp": [
+   "MAT-INF",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "previos/informacion",
+  "rel": [
+   "ml/cart",
+   "nosupervisado/evaluar-clusters",
+   "texto/embeddings",
+   "llm/embeddings"
+  ]
+ },
+ "controles-prev": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "previos/svd-condicion",
+   "previos/gaussiana-multi",
+   "previos/limites",
+   "previos/lagrange-kkt"
+  ],
+  "comp": [
+   "MAT-ALG",
+   "MAT-PRO",
+   "MAT-OPT"
+  ],
+  "min": 120
+ },
+ "lab-previos": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "previos/svd-condicion",
+   "previos/convexidad-descenso",
+   "ml/separar"
+  ],
+  "comp": [
+   "MOD-VAL",
+   "PRO-NUM",
+   "MOD-LIN"
+  ],
+  "min": 150,
+  "rel": [
+   "ml/mco",
+   "ml/ridge-lasso",
+   "estadistica/bootstrap"
+  ]
+ }
+}

@@ -1,0 +1,160 @@
+{
+ "sim1": {
+  "capa": "simulacro",
+  "nivel": 2,
+  "pre": [
+   "sql/cte",
+   "sql/ventana",
+   "sql/leftjoin"
+  ],
+  "comp": [
+   "PRO-SQL"
+  ],
+  "min": 30
+ },
+ "sim2": {
+  "capa": "simulacro",
+  "nivel": 3,
+  "pre": [
+   "sql/cte",
+   "sql/ventana",
+   "sql/fechas",
+   "sql/autojoin"
+  ],
+  "comp": [
+   "PRO-SQL",
+   "PRO-SQLA"
+  ],
+  "min": 45,
+  "rel": [
+   "sql/lab-sql"
+  ]
+ },
+ "sim3": {
+  "capa": "simulacro",
+  "nivel": 2,
+  "pre": [
+   "pandas/groupby",
+   "pandas/pivot",
+   "pandas/merge",
+   "pandas/fechas"
+  ],
+  "comp": [
+   "PRO-PD"
+  ],
+  "min": 35
+ },
+ "sim4": {
+  "capa": "simulacro",
+  "nivel": 3,
+  "pre": [
+   "estadistica/intervalos",
+   "previos/probabilidad",
+   "proyecto/potencia"
+  ],
+  "comp": [
+   "EST-EST",
+   "EST-EXP"
+  ],
+  "min": 45,
+  "rel": [
+   "causal/ab"
+  ]
+ },
+ "sim5": {
+  "capa": "simulacro",
+  "nivel": 3,
+  "pre": [
+   "ml/pipeline",
+   "ml/cv"
+  ],
+  "comp": [
+   "MOD-VAL"
+  ],
+  "min": 40,
+  "rel": [
+   "proyecto/fugas"
+  ]
+ },
+ "sim6": {
+  "capa": "simulacro",
+  "nivel": 3,
+  "pre": [
+   "ml/metricas",
+   "causal/potenciales"
+  ],
+  "comp": [
+   "PRY-COM",
+   "MOD-MET"
+  ],
+  "min": 25,
+  "rel": [
+   "ml/sesgovarianza"
+  ]
+ },
+ "sim7": {
+  "capa": "simulacro",
+  "nivel": 4,
+  "pre": [
+   "sql/cte",
+   "estadistica/pivotes",
+   "causal/ab"
+  ],
+  "comp": [
+   "EST-EXP",
+   "PRY-PRO",
+   "PRO-SQL"
+  ],
+  "min": 60,
+  "rel": [
+   "proyecto/potencia"
+  ]
+ },
+ "sim8": {
+  "capa": "simulacro",
+  "nivel": 3,
+  "pre": [
+   "sql/marcos"
+  ],
+  "comp": [
+   "PRO-SQLA"
+  ],
+  "min": 50
+ },
+ "sim9": {
+  "capa": "simulacro",
+  "nivel": 3,
+  "pre": [
+   "previos/probabilidad",
+   "previos/variables-aleatorias",
+   "previos/matrices"
+  ],
+  "comp": [
+   "MAT-PRO"
+  ],
+  "min": 45,
+  "rel": [
+   "estadistica/fdr"
+  ]
+ },
+ "lab-entrevista": {
+  "capa": "laboratorio",
+  "nivel": 3,
+  "pre": [
+   "pandas/fechas",
+   "ml/pipeline",
+   "ml/metricas",
+   "proyecto/fugas"
+  ],
+  "comp": [
+   "MOD-VAL",
+   "MOD-MET",
+   "PRO-PD"
+  ],
+  "min": 150,
+  "rel": [
+   "ml/lab-regresion",
+   "sql/lab-sql"
+  ]
+ }
+}

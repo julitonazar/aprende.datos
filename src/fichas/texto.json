@@ -1,0 +1,259 @@
+{
+ "limpiar": {
+  "capa": "panorama",
+  "nivel": 1,
+  "pre": [
+   "previos/python"
+  ],
+  "comp": [
+   "APL-NLP",
+   "DAT-CAL"
+  ],
+  "min": 25,
+  "par": "texto/normalizar"
+ },
+ "bolsa": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "texto/limpiar"
+  ],
+  "comp": [
+   "APL-NLP"
+  ],
+  "min": 30,
+  "rel": [
+   "busqueda/ranking"
+  ]
+ },
+ "normalizar": {
+  "capa": "a fondo",
+  "nivel": 2,
+  "pre": [
+   "texto/limpiar"
+  ],
+  "comp": [
+   "APL-NLP",
+   "DAT-CAL"
+  ],
+  "min": 80,
+  "par": "texto/limpiar"
+ },
+ "bayes-ingenuo": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "texto/bolsa",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MOD-GEN",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "rel": [
+   "estadistica/bayes"
+  ]
+ },
+ "clasificar": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "texto/bolsa",
+   "ml/pipeline"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MOD-VAL"
+  ],
+  "min": 30,
+  "par": "texto/logistica-texto"
+ },
+ "ngramas": {
+  "capa": "panorama",
+  "nivel": 2,
+  "pre": [
+   "texto/limpiar",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "APL-NLP"
+  ],
+  "min": 25,
+  "rel": [
+   "llm/ml-prob"
+  ]
+ },
+ "embeddings": {
+  "capa": "panorama",
+  "nivel": 3,
+  "pre": [
+   "texto/bolsa",
+   "previos/svd-condicion"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MAT-ALG"
+  ],
+  "min": 35,
+  "rel": [
+   "llm/embeddings"
+  ]
+ },
+ "logistica-texto": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "texto/clasificar",
+   "texto/bayes-ingenuo",
+   "previos/calculo-multi"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MOD-LIN",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "par": "texto/clasificar",
+  "rel": [
+   "ml/logistica"
+  ]
+ },
+ "evaluar-texto": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "texto/clasificar",
+   "ml/metricas"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MOD-MET"
+  ],
+  "min": 80
+ },
+ "hmm": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "texto/bayes-ingenuo",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MOD-GEN",
+   "MAT-DEM"
+  ],
+  "min": 100,
+  "rel": [
+   "generativos/em"
+  ]
+ },
+ "viterbi": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "texto/hmm"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MAT-DEM"
+  ],
+  "min": 90
+ },
+ "ner": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "texto/viterbi",
+   "texto/logistica-texto",
+   "texto/evaluar-texto"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MAT-DEM"
+  ],
+  "min": 110
+ },
+ "temas": {
+  "capa": "a fondo",
+  "nivel": 4,
+  "pre": [
+   "texto/bolsa",
+   "texto/bayes-ingenuo"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MOD-NSU",
+   "MOD-GEN"
+  ],
+  "min": 100,
+  "rel": [
+   "nosupervisado/nmf"
+  ]
+ },
+ "dedup": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "texto/limpiar",
+   "previos/probabilidad"
+  ],
+  "comp": [
+   "APL-NLP",
+   "APL-RI",
+   "DAT-CAL"
+  ],
+  "min": 90,
+  "rel": [
+   "busqueda/bq-ann"
+  ]
+ },
+ "sesgos-texto": {
+  "capa": "a fondo",
+  "nivel": 3,
+  "pre": [
+   "texto/embeddings",
+   "texto/clasificar",
+   "estadistica/noparametricas"
+  ],
+  "comp": [
+   "APL-NLP",
+   "PRY-ETI"
+  ],
+  "min": 80,
+  "rel": [
+   "proyecto/equidad"
+  ]
+ },
+ "controles-texto": {
+  "capa": "control",
+  "nivel": 4,
+  "pre": [
+   "texto/bayes-ingenuo",
+   "texto/viterbi",
+   "texto/evaluar-texto",
+   "texto/dedup"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MAT-DEM"
+  ],
+  "min": 90
+ },
+ "lab-ner": {
+  "capa": "laboratorio",
+  "nivel": 4,
+  "pre": [
+   "texto/viterbi",
+   "texto/ner"
+  ],
+  "comp": [
+   "APL-NLP",
+   "MOD-VAL",
+   "PRO-PY"
+  ],
+  "min": 120
+ }
+}
